@@ -24,6 +24,7 @@ import { isActiveLocale } from "@/internalization/localications";
 
 import { OrganizationProvider } from "./organizations/services/OrganizationProvider";
 import { UserProvider } from "./services/UserProvider";
+import { WorkspaceProvider } from "./workspaces/services/WorkspaceProvider";
 
 const navIcons = [
   ClipboardListIcon,
@@ -63,45 +64,50 @@ export default async function PanelLayout({
   return (
     <UserProvider>
       <OrganizationProvider>
-        <SidebarProvider>
-          <AppSidebar
-            labels={{
-              workspace: {
-                label: dictionary.sidebar.workspace.label,
-                add: dictionary.sidebar.workspace.add,
-              },
-              nav: dictionary.sidebar.nav.label,
-              user: dictionary.sidebar.user,
-            }}
-            workspaces={[
-              {
-                name: dictionary.sidebar.workspace.placeholder.name,
-                description: dictionary.sidebar.workspace.placeholder.description,
-                logo: <UtensilsCrossedIcon className="size-4" />,
-              },
-            ]}
-            navItems={navItems}
-          />
-          <SidebarInset>
-            <header className="flex h-14 shrink-0 items-center gap-2 border-b transition-[width,height] ease-linear group-has-data-[collapsible=icon]/sidebar-wrapper:h-12">
-              <div className="flex items-center gap-2 px-4">
-                <SidebarTrigger className="-ms-1" />
-                <Separator
-                  orientation="vertical"
-                  className="me-2 data-vertical:h-4 data-vertical:self-auto"
-                />
-                <Breadcrumb>
-                  <BreadcrumbList>
-                    <BreadcrumbItem>
-                      <BreadcrumbPage>{dictionary.header.root}</BreadcrumbPage>
-                    </BreadcrumbItem>
-                  </BreadcrumbList>
-                </Breadcrumb>
-              </div>
-            </header>
-            {children}
-          </SidebarInset>
-        </SidebarProvider>
+        <WorkspaceProvider>
+          <SidebarProvider>
+            <AppSidebar
+              labels={{
+                workspace: {
+                  label: dictionary.sidebar.workspace.label,
+                  add: dictionary.sidebar.workspace.add,
+                },
+                nav: dictionary.sidebar.nav.label,
+                user: dictionary.sidebar.user,
+              }}
+              workspaces={[
+                {
+                  name: dictionary.sidebar.workspace.placeholder.name,
+                  description:
+                    dictionary.sidebar.workspace.placeholder.description,
+                  logo: <UtensilsCrossedIcon className="size-4" />,
+                },
+              ]}
+              navItems={navItems}
+            />
+            <SidebarInset>
+              <header className="flex h-14 shrink-0 items-center gap-2 border-b transition-[width,height] ease-linear group-has-data-[collapsible=icon]/sidebar-wrapper:h-12">
+                <div className="flex items-center gap-2 px-4">
+                  <SidebarTrigger className="-ms-1" />
+                  <Separator
+                    orientation="vertical"
+                    className="me-2 data-vertical:h-4 data-vertical:self-auto"
+                  />
+                  <Breadcrumb>
+                    <BreadcrumbList>
+                      <BreadcrumbItem>
+                        <BreadcrumbPage>
+                          {dictionary.header.root}
+                        </BreadcrumbPage>
+                      </BreadcrumbItem>
+                    </BreadcrumbList>
+                  </Breadcrumb>
+                </div>
+              </header>
+              {children}
+            </SidebarInset>
+          </SidebarProvider>
+        </WorkspaceProvider>
       </OrganizationProvider>
     </UserProvider>
   );

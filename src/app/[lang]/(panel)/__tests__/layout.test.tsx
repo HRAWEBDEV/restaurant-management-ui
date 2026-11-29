@@ -19,11 +19,48 @@ vi.mock("next/navigation", () => ({
   useRouter: () => ({ replace: vi.fn(), refresh: vi.fn(), push: vi.fn() }),
 }));
 
-vi.mock("../user/services/user-service", () => ({
-  USER_INFO_PATH: "/v1/users/info",
-  getUserInfo: vi.fn().mockResolvedValue({ user: null as PanelUser | null }),
-  getUserInfoErrorStatus: () => null,
-}));
+vi.mock("../user/services/user-service", async (importOriginal) => {
+  const actual = await importOriginal<
+    typeof import("../user/services/user-service")
+  >();
+
+  return {
+    ...actual,
+    USER_INFO_PATH: "/v1/users/info",
+    getUserInfo: vi.fn().mockResolvedValue({ user: null as PanelUser | null }),
+    getUserInfoErrorStatus: () => null,
+  };
+});
+
+vi.mock(
+  "../organizations/services/organization-service",
+  async (importOriginal) => {
+    const actual = await importOriginal<
+      typeof import("../organizations/services/organization-service")
+    >();
+
+    return {
+      ...actual,
+      getOrganizations: vi.fn().mockResolvedValue({ organizations: [] }),
+      getOrganizationsErrorStatus: () => null,
+    };
+  },
+);
+
+vi.mock(
+  "../workspaces/services/workspace-service",
+  async (importOriginal) => {
+    const actual = await importOriginal<
+      typeof import("../workspaces/services/workspace-service")
+    >();
+
+    return {
+      ...actual,
+      getWorkspaces: vi.fn().mockResolvedValue({ workspaces: [] }),
+      getWorkspacesErrorStatus: () => null,
+    };
+  },
+);
 
 import PanelLayout from "../layout";
 
