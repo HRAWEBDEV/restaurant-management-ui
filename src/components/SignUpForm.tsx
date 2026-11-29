@@ -90,9 +90,9 @@ function SignUpForm({
 
   const mutation = useMutation({
     mutationFn: createAccount,
-    onSuccess: (response) => {
+    onSuccess: () => {
       toast.success(dictionary.success);
-      login(response.user);
+      login();
     },
     onError: (error) => {
       const status = getSignUpErrorStatus(error);

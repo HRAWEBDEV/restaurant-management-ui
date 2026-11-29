@@ -65,9 +65,9 @@ function LoginForm({
 
   const mutation = useMutation({
     mutationFn: signInWithEmail,
-    onSuccess: (response) => {
+    onSuccess: () => {
       toast.success(dictionary.success);
-      login(response.user);
+      login();
     },
     onError: (error) => {
       const status = getSignInErrorStatus(error);

@@ -1,15 +1,11 @@
 import "@testing-library/jest-dom/vitest";
-import { expect, test, vi } from "vitest";
-import { act, render } from "@testing-library/react";
+import { expect, test, vi, afterEach } from "vitest";
+import { act, cleanup, render } from "@testing-library/react";
 import { useEffect } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 
 import { LocaleProvider } from "@/internalization/LocaleProvider";
-import { AuthBroadcastProvider } from "@/services/AuthBroadcastProvider";
-import {
-  useAuthBroadcast,
-  type AuthBroadcastMessage,
-} from "@/services/auth-broadcast-context";
+import type { AuthBroadcastMessage } from "@/services/auth-broadcast";
 
 import { useLogout } from "../use-logout";
 
@@ -21,12 +17,13 @@ vi.mock("next/navigation", () => ({
 
 type LogoutFn = ReturnType<typeof useLogout>["logout"];
 
-function HookProbe({
-  onReady,
-}: {
+type HookProbeProps = {
+  broadcast?: boolean;
   onReady: (logout: LogoutFn) => void;
-}) {
-  const { logout } = useLogout();
+};
+
+function HookProbe({ broadcast, onReady }: HookProbeProps) {
+  const { logout } = useLogout({ broadcast });
 
   useEffect(() => {
     onReady(logout);
@@ -35,56 +32,52 @@ function HookProbe({
   return null;
 }
 
-function BroadcastSpy({
-  onMessage,
-}: {
-  onMessage: (message: AuthBroadcastMessage) => void;
-}) {
-  const { subscribe } = useAuthBroadcast();
-
-  useEffect(() => subscribe(onMessage), [subscribe, onMessage]);
-
-  return null;
-}
-
-function renderHook(locale: "fa" | "en") {
+function renderHook(locale: "fa" | "en", { broadcast = true } = {}) {
   const logoutRef: { current: LogoutFn | null } = { current: null };
   const messages: AuthBroadcastMessage[] = [];
   const queryClient = new QueryClient();
 
   queryClient.setQueryData(["panel", "session"], { user: "someone" });
 
+  const externalChannel = new BroadcastChannel("app-auth");
+  externalChannel.onmessage = (event) => messages.push(event.data);
+
   const { unmount } = render(
     <LocaleProvider locale={locale}>
       <QueryClientProvider client={queryClient}>
-        <AuthBroadcastProvider>
-          <HookProbe onReady={(logout) => (logoutRef.current = logout)} />
-          <BroadcastSpy onMessage={(message) => messages.push(message)} />
-        </AuthBroadcastProvider>
+        <HookProbe
+          broadcast={broadcast}
+          onReady={(logout) => (logoutRef.current = logout)}
+        />
       </QueryClientProvider>
     </LocaleProvider>,
   );
 
   return {
-    logout: () => {
+    logout: async () => {
       expect(logoutRef.current).not.toBeNull();
       act(() => logoutRef.current?.());
+
+      await new Promise((resolve) => setTimeout(resolve, 0));
     },
     messages,
     queryClient,
-    unmount,
+    unmount: () => {
+      externalChannel.close();
+      unmount();
+    },
   };
 }
 
-test("logout broadcasts the event and redirects to sign-in", () => {
+afterEach(cleanup);
+
+test("logout broadcasts the event and redirects to sign-in", async () => {
   replace.mockClear();
   const { logout, messages, queryClient, unmount } = renderHook("fa");
 
-  logout();
+  await logout();
 
-  expect(messages).toHaveLength(1);
-  expect(messages[0].type).toBe("logout");
-  expect(messages[0].payload).toEqual({ reason: "manual" });
+  expect(messages).toEqual([{ type: "logout" }]);
   expect(queryClient.getQueryData(["panel", "session"])).toBeUndefined();
   expect(queryClient.getQueryCache().getAll()).toHaveLength(0);
   expect(replace).toHaveBeenCalledWith("/fa/sign-in");
@@ -92,13 +85,28 @@ test("logout broadcasts the event and redirects to sign-in", () => {
   unmount();
 });
 
-test("logout redirects using the active locale", () => {
+test("logout redirects using the active locale", async () => {
   replace.mockClear();
   const { logout, unmount } = renderHook("en");
 
-  logout();
+  await logout();
 
   expect(replace).toHaveBeenCalledWith("/en/sign-in");
+
+  unmount();
+});
+
+test("logout with broadcast disabled skips the channel event", async () => {
+  replace.mockClear();
+  const { logout, messages, queryClient, unmount } = renderHook("fa", {
+    broadcast: false,
+  });
+
+  await logout();
+
+  expect(messages).toHaveLength(0);
+  expect(queryClient.getQueryData(["panel", "session"])).toBeUndefined();
+  expect(replace).toHaveBeenCalledWith("/fa/sign-in");
 
   unmount();
 });

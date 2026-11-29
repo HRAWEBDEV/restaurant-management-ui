@@ -1,93 +1,33 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, type ReactNode } from "react";
-import {
-  AUTH_BROADCAST_CHANNEL_NAME,
-  AuthBroadcastContext,
-  type AuthBroadcastController,
-  type AuthBroadcastMessage,
-  type AuthBroadcastMessageListener,
-  type AuthBroadcastMessageType,
-} from "./auth-broadcast-context";
+import { useEffect, type ReactNode } from "react";
+
+import { useLogin } from "@/hooks/use-login";
+import { useLogout } from "@/hooks/use-logout";
+
+import { subscribeAuthBroadcast } from "./auth-broadcast";
 
 type AuthBroadcastProviderProps = {
-  children: ReactNode;
+  children?: ReactNode;
 };
 
 function AuthBroadcastProvider({ children }: AuthBroadcastProviderProps) {
-  const listenersRef = useRef<Set<AuthBroadcastMessageListener>>(new Set());
-  const channelRef = useRef<BroadcastChannel | null>(null);
+  const { login } = useLogin({ broadcast: false });
+  const { logout } = useLogout({ broadcast: false });
 
-  useEffect(() => {
-    let channel: BroadcastChannel | null = null;
-
-    try {
-      channel = new BroadcastChannel(AUTH_BROADCAST_CHANNEL_NAME);
-    } catch {
-      channel = null;
-    }
-
-    channelRef.current = channel;
-
-    const handleMessage = (event: MessageEvent<AuthBroadcastMessage>) => {
-      listenersRef.current.forEach((listener) => listener(event.data));
-    };
-
-    channel?.addEventListener("message", handleMessage);
-
-    return () => {
-      channel?.removeEventListener("message", handleMessage);
-      channel?.close();
-      channelRef.current = null;
-    };
-  }, []);
-
-  const postMessage = useCallback(
-    (type: AuthBroadcastMessageType, payload?: unknown) => {
-      const message: AuthBroadcastMessage = {
-        type,
-        timestamp: Date.now(),
-        payload,
-      };
-
-      channelRef.current?.postMessage(message);
-      listenersRef.current.forEach((listener) => listener(message));
-    },
-    [],
+  useEffect(
+    () =>
+      subscribeAuthBroadcast((message) => {
+        if (message.type === "login") {
+          login();
+        } else {
+          logout();
+        }
+      }),
+    [login, logout],
   );
 
-  const raiseLogin = useCallback(
-    (payload?: unknown) => postMessage("login", payload),
-    [postMessage],
-  );
-
-  const raiseLogout = useCallback(
-    (payload?: unknown) => postMessage("logout", payload),
-    [postMessage],
-  );
-
-  const subscribe = useCallback((listener: AuthBroadcastMessageListener) => {
-    listenersRef.current.add(listener);
-
-    return () => {
-      listenersRef.current.delete(listener);
-    };
-  }, []);
-
-  const controller = useMemo<AuthBroadcastController>(
-    () => ({
-      raiseLogin,
-      raiseLogout,
-      subscribe,
-    }),
-    [raiseLogin, raiseLogout, subscribe],
-  );
-
-  return (
-    <AuthBroadcastContext.Provider value={controller}>
-      {children}
-    </AuthBroadcastContext.Provider>
-  );
+  return <>{children}</>;
 }
 
 export type { AuthBroadcastProviderProps };

@@ -107,26 +107,26 @@ export default async function RootLayout({
     >
       <body className="min-h-full flex flex-col">
         <ReactQueryProvider>
-          <AuthBroadcastProvider>
-            <ThemeProvider
-              attribute="class"
-              defaultTheme="system"
-              enableSystem
-              disableTransitionOnChange
-            >
-              <DirectionProvider direction={dir}>
-                <LocaleProvider locale={locale}>
-                  <DictionaryProvider
-                    meta={metaDictionary}
-                    shared={sharedDictionary}
-                  >
+          <ThemeProvider
+            attribute="class"
+            defaultTheme="system"
+            enableSystem
+            disableTransitionOnChange
+          >
+            <DirectionProvider direction={dir}>
+              <LocaleProvider locale={locale}>
+                <DictionaryProvider
+                  meta={metaDictionary}
+                  shared={sharedDictionary}
+                >
+                  <AuthBroadcastProvider>
                     {children}
-                  </DictionaryProvider>
-                </LocaleProvider>
-              </DirectionProvider>
-              <Toaster richColors />
-            </ThemeProvider>
-          </AuthBroadcastProvider>
+                  </AuthBroadcastProvider>
+                </DictionaryProvider>
+              </LocaleProvider>
+            </DirectionProvider>
+            <Toaster richColors />
+          </ThemeProvider>
         </ReactQueryProvider>
       </body>
     </html>

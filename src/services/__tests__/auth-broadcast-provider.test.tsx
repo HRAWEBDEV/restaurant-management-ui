@@ -1,106 +1,85 @@
-import { describe, expect, it, vi, afterEach } from "vitest";
-import { useEffect } from "react";
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { OutOfContextError } from "@/utils/out-of-context";
+import "@testing-library/jest-dom/vitest";
+import { afterEach, expect, test, vi } from "vitest";
+import { act, cleanup, render } from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+
+import { LocaleProvider } from "@/internalization/LocaleProvider";
+
 import { AuthBroadcastProvider } from "../AuthBroadcastProvider";
-import {
-  AUTH_BROADCAST_CHANNEL_NAME,
-  useAuthBroadcast,
-  type AuthBroadcastMessage,
-} from "../auth-broadcast-context";
+import type { AuthBroadcastMessage } from "../auth-broadcast";
 
-type ProbeProps = {
-  onMessage?: (message: AuthBroadcastMessage) => void;
-};
+const { replace } = vi.hoisted(() => ({ replace: vi.fn() }));
 
-function Probe({ onMessage }: ProbeProps) {
-  const { raiseLogin, raiseLogout, subscribe } = useAuthBroadcast();
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ replace, refresh: vi.fn(), push: vi.fn() }),
+}));
 
-  useEffect(() => {
-    if (!onMessage) return;
-    return subscribe(onMessage);
-  }, [onMessage, subscribe]);
+const CHANNEL_NAME = "app-auth";
 
-  return (
-    <div>
-      <button type="button" onClick={() => raiseLogin()}>
-        raise login
-      </button>
-      <button type="button" onClick={() => raiseLogout({ reason: "manual" })}>
-        raise logout
-      </button>
-    </div>
+function renderProvider() {
+  const queryClient = new QueryClient();
+
+  queryClient.setQueryData(["panel", "session"], { user: "someone" });
+
+  const triggerChannel = new BroadcastChannel(CHANNEL_NAME);
+  const spyChannel = new BroadcastChannel(CHANNEL_NAME);
+  const spyMessages: AuthBroadcastMessage[] = [];
+  spyChannel.onmessage = (event) => spyMessages.push(event.data);
+
+  const { unmount } = render(
+    <LocaleProvider locale="fa">
+      <QueryClientProvider client={queryClient}>
+        <AuthBroadcastProvider>
+          <div>content</div>
+        </AuthBroadcastProvider>
+      </QueryClientProvider>
+    </LocaleProvider>,
   );
-}
 
-describe("AuthBroadcastProvider", () => {
-  afterEach(cleanup);
-
-  it("raises a login event to local subscribers", () => {
-    const onMessage = vi.fn();
-
-    render(
-      <AuthBroadcastProvider>
-        <Probe onMessage={onMessage} />
-      </AuthBroadcastProvider>
-    );
-
-    fireEvent.click(screen.getByText("raise login"));
-
-    expect(onMessage).toHaveBeenCalledTimes(1);
-    expect(onMessage).toHaveBeenCalledWith(
-      expect.objectContaining({ type: "login" })
-    );
-  });
-
-  it("raises a logout event with a payload to local subscribers", () => {
-    const onMessage = vi.fn();
-
-    render(
-      <AuthBroadcastProvider>
-        <Probe onMessage={onMessage} />
-      </AuthBroadcastProvider>
-    );
-
-    fireEvent.click(screen.getByText("raise logout"));
-
-    expect(onMessage).toHaveBeenCalledWith(
-      expect.objectContaining({
-        type: "logout",
-        payload: { reason: "manual" },
-      })
-    );
-  });
-
-  it("delivers messages posted by another channel instance", async () => {
-    const onMessage = vi.fn();
-
-    render(
-      <AuthBroadcastProvider>
-        <Probe onMessage={onMessage} />
-      </AuthBroadcastProvider>
-    );
-
-    const externalChannel = new BroadcastChannel(
-      AUTH_BROADCAST_CHANNEL_NAME
-    );
-
+  const post = async (message: AuthBroadcastMessage) => {
     await act(async () => {
-      externalChannel.postMessage({
-        type: "logout",
-        timestamp: Date.now(),
-      });
+      triggerChannel.postMessage(message);
+
       await new Promise((resolve) => setTimeout(resolve, 0));
     });
+  };
 
-    externalChannel.close();
+  return {
+    post,
+    spyMessages,
+    queryClient,
+    unmount: () => {
+      triggerChannel.close();
+      spyChannel.close();
+      unmount();
+    },
+  };
+}
 
-    expect(onMessage).toHaveBeenCalledWith(
-      expect.objectContaining({ type: "logout" })
-    );
-  });
+afterEach(cleanup);
 
-  it("throws OutOfContextError when the hook is used outside the provider", () => {
-    expect(() => render(<Probe />)).toThrow(OutOfContextError);
-  });
+test("logout broadcast clears the session and redirects to sign-in without rebroadcasting", async () => {
+  replace.mockClear();
+  const { post, spyMessages, queryClient, unmount } = renderProvider();
+
+  await post({ type: "logout" });
+
+  expect(replace).toHaveBeenCalledWith("/fa/sign-in");
+  expect(queryClient.getQueryData(["panel", "session"])).toBeUndefined();
+  expect(queryClient.getQueryCache().getAll()).toHaveLength(0);
+  expect(spyMessages).toEqual([{ type: "logout" }]);
+
+  unmount();
+});
+
+test("login broadcast redirects to the panel without rebroadcasting", async () => {
+  replace.mockClear();
+  const { post, spyMessages, unmount } = renderProvider();
+
+  await post({ type: "login" });
+
+  expect(replace).toHaveBeenCalledWith("/fa");
+  expect(spyMessages).toEqual([{ type: "login" }]);
+
+  unmount();
 });

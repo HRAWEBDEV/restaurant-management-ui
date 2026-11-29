@@ -4,29 +4,30 @@ import { useCallback } from "react";
 import { useRouter } from "next/navigation";
 
 import { useLocale } from "@/internalization/locale-context";
-import { useAuthBroadcast } from "@/services/auth-broadcast-context";
+import { publishAuthMessage } from "@/services/auth-broadcast";
 
-import type { SignInUser } from "@/app/[lang]/(auth)/services/sign-in-service";
-
-type UseLoginResult = {
-  login: (user: SignInUser) => void;
+type UseLoginOptions = {
+  broadcast?: boolean;
 };
 
-function useLogin(): UseLoginResult {
+type UseLoginResult = {
+  login: () => void;
+};
+
+function useLogin({ broadcast = true }: UseLoginOptions = {}): UseLoginResult {
   const { locale } = useLocale();
-  const { raiseLogin } = useAuthBroadcast();
   const router = useRouter();
 
-  const login = useCallback(
-    (user: SignInUser) => {
-      raiseLogin(user);
-      router.replace(`/${locale}`);
-    },
-    [locale, raiseLogin, router],
-  );
+  const login = useCallback(() => {
+    if (broadcast) {
+      publishAuthMessage({ type: "login" });
+    }
+
+    router.replace(`/${locale}`);
+  }, [broadcast, locale, router]);
 
   return { login };
 }
 
 export { useLogin };
-export type { UseLoginResult };
+export type { UseLoginOptions, UseLoginResult };
