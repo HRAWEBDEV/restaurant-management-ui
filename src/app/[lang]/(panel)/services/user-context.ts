@@ -6,6 +6,10 @@ import { OutOfContextError } from "@/utils/out-of-context";
 
 type UserContextValue = {
   user: PanelUser | null;
+  isLoading: boolean;
+  isFetching: boolean;
+  isError: boolean;
+  isSuccess: boolean;
 };
 
 const UserContext = createContext<UserContextValue | null>(null);

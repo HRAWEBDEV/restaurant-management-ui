@@ -7,6 +7,7 @@ import metaFa from "@/internalization/dictionaries/meta/fa.json";
 import sharedFa from "@/internalization/dictionaries/shared/fa.json";
 import { LocaleProvider } from "@/internalization/LocaleProvider";
 import { DictionaryProvider } from "@/services/DictionaryProvider";
+import { shouldRetryQuery } from "@/services/react-query-provider";
 import type {
   PanelUser,
   UserResponse,
@@ -61,14 +62,24 @@ function axiosErrorWithStatus(status: number): AxiosError {
 }
 
 function UserProbe() {
-  const { user } = useUser();
+  const { user, isLoading, isFetching, isError, isSuccess } = useUser();
 
-  return <span data-testid="user-probe">{user?.name ?? "no-user"}</span>;
+  return (
+    <div>
+      <span data-testid="user-probe">{user?.name ?? "no-user"}</span>
+      <span data-testid="user-loading">{String(isLoading)}</span>
+      <span data-testid="user-fetching">{String(isFetching)}</span>
+      <span data-testid="user-error">{String(isError)}</span>
+      <span data-testid="user-success">{String(isSuccess)}</span>
+    </div>
+  );
 }
 
 function renderPanel(children: React.ReactNode) {
   const queryClient = new QueryClient({
-    defaultOptions: { queries: { retryDelay: 0 } },
+    defaultOptions: {
+      queries: { retryDelay: 0, retry: shouldRetryQuery },
+    },
   });
 
   const { getByRole, queryByRole, queryByTestId, getByTestId, ...rest } =
@@ -112,12 +123,17 @@ describe("UserProvider", () => {
   test("renders the panel and exposes the user once the query succeeds", async () => {
     getUserInfo.mockResolvedValue({ user: panelUser });
 
-    const { getByTestId, queryByRole, queryClient } = renderPanel(<UserProbe />);
+    const { getByTestId, queryByRole, queryByTestId, queryClient } =
+      renderPanel(<UserProbe />);
 
     await waitFor(() =>
       expect(getByTestId("user-probe").textContent).toBe("Hamid Wise"),
     );
     expect(queryByRole("status")).not.toBeInTheDocument();
+    expect(queryByTestId("user-loading")?.textContent).toBe("false");
+    expect(queryByTestId("user-fetching")?.textContent).toBe("false");
+    expect(queryByTestId("user-error")?.textContent).toBe("false");
+    expect(queryByTestId("user-success")?.textContent).toBe("true");
 
     const query = queryClient.getQueryCache().getAll()[0];
 

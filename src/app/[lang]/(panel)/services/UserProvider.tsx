@@ -21,16 +21,15 @@ type UserProviderProps = {
 function UserProvider({ children }: UserProviderProps) {
   const { logout } = useLogout();
   const isRedirecting = useRef(false);
-  const { data, error, isPending, refetch } = useQuery({
-    queryKey: [USER_INFO_PATH],
-    queryFn: getUserInfo,
-    retry: (failureCount, failureReason) =>
-      failureCount < 3 && getUserInfoErrorStatus(failureReason) !== 401,
-  });
+  const { data, error, isLoading, isFetching, isError, isSuccess, refetch } =
+    useQuery({
+      queryKey: [USER_INFO_PATH],
+      queryFn: getUserInfo,
+    });
 
   const value = useMemo<UserContextValue>(
-    () => ({ user: data?.user ?? null }),
-    [data],
+    () => ({ user: data?.user ?? null, isLoading, isFetching, isError, isSuccess }),
+    [data, isLoading, isFetching, isError, isSuccess],
   );
 
   const isUnauthorized = Boolean(
@@ -44,7 +43,7 @@ function UserProvider({ children }: UserProviderProps) {
     }
   }, [isUnauthorized, logout]);
 
-  if (isPending || isUnauthorized) {
+  if (isLoading || isUnauthorized) {
     return (
       <div className="flex min-h-svh items-center justify-center">
         <Spinner className="size-8" />
