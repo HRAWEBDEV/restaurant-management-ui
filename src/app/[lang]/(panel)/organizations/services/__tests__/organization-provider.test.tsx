@@ -1,0 +1,182 @@
+import "@testing-library/jest-dom/vitest";
+import { afterEach, describe, expect, test, vi } from "vitest";
+import { cleanup, fireEvent, render, waitFor } from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { AxiosError, type AxiosResponse } from "axios";
+import metaFa from "@/internalization/dictionaries/meta/fa.json";
+import sharedFa from "@/internalization/dictionaries/shared/fa.json";
+import { LocaleProvider } from "@/internalization/LocaleProvider";
+import { DictionaryProvider } from "@/services/DictionaryProvider";
+import { shouldRetryQuery } from "@/services/react-query-provider";
+import type {
+  GetOrganizationsResponse,
+  PanelOrganization,
+} from "../organization-service";
+
+const { getOrganizations, replace } = vi.hoisted(() => ({
+  getOrganizations: vi.fn<() => Promise<GetOrganizationsResponse>>(),
+  replace: vi.fn(),
+}));
+
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ replace, refresh: vi.fn(), push: vi.fn() }),
+}));
+
+vi.mock("../organization-service", async (importOriginal) => {
+  const actual = await importOriginal<
+    typeof import("../organization-service")
+  >();
+
+  return { ...actual, getOrganizations };
+});
+
+import { useOrganizations } from "../organization-context";
+import { OrganizationProvider } from "../OrganizationProvider";
+
+const panelOrganization: PanelOrganization = {
+  id: "0b14d782-51e7-4a0e-9e0a-2a2f6b6f1f01",
+  name: "Restaurant",
+  slug: "restaurant",
+  logo: null,
+  description: null,
+  createdAt: "2026-01-01T00:00:00.000Z",
+  updatedAt: "2026-01-01T00:00:00.000Z",
+};
+
+function axiosErrorWithStatus(status: number): AxiosError {
+  const error = new AxiosError("Request failed");
+
+  error.response = {
+    status,
+    statusText: "Error",
+    headers: {},
+    config: {} as AxiosResponse["config"],
+    data: {},
+  } as AxiosResponse;
+
+  return error;
+}
+
+function OrganizationProbe() {
+  const { organizations, isLoading, isFetching, isError, isSuccess } =
+    useOrganizations();
+
+  return (
+    <div>
+      <span data-testid="organization-probe">
+        {organizations?.[0]?.name ?? "no-organization"}
+      </span>
+      <span data-testid="organization-loading">{String(isLoading)}</span>
+      <span data-testid="organization-fetching">{String(isFetching)}</span>
+      <span data-testid="organization-error">{String(isError)}</span>
+      <span data-testid="organization-success">{String(isSuccess)}</span>
+    </div>
+  );
+}
+
+function renderPanel(children: React.ReactNode) {
+  const queryClient = new QueryClient({
+    defaultOptions: {
+      queries: { retryDelay: 0, retry: shouldRetryQuery },
+    },
+  });
+
+  const { getByRole, queryByRole, queryByTestId, getByTestId, ...rest } =
+    render(
+      <LocaleProvider locale="fa">
+        <DictionaryProvider meta={metaFa} shared={sharedFa}>
+          <QueryClientProvider client={queryClient}>
+            <OrganizationProvider>{children}</OrganizationProvider>
+          </QueryClientProvider>
+        </DictionaryProvider>
+      </LocaleProvider>,
+    );
+
+  return {
+    getByRole,
+    getByTestId,
+    queryByRole,
+    queryByTestId,
+    queryClient,
+    ...rest,
+  };
+}
+
+afterEach(() => {
+  cleanup();
+  vi.clearAllMocks();
+});
+
+describe("OrganizationProvider", () => {
+  test("shows a loading overlay over the panel while organizations are fetching", () => {
+    getOrganizations.mockReturnValue(new Promise(() => {}));
+
+    const { getByRole, getByTestId } = renderPanel(
+      <div data-testid="panel">panel</div>,
+    );
+
+    expect(getByRole("status")).toBeInTheDocument();
+    expect(getByTestId("panel")).toBeInTheDocument();
+  });
+
+  test("renders the panel and exposes the organizations once the query succeeds", async () => {
+    getOrganizations.mockResolvedValue({
+      organizations: [panelOrganization],
+    });
+
+    const { getByTestId, queryByRole, queryByTestId, queryClient } =
+      renderPanel(<OrganizationProbe />);
+
+    await waitFor(() =>
+      expect(getByTestId("organization-probe").textContent).toBe("Restaurant"),
+    );
+    expect(queryByRole("status")).not.toBeInTheDocument();
+    expect(queryByTestId("organization-loading")?.textContent).toBe("false");
+    expect(queryByTestId("organization-fetching")?.textContent).toBe("false");
+    expect(queryByTestId("organization-error")?.textContent).toBe("false");
+    expect(queryByTestId("organization-success")?.textContent).toBe("true");
+
+    const query = queryClient.getQueryCache().getAll()[0];
+
+    expect(query.queryKey).toEqual(["/v1/organizations"]);
+  });
+
+  test("redirects to sign-in when the query fails with 401", async () => {
+    getOrganizations.mockRejectedValue(axiosErrorWithStatus(401));
+
+    const { queryByTestId } = renderPanel(
+      <div data-testid="panel">panel</div>,
+    );
+
+    await waitFor(() => expect(replace).toHaveBeenCalledWith("/fa/sign-in"));
+    expect(queryByTestId("panel")).not.toBeInTheDocument();
+  });
+
+  test("renders a full page error with retry on non-401 failures", async () => {
+    getOrganizations
+      .mockRejectedValueOnce(new AxiosError("Network Error"))
+      .mockRejectedValueOnce(new AxiosError("Network Error"))
+      .mockRejectedValueOnce(new AxiosError("Network Error"))
+      .mockRejectedValueOnce(new AxiosError("Network Error"))
+      .mockResolvedValueOnce({ organizations: [panelOrganization] });
+
+    const { getByRole, getByTestId } = renderPanel(<OrganizationProbe />);
+
+    const retryButton = await waitFor(
+      () => getByRole("button", { name: sharedFa.fullScreenError.retry }),
+      { timeout: 3000 },
+    );
+
+    fireEvent.click(retryButton);
+
+    await waitFor(() =>
+      expect(getByTestId("organization-probe").textContent).toBe("Restaurant"),
+    );
+  });
+
+  test("useOrganizations throws outside of OrganizationProvider", () => {
+    expect(() => render(<OrganizationProbe />)).toThrow(
+      "outside of its provider",
+    );
+  });
+});
