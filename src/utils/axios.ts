@@ -24,7 +24,7 @@ type ApiErrorLogPayload = {
 }
 
 const DEFAULT_CONFIG: ApiConfig = {
-  baseURL: process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:5000/api',
+  baseURL: process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:8080/api',
   timeout: 30_000,
 }
 
