@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 
 import { FullScreenError } from "@/components/FullScreenError";
+import { LoadingOverlay } from "@/components/LoadingOverlay";
 import { Spinner } from "@/components/ui/spinner";
 import { useLogout } from "@/hooks/use-logout";
 
@@ -43,7 +44,7 @@ function UserProvider({ children }: UserProviderProps) {
     }
   }, [isUnauthorized, logout]);
 
-  if (isLoading || isUnauthorized) {
+  if (isUnauthorized) {
     return (
       <div className="flex min-h-svh items-center justify-center">
         <Spinner className="size-8" />
@@ -53,6 +54,15 @@ function UserProvider({ children }: UserProviderProps) {
 
   if (error) {
     return <FullScreenError onRetry={() => refetch()} />;
+  }
+
+  if (isLoading) {
+    return (
+      <>
+        <UserContext.Provider value={value}>{children}</UserContext.Provider>
+        <LoadingOverlay />
+      </>
+    );
   }
 
   if (!data) {

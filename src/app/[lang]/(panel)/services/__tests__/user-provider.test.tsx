@@ -109,15 +109,15 @@ afterEach(() => {
 });
 
 describe("UserProvider", () => {
-  test("shows a full page spinner while user info is fetching", () => {
+  test("shows a loading overlay over the panel while user info is fetching", () => {
     getUserInfo.mockReturnValue(new Promise(() => {}));
 
-    const { getByRole, queryByTestId } = renderPanel(
+    const { getByRole, getByTestId } = renderPanel(
       <div data-testid="panel">panel</div>,
     );
 
     expect(getByRole("status")).toBeInTheDocument();
-    expect(queryByTestId("panel")).not.toBeInTheDocument();
+    expect(getByTestId("panel")).toBeInTheDocument();
   });
 
   test("renders the panel and exposes the user once the query succeeds", async () => {
