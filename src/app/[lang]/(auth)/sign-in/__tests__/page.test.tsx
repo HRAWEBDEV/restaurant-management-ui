@@ -13,6 +13,17 @@ vi.mock("@/internalization/dictionaries/auth/dictionary", async () => {
   return { getDictionary: () => ({ signIn: faJson.signIn }) };
 });
 
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({
+    replace: vi.fn(),
+    push: vi.fn(),
+    refresh: vi.fn(),
+  }),
+  notFound: () => {
+    throw new Error("notFound");
+  },
+}));
+
 import SignInPage from "../page";
 
 test("renders sign-in page with dictionary strings", async () => {

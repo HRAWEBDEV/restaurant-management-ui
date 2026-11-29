@@ -12,10 +12,6 @@
       "label": "مدیریت",
       "items": [
         {
-          "title": "داشبورد",
-          "url": "/dashboard"
-        },
-        {
           "title": "سفارش‌ها",
           "url": "/orders",
           "items": [

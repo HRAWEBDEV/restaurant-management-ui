@@ -18,7 +18,7 @@ import {
 } from "@/app/[lang]/(auth)/services/sign-in-service";
 import { cn } from "@/lib/utils";
 import { useLocale } from "@/internalization/locale-context";
-import { useAuthBroadcast } from "@/services/auth-broadcast-context";
+import { useLogin } from "@/utils/use-login";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import {
@@ -44,7 +44,7 @@ function LoginForm({
   className,
   ...props
 }: React.ComponentProps<"div"> & { dictionary: SignInDictionary }) {
-  const { raiseLogin } = useAuthBroadcast();
+  const { login } = useLogin();
   const { locale } = useLocale();
 
   const signUpHref = `/${locale}/sign-up`;
@@ -67,7 +67,7 @@ function LoginForm({
     mutationFn: signInWithEmail,
     onSuccess: (response) => {
       toast.success(dictionary.success);
-      raiseLogin(response.user);
+      login(response.user);
     },
     onError: (error) => {
       const status = getSignInErrorStatus(error);

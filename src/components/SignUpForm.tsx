@@ -18,7 +18,7 @@ import {
 } from "@/app/[lang]/(auth)/services/sign-up-service";
 import { cn } from "@/lib/utils";
 import { useLocale } from "@/internalization/locale-context";
-import { useAuthBroadcast } from "@/services/auth-broadcast-context";
+import { useLogin } from "@/utils/use-login";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import {
@@ -62,7 +62,7 @@ function SignUpForm({
   className,
   ...props
 }: React.ComponentProps<"div"> & { dictionary: SignUpDictionary }) {
-  const { raiseLogin } = useAuthBroadcast();
+  const { login } = useLogin();
   const { locale } = useLocale();
   const [tab, setTab] = useState<SignUpTab>("account");
 
@@ -92,7 +92,7 @@ function SignUpForm({
     mutationFn: createAccount,
     onSuccess: (response) => {
       toast.success(dictionary.success);
-      raiseLogin(response.user);
+      login(response.user);
     },
     onError: (error) => {
       const status = getSignUpErrorStatus(error);

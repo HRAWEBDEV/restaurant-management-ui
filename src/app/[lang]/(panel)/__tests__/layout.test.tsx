@@ -13,17 +13,7 @@ vi.mock("@/internalization/dictionaries/panel/dictionary", async () => {
 
 vi.mock("next/navigation", () => ({ notFound: () => {} }));
 
-import DashboardPage from "../page";
-import PanelLayout from "../../layout";
-
-test("renders dashboard page placeholder content", async () => {
-  const page = await DashboardPage({
-    params: Promise.resolve({ lang: "fa" }),
-    searchParams: Promise.resolve({}),
-  });
-
-  expect(page).toBeDefined();
-});
+import PanelLayout from "../layout";
 
 test("renders panel layout with localized sidebar", async () => {
   const layout = await PanelLayout({

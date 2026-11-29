@@ -16,6 +16,14 @@ vi.mock("@/app/[lang]/(auth)/services/sign-up-service", () => ({
   getSignUpErrorStatus,
 }));
 
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({
+    replace: vi.fn(),
+    push: vi.fn(),
+    refresh: vi.fn(),
+  }),
+}));
+
 import { SignUpForm } from "../SignUpForm";
 
 afterEach(cleanup);

@@ -31,7 +31,7 @@ const props = {
   navItems: [
     {
       title: fa.sidebar.nav.items[0].title,
-      url: "/fa/dashboard",
+      url: "/fa",
       icon: <ShieldIcon />,
     },
   ],

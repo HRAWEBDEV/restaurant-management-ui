@@ -2,7 +2,6 @@ import { notFound } from "next/navigation";
 import {
   CalendarClockIcon,
   ClipboardListIcon,
-  LayoutDashboardIcon,
   Settings2Icon,
   UtensilsCrossedIcon,
 } from "lucide-react";
@@ -27,7 +26,6 @@ import { getDictionary } from "@/internalization/dictionaries/panel/dictionary";
 import { isActiveLocale } from "@/internalization/localications";
 
 const navIcons = [
-  LayoutDashboardIcon,
   ClipboardListIcon,
   UtensilsCrossedIcon,
   CalendarClockIcon,

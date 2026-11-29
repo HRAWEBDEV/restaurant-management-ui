@@ -12,10 +12,6 @@
       "label": "Management",
       "items": [
         {
-          "title": "Dashboard",
-          "url": "/dashboard"
-        },
-        {
           "title": "Orders",
           "url": "/orders",
           "items": [
