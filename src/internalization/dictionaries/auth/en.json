@@ -10,7 +10,9 @@
     "password": {
       "label": "Password",
       "forgot": "Forgot your password?",
-      "required": "Enter your password"
+      "required": "Enter your password",
+      "show": "Show password",
+      "hide": "Hide password"
     },
     "submit": "Login",
     "pending": "Signing in...",
@@ -64,7 +66,9 @@
       },
       "password": {
         "label": "Password",
-        "placeholder": "••••••••"
+        "placeholder": "••••••••",
+        "show": "Show password",
+        "hide": "Hide password"
       }
     },
     "organization": {

@@ -29,6 +29,7 @@ import {
   FieldLabel,
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { PasswordInput } from "@/components/PasswordInput";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 
@@ -256,10 +257,11 @@ function SignUpForm({
                           <FieldLabel htmlFor={field.name}>
                             {dictionary.user.password.label}
                           </FieldLabel>
-                          <Input
+                          <PasswordInput
                             {...field}
                             id={field.name}
-                            type="password"
+                            showLabel={dictionary.user.password.show}
+                            hideLabel={dictionary.user.password.hide}
                             placeholder={dictionary.user.password.placeholder}
                             autoComplete="new-password"
                             aria-invalid={fieldState.invalid}

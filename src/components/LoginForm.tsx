@@ -30,6 +30,7 @@ import {
   FieldSeparator,
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { PasswordInput } from "@/components/PasswordInput";
 
 type SignInDictionary = Dictionary["signIn"];
 
@@ -138,10 +139,11 @@ function LoginForm({
                         {dictionary.password.forgot}
                       </a>
                     </div>
-                    <Input
+                    <PasswordInput
                       {...field}
                       id={field.name}
-                      type="password"
+                      showLabel={dictionary.password.show}
+                      hideLabel={dictionary.password.hide}
                       autoComplete="current-password"
                       aria-invalid={fieldState.invalid}
                     />

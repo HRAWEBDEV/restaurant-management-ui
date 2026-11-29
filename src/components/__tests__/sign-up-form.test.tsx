@@ -69,6 +69,25 @@ test("renders the account tab first with the organization tab hidden", () => {
   ).toHaveAttribute("href", "/fa/sign-in");
 });
 
+test("toggles password visibility with the eye button", () => {
+  renderForm();
+
+  const password = screen.getByLabelText(
+    fa.signUp.user.password.label
+  ) as HTMLInputElement;
+  expect(password.type).toBe("password");
+
+  fireEvent.click(
+    screen.getByRole("button", { name: fa.signUp.user.password.show })
+  );
+  expect(password.type).toBe("text");
+
+  fireEvent.click(
+    screen.getByRole("button", { name: fa.signUp.user.password.hide })
+  );
+  expect(password.type).toBe("password");
+});
+
 test("does not advance to the organization tab with an invalid account tab", async () => {
   renderForm();
   fireEvent.change(screen.getByLabelText(fa.signUp.user.email.label), {

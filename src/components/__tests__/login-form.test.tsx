@@ -58,6 +58,28 @@ test("renders sign-in form with dictionary strings", () => {
   ).toHaveAttribute("href", "/fa/sign-up");
 });
 
+test("toggles password visibility with the eye button", () => {
+  renderForm();
+
+  const password = screen.getByLabelText(
+    fa.signIn.password.label
+  ) as HTMLInputElement;
+  expect(password.type).toBe("password");
+
+  fireEvent.click(
+    screen.getByRole("button", { name: fa.signIn.password.show })
+  );
+  expect(password.type).toBe("text");
+  expect(
+    screen.getByRole("button", { name: fa.signIn.password.hide })
+  ).toBeDefined();
+
+  fireEvent.click(
+    screen.getByRole("button", { name: fa.signIn.password.hide })
+  );
+  expect(password.type).toBe("password");
+});
+
 test("submits validated form values to the sign-in service", async () => {
   signInWithEmail.mockResolvedValueOnce({
     redirect: false,
