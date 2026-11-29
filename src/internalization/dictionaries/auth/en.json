@@ -1,0 +1,32 @@
+{
+  "signIn": {
+    "title": "Welcome back",
+    "subtitle": "Login to your Restaurant Management account",
+    "email": {
+      "label": "Email",
+      "placeholder": "m@example.com"
+    },
+    "password": {
+      "label": "Password",
+      "forgot": "Forgot your password?"
+    },
+    "submit": "Login",
+    "separator": "Or continue with",
+    "social": {
+      "apple": "Login with Apple",
+      "google": "Login with Google",
+      "meta": "Login with Meta"
+    },
+    "signUp": {
+      "prompt": "Don't have an account?",
+      "link": "Sign up"
+    },
+    "legal": {
+      "prefix": "By clicking continue, you agree to our",
+      "terms": "Terms of Service",
+      "and": "and",
+      "privacy": "Privacy Policy",
+      "suffix": "."
+    }
+  }
+}
