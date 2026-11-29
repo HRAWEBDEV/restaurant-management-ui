@@ -1,6 +1,13 @@
-import { AppVersion } from "@/components/app-version";
+import { notFound } from "next/navigation";
 
-export default function Home() {
+import { AppVersion } from "@/components/app-version";
+import { isActiveLocale } from "@/internalization/localications";
+
+export default async function Home({ params }: PageProps<"/[lang]">) {
+  const { lang } = await params;
+
+  if (!isActiveLocale(lang)) notFound();
+
   return (
     <>
       <main className="flex flex-1 flex-col items-center justify-center">

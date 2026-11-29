@@ -1,12 +1,12 @@
 import type { Metadata } from "next";
 import type { CSSProperties } from "react";
-import { notFound } from "next/navigation";
 import { Geist_Mono } from "next/font/google";
 import localFont from "next/font/local";
 import "../globals.css";
 import { cn } from "@/lib/utils";
 import {
-  isActiveLocale,
+  defaultLocale,
+  isLocale,
   localeNames,
   locales,
 } from "@/internalization/localications";
@@ -81,13 +81,12 @@ export default async function RootLayout({
 }: LayoutProps<"/[lang]">) {
   const { lang } = await params;
 
-  if (!isActiveLocale(lang)) notFound();
-
-  const { dir } = localeNames[lang];
+  const locale = isLocale(lang) ? lang : defaultLocale;
+  const { dir } = localeNames[locale];
 
   return (
     <html
-      lang={lang}
+      lang={locale}
       suppressHydrationWarning
       dir={dir}
       style={{ "--font-sans": lang === "fa" ? "var(--font-iran-sans)" : "var(--font-roboto)" } as CSSProperties}
@@ -110,7 +109,7 @@ export default async function RootLayout({
               disableTransitionOnChange
             >
               <DirectionProvider direction={dir}>
-                <LocaleProvider locale={lang}>{children}</LocaleProvider>
+                <LocaleProvider locale={locale}>{children}</LocaleProvider>
               </DirectionProvider>
               <Toaster richColors />
             </ThemeProvider>
