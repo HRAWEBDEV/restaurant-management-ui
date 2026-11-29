@@ -80,7 +80,7 @@ async function getUserInfo(): Promise<UserResponse> {
 type UpdateUserInfoErrorStatus = 400 | 409 | 401;
 
 function getUpdateUserInfoErrorStatus(
-  error: unknown
+  error: unknown,
 ): UpdateUserInfoErrorStatus | null {
   if (!isAxiosError(error)) return null;
 
@@ -91,7 +91,9 @@ function getUpdateUserInfoErrorStatus(
   return null;
 }
 
-async function updateUserInfo(input: UpdateUserInfoBody): Promise<UserResponse> {
+async function updateUserInfo(
+  input: UpdateUserInfoBody,
+): Promise<UserResponse> {
   const body = updateUserInfoBodySchema.parse(input);
 
   const { data } = await api.patch(USER_INFO_PATH, body);
@@ -102,7 +104,7 @@ async function updateUserInfo(input: UpdateUserInfoBody): Promise<UserResponse> 
 type UpdateUserImageErrorStatus = 400 | 401;
 
 function getUpdateUserImageErrorStatus(
-  error: unknown
+  error: unknown,
 ): UpdateUserImageErrorStatus | null {
   if (!isAxiosError(error)) return null;
 
@@ -114,7 +116,7 @@ function getUpdateUserImageErrorStatus(
 }
 
 async function updateUserImage(
-  input: UpdateUserImageBody
+  input: UpdateUserImageBody,
 ): Promise<UserResponse> {
   const { image } = updateUserImageBodySchema.parse(input);
 
