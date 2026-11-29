@@ -3,6 +3,7 @@ import { afterEach, expect, test, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import fa from "@/internalization/dictionaries/auth/fa.json";
+import { LocaleProvider } from "@/internalization/LocaleProvider";
 import { AuthBroadcastProvider } from "@/services/AuthBroadcastProvider";
 
 const { signInWithEmail, getSignInErrorStatus } = vi.hoisted(() => ({
@@ -26,9 +27,11 @@ function renderForm() {
 
   render(
     <QueryClientProvider client={queryClient}>
-      <AuthBroadcastProvider>
-        <LoginForm dictionary={fa.signIn} />
-      </AuthBroadcastProvider>
+      <LocaleProvider locale="fa">
+        <AuthBroadcastProvider>
+          <LoginForm dictionary={fa.signIn} />
+        </AuthBroadcastProvider>
+      </LocaleProvider>
     </QueryClientProvider>
   );
 }
@@ -50,6 +53,9 @@ test("renders sign-in form with dictionary strings", () => {
   expect(screen.getByLabelText(fa.signIn.password.label)).toBeDefined();
   expect(screen.getByRole("button", { name: fa.signIn.submit })).toBeDefined();
   expect(screen.getByText(fa.signIn.signUp.prompt)).toBeDefined();
+  expect(
+    screen.getByRole("link", { name: fa.signIn.signUp.link })
+  ).toHaveAttribute("href", "/fa/sign-up");
 });
 
 test("submits validated form values to the sign-in service", async () => {

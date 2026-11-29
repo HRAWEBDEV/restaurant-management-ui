@@ -37,5 +37,79 @@
       "privacy": "Privacy Policy",
       "suffix": "."
     }
+  },
+  "signUp": {
+    "title": "Create your account",
+    "subtitle": "Set up your account and organization to get started",
+    "tabs": {
+      "account": "Account",
+      "organization": "Organization"
+    },
+    "user": {
+      "firstName": {
+        "label": "First name",
+        "placeholder": "Jane"
+      },
+      "lastName": {
+        "label": "Last name",
+        "placeholder": "Doe"
+      },
+      "username": {
+        "label": "Username (optional)",
+        "placeholder": "jane.doe"
+      },
+      "email": {
+        "label": "Email",
+        "placeholder": "m@example.com"
+      },
+      "password": {
+        "label": "Password",
+        "placeholder": "••••••••"
+      }
+    },
+    "organization": {
+      "name": {
+        "label": "Organization name",
+        "placeholder": "Bella Vista"
+      },
+      "description": {
+        "label": "Organization description (optional)",
+        "placeholder": "An Italian restaurant with homemade dishes"
+      }
+    },
+    "workspace": {
+      "name": {
+        "label": "Workspace name (optional)",
+        "placeholder": "Main branch"
+      },
+      "description": {
+        "label": "Workspace description (optional)",
+        "placeholder": "The organization's default workspace"
+      }
+    },
+    "continue": "Continue",
+    "back": "Back",
+    "submit": "Create account",
+    "pending": "Creating account...",
+    "success": "Account created successfully",
+    "errors": {
+      "userExists": "An account with this email already exists",
+      "invalid": "The submitted information is invalid or the username is already taken",
+      "generic": "Account creation failed. Please try again"
+    },
+    "messages": {
+      "firstNameRequired": "Enter your first name",
+      "lastNameRequired": "Enter your last name",
+      "usernameInvalid": "Username must be 3-30 characters using English letters, numbers, dots or underscores",
+      "emailInvalid": "Enter a valid email address",
+      "passwordMin": "Password must be at least 8 characters",
+      "passwordMax": "Password must be at most 128 characters",
+      "organizationNameRequired": "Enter the organization name",
+      "workspaceNameInvalid": "Workspace name must be at most 100 characters"
+    },
+    "signIn": {
+      "prompt": "Already have an account?",
+      "link": "Sign in"
+    }
   }
 }

@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import Link from "next/link";
 import { useMemo } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation } from "@tanstack/react-query";
@@ -16,6 +17,7 @@ import {
   signInWithEmail,
 } from "@/app/[lang]/(auth)/services/sign-in-service";
 import { cn } from "@/lib/utils";
+import { useLocale } from "@/internalization/locale-context";
 import { useAuthBroadcast } from "@/services/auth-broadcast-context";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -42,6 +44,9 @@ function LoginForm({
   ...props
 }: React.ComponentProps<"div"> & { dictionary: SignInDictionary }) {
   const { raiseLogin } = useAuthBroadcast();
+  const { locale } = useLocale();
+
+  const signUpHref = `/${locale}/sign-up`;
 
   const schema = useMemo(
     () =>
@@ -185,7 +190,7 @@ function LoginForm({
               </Field>
               <FieldDescription className="text-center">
                 {dictionary.signUp.prompt}{" "}
-                <a href="#">{dictionary.signUp.link}</a>
+                <Link href={signUpHref}>{dictionary.signUp.link}</Link>
               </FieldDescription>
             </FieldGroup>
           </form>

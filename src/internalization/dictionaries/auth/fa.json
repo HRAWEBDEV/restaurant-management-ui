@@ -37,5 +37,79 @@
       "privacy": "سیاست حفظ حریم خصوصی",
       "suffix": "ما موافقت می‌کنید."
     }
+  },
+  "signUp": {
+    "title": "ساخت حساب کاربری",
+    "subtitle": "برای شروع، حساب و سازمان خود را بسازید",
+    "tabs": {
+      "account": "اطلاعات کاربری",
+      "organization": "سازمان"
+    },
+    "user": {
+      "firstName": {
+        "label": "نام",
+        "placeholder": "علی"
+      },
+      "lastName": {
+        "label": "نام خانوادگی",
+        "placeholder": "رضایی"
+      },
+      "username": {
+        "label": "نام کاربری (اختیاری)",
+        "placeholder": "ali.rezaei"
+      },
+      "email": {
+        "label": "ایمیل",
+        "placeholder": "m@example.com"
+      },
+      "password": {
+        "label": "رمز عبور",
+        "placeholder": "••••••••"
+      }
+    },
+    "organization": {
+      "name": {
+        "label": "نام سازمان",
+        "placeholder": "رستوران بل ویستا"
+      },
+      "description": {
+        "label": "توضیحات سازمان (اختیاری)",
+        "placeholder": "رستوران ایتالیایی با غذاهای خانگی"
+      }
+    },
+    "workspace": {
+      "name": {
+        "label": "نام فضای کاری (اختیاری)",
+        "placeholder": "شعبه مرکزی"
+      },
+      "description": {
+        "label": "توضیحات فضای کاری (اختیاری)",
+        "placeholder": "فضای کاری پیش‌فرض سازمان"
+      }
+    },
+    "continue": "ادامه",
+    "back": "بازگشت",
+    "submit": "ایجاد حساب",
+    "pending": "در حال ایجاد حساب...",
+    "success": "حساب کاربری با موفقیت ایجاد شد",
+    "errors": {
+      "userExists": "کاربری با این ایمیل قبلاً ثبت‌نام کرده است",
+      "invalid": "اطلاعات ارسالی معتبر نیست یا نام کاربری قبلاً گرفته شده است",
+      "generic": "ایجاد حساب ناموفق بود. لطفاً دوباره تلاش کنید"
+    },
+    "messages": {
+      "firstNameRequired": "نام را وارد کنید",
+      "lastNameRequired": "نام خانوادگی را وارد کنید",
+      "usernameInvalid": "نام کاربری باید ۳ تا ۳۰ کاراکتر و شامل حروف انگلیسی، عدد، نقطه یا آندرلاین باشد",
+      "emailInvalid": "ایمیل معتبر وارد کنید",
+      "passwordMin": "رمز عبور باید حداقل ۸ کاراکتر باشد",
+      "passwordMax": "رمز عبور حداکثر ۱۲۸ کاراکتر است",
+      "organizationNameRequired": "نام سازمان را وارد کنید",
+      "workspaceNameInvalid": "نام فضای کاری حداکثر ۱۰۰ کاراکتر است"
+    },
+    "signIn": {
+      "prompt": "قبلاً حساب ساخته‌اید؟",
+      "link": "ورود"
+    }
   }
 }
