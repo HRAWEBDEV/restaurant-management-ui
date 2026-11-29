@@ -1,0 +1,428 @@
+import { isAxiosError } from "axios";
+import { z } from "zod";
+
+import { userSchema } from "@/app/[lang]/(panel)/user/services/user-service";
+import { api } from "@/utils/axios";
+
+const ORGANIZATION_MEMBER_ROLES = ["owner", "admin", "member"] as const;
+
+const organizationSchema = z.object({
+  id: z.uuid(),
+  name: z.string(),
+  slug: z.string(),
+  logo: z.string().nullable(),
+  description: z.string().nullable(),
+  createdAt: z.string(),
+  updatedAt: z.string(),
+});
+
+const organizationMemberSchema = z.object({
+  id: z.uuid(),
+  organizationId: z.uuid(),
+  userId: z.string(),
+  role: z.enum(ORGANIZATION_MEMBER_ROLES),
+  joinedAt: z.string(),
+  addedBy: z.string().nullable(),
+});
+
+type PanelOrganization = z.infer<typeof organizationSchema>;
+type PanelOrganizationMember = z.infer<typeof organizationMemberSchema>;
+
+const updateOrganizationBodySchema = z.object({
+  name: z.string().min(1).max(100).optional(),
+  logo: z.string().nullable().optional(),
+  description: z.string().nullable().optional(),
+});
+
+type UpdateOrganizationBody = z.infer<typeof updateOrganizationBodySchema>;
+
+const ORGANIZATIONS_PATH = "/v1/organizations";
+
+const ORGANIZATION_LOGO_FILE_TYPES = [
+  "image/png",
+  "image/jpeg",
+  "image/webp",
+] as const;
+const ORGANIZATION_LOGO_MAX_SIZE = 2 * 1024 * 1024;
+
+const updateOrganizationLogoBodySchema = z.object({
+  logo: z
+    .file()
+    .mime([...ORGANIZATION_LOGO_FILE_TYPES])
+    .max(ORGANIZATION_LOGO_MAX_SIZE),
+});
+
+type UpdateOrganizationLogoBody = z.infer<
+  typeof updateOrganizationLogoBodySchema
+>;
+
+const updateOrganizationMemberRoleBodySchema = z.object({
+  role: z.enum(ORGANIZATION_MEMBER_ROLES),
+});
+
+type UpdateOrganizationMemberRoleBody = z.infer<
+  typeof updateOrganizationMemberRoleBodySchema
+>;
+
+const ORGANIZATION_ACCOUNT_PATH = "/v1/organizations/account";
+
+const createOrganizationAccountBodySchema = z.object({
+  organization: z.object({
+    name: z.string().min(1).max(100),
+    logo: z.string().nullable().optional(),
+    description: z.string().nullable().optional(),
+  }),
+  workspace: z
+    .object({
+      name: z.string().min(1).max(100).optional(),
+      description: z.string().nullable().optional(),
+    })
+    .optional(),
+});
+
+type CreateOrganizationAccountBody = z.infer<
+  typeof createOrganizationAccountBodySchema
+>;
+
+const accountWorkspaceSchema = z.object({
+  id: z.uuid(),
+  organizationId: z.uuid(),
+  name: z.string(),
+  slug: z.string(),
+  description: z.string().nullable(),
+  createdBy: z.string().nullable(),
+  createdAt: z.string(),
+  updatedAt: z.string(),
+});
+
+const organizationsResponseSchema = z.object({
+  organizations: z.array(organizationSchema),
+});
+
+type GetOrganizationsResponse = z.infer<typeof organizationsResponseSchema>;
+
+const organizationWithMembershipResponseSchema = z.object({
+  organization: organizationSchema.nullable(),
+  membership: organizationMemberSchema.nullable(),
+});
+
+type GetOrganizationWithMembershipResponse = z.infer<
+  typeof organizationWithMembershipResponseSchema
+>;
+
+const organizationMembersFullResponseSchema = z.object({
+  members: z.array(
+    z.object({
+      member: organizationMemberSchema,
+      organization: organizationSchema,
+      user: userSchema,
+      addedByUser: userSchema.nullable(),
+    }),
+  ),
+});
+
+const organizationMembersLimitedResponseSchema = z.object({
+  members: z.array(
+    z.object({
+      user: z.object({
+        firstName: z.string(),
+        lastName: z.string(),
+        email: z.string(),
+      }),
+    }),
+  ),
+});
+
+const organizationMembersResponseSchema = z.union([
+  organizationMembersFullResponseSchema,
+  organizationMembersLimitedResponseSchema,
+]);
+
+type OrganizationMemberWithRelations = z.infer<
+  typeof organizationMembersFullResponseSchema
+>["members"][number];
+type LimitedOrganizationMember = z.infer<
+  typeof organizationMembersLimitedResponseSchema
+>["members"][number];
+type GetOrganizationMembersResponse = z.infer<
+  typeof organizationMembersResponseSchema
+>;
+
+const updateOrganizationResponseSchema = z.object({
+  organization: organizationSchema.nullable(),
+});
+
+type UpdateOrganizationResponse = z.infer<
+  typeof updateOrganizationResponseSchema
+>;
+
+const organizationMemberResponseSchema = z.object({
+  member: organizationMemberSchema,
+});
+
+type OrganizationMemberResponse = z.infer<
+  typeof organizationMemberResponseSchema
+>;
+
+const createOrganizationAccountResponseSchema = z.object({
+  organization: organizationSchema,
+  workspace: accountWorkspaceSchema,
+});
+
+type CreateOrganizationAccountResponse = z.infer<
+  typeof createOrganizationAccountResponseSchema
+>;
+
+type GetOrganizationsErrorStatus = 401;
+
+function getOrganizationsErrorStatus(
+  error: unknown
+): GetOrganizationsErrorStatus | null {
+  if (!isAxiosError(error)) return null;
+
+  const status = error.response?.status;
+
+  if (status === 401) return status;
+
+  return null;
+}
+
+async function getOrganizations(): Promise<GetOrganizationsResponse> {
+  const { data } = await api.get(ORGANIZATIONS_PATH);
+
+  return organizationsResponseSchema.parse(data);
+}
+
+type GetOrganizationErrorStatus = 404 | 401;
+
+function getOrganizationErrorStatus(
+  error: unknown
+): GetOrganizationErrorStatus | null {
+  if (!isAxiosError(error)) return null;
+
+  const status = error.response?.status;
+
+  if (status === 404 || status === 401) return status;
+
+  return null;
+}
+
+async function getOrganization(
+  id: string
+): Promise<GetOrganizationWithMembershipResponse> {
+  const { data } = await api.get(`${ORGANIZATIONS_PATH}/${id}`);
+
+  return organizationWithMembershipResponseSchema.parse(data);
+}
+
+type GetOrganizationMembersErrorStatus = 404 | 401;
+
+function getOrganizationMembersErrorStatus(
+  error: unknown
+): GetOrganizationMembersErrorStatus | null {
+  if (!isAxiosError(error)) return null;
+
+  const status = error.response?.status;
+
+  if (status === 404 || status === 401) return status;
+
+  return null;
+}
+
+async function getOrganizationMembers(
+  id: string
+): Promise<GetOrganizationMembersResponse> {
+  const { data } = await api.get(`${ORGANIZATIONS_PATH}/${id}/members`);
+
+  return organizationMembersResponseSchema.parse(data);
+}
+
+type UpdateOrganizationErrorStatus = 400 | 403 | 404 | 401;
+
+function getUpdateOrganizationErrorStatus(
+  error: unknown
+): UpdateOrganizationErrorStatus | null {
+  if (!isAxiosError(error)) return null;
+
+  const status = error.response?.status;
+
+  if (status === 400 || status === 403 || status === 404 || status === 401) {
+    return status;
+  }
+
+  return null;
+}
+
+async function updateOrganization(
+  id: string,
+  input: UpdateOrganizationBody
+): Promise<UpdateOrganizationResponse> {
+  const body = updateOrganizationBodySchema.parse(input);
+
+  const { data } = await api.patch(`${ORGANIZATIONS_PATH}/${id}`, body);
+
+  return updateOrganizationResponseSchema.parse(data);
+}
+
+type UpdateOrganizationLogoErrorStatus = 400 | 403 | 404 | 401;
+
+function getUpdateOrganizationLogoErrorStatus(
+  error: unknown
+): UpdateOrganizationLogoErrorStatus | null {
+  if (!isAxiosError(error)) return null;
+
+  const status = error.response?.status;
+
+  if (status === 400 || status === 403 || status === 404 || status === 401) {
+    return status;
+  }
+
+  return null;
+}
+
+async function updateOrganizationLogo(
+  id: string,
+  input: UpdateOrganizationLogoBody
+): Promise<UpdateOrganizationResponse> {
+  const { logo } = updateOrganizationLogoBodySchema.parse(input);
+
+  const formData = new FormData();
+  formData.append("logo", logo);
+
+  const { data } = await api.put(`${ORGANIZATIONS_PATH}/${id}/logo`, formData);
+
+  return updateOrganizationResponseSchema.parse(data);
+}
+
+type UpdateOrganizationMemberRoleErrorStatus = 400 | 403 | 404 | 401;
+
+function getUpdateOrganizationMemberRoleErrorStatus(
+  error: unknown
+): UpdateOrganizationMemberRoleErrorStatus | null {
+  if (!isAxiosError(error)) return null;
+
+  const status = error.response?.status;
+
+  if (status === 400 || status === 403 || status === 404 || status === 401) {
+    return status;
+  }
+
+  return null;
+}
+
+async function updateOrganizationMemberRole(
+  id: string,
+  memberId: string,
+  input: UpdateOrganizationMemberRoleBody
+): Promise<OrganizationMemberResponse> {
+  const body = updateOrganizationMemberRoleBodySchema.parse(input);
+
+  const { data } = await api.patch(
+    `${ORGANIZATIONS_PATH}/${id}/members/${memberId}`,
+    body
+  );
+
+  return organizationMemberResponseSchema.parse(data);
+}
+
+type RemoveOrganizationMemberErrorStatus = 403 | 404 | 401;
+
+function getRemoveOrganizationMemberErrorStatus(
+  error: unknown
+): RemoveOrganizationMemberErrorStatus | null {
+  if (!isAxiosError(error)) return null;
+
+  const status = error.response?.status;
+
+  if (status === 403 || status === 404 || status === 401) return status;
+
+  return null;
+}
+
+async function removeOrganizationMember(
+  id: string,
+  memberId: string
+): Promise<OrganizationMemberResponse> {
+  const { data } = await api.delete(
+    `${ORGANIZATIONS_PATH}/${id}/members/${memberId}`
+  );
+
+  return organizationMemberResponseSchema.parse(data);
+}
+
+type CreateOrganizationAccountErrorStatus = 400;
+
+function getCreateOrganizationAccountErrorStatus(
+  error: unknown
+): CreateOrganizationAccountErrorStatus | null {
+  if (!isAxiosError(error)) return null;
+
+  const status = error.response?.status;
+
+  if (status === 400) return status;
+
+  return null;
+}
+
+async function createOrganizationAccount(
+  input: CreateOrganizationAccountBody
+): Promise<CreateOrganizationAccountResponse> {
+  const body = createOrganizationAccountBodySchema.parse(input);
+
+  const { data } = await api.post(ORGANIZATION_ACCOUNT_PATH, body);
+
+  return createOrganizationAccountResponseSchema.parse(data);
+}
+
+export {
+  ORGANIZATION_ACCOUNT_PATH,
+  ORGANIZATION_LOGO_FILE_TYPES,
+  ORGANIZATION_LOGO_MAX_SIZE,
+  ORGANIZATION_MEMBER_ROLES,
+  ORGANIZATIONS_PATH,
+  createOrganizationAccount,
+  getCreateOrganizationAccountErrorStatus,
+  getOrganization,
+  getOrganizationErrorStatus,
+  getOrganizationMembers,
+  getOrganizationMembersErrorStatus,
+  getOrganizations,
+  getOrganizationsErrorStatus,
+  getRemoveOrganizationMemberErrorStatus,
+  getUpdateOrganizationErrorStatus,
+  getUpdateOrganizationLogoErrorStatus,
+  getUpdateOrganizationMemberRoleErrorStatus,
+  organizationMemberSchema,
+  organizationMembersResponseSchema,
+  organizationSchema,
+  organizationWithMembershipResponseSchema,
+  organizationsResponseSchema,
+  removeOrganizationMember,
+  updateOrganization,
+  updateOrganizationLogo,
+  updateOrganizationMemberRole,
+};
+export type {
+  CreateOrganizationAccountBody,
+  CreateOrganizationAccountErrorStatus,
+  CreateOrganizationAccountResponse,
+  GetOrganizationErrorStatus,
+  GetOrganizationMembersErrorStatus,
+  GetOrganizationMembersResponse,
+  GetOrganizationWithMembershipResponse,
+  GetOrganizationsErrorStatus,
+  GetOrganizationsResponse,
+  LimitedOrganizationMember,
+  OrganizationMemberResponse,
+  OrganizationMemberWithRelations,
+  PanelOrganization,
+  PanelOrganizationMember,
+  RemoveOrganizationMemberErrorStatus,
+  UpdateOrganizationBody,
+  UpdateOrganizationErrorStatus,
+  UpdateOrganizationLogoBody,
+  UpdateOrganizationLogoErrorStatus,
+  UpdateOrganizationMemberRoleBody,
+  UpdateOrganizationMemberRoleErrorStatus,
+  UpdateOrganizationResponse,
+};
