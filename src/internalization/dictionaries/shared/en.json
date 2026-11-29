@@ -1,3 +1,8 @@
 {
-  "type": "Type"
+  "type": "Type",
+  "fullScreenError": {
+    "title": "Something went wrong",
+    "description": "We ran into a problem while loading this page. Please try again.",
+    "retry": "Try again"
+  }
 }
