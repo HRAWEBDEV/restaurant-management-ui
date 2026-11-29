@@ -1,32 +1,13 @@
 import { isAxiosError } from "axios";
 import { z } from "zod";
 
+import { organizationSchema } from "@/app/[lang]/(panel)/organizations/services/organization-service";
 import { userSchema } from "@/app/[lang]/(panel)/user/services/user-service";
+import { workspaceSchema } from "@/app/[lang]/(panel)/workspaces/services/workspace-service";
 import { api } from "@/utils/axios";
 
 import { signUpFormSchema } from "../schemas/sign-up-schema";
 import type { SignUpFormValues } from "../schemas/sign-up-schema";
-
-const organizationSchema = z.object({
-  id: z.uuid(),
-  name: z.string(),
-  slug: z.string(),
-  logo: z.string().nullable(),
-  description: z.string().nullable(),
-  createdAt: z.string(),
-  updatedAt: z.string(),
-});
-
-const workspaceSchema = z.object({
-  id: z.uuid(),
-  organizationId: z.uuid(),
-  name: z.string(),
-  slug: z.string(),
-  description: z.string().nullable(),
-  createdBy: z.string().nullable(),
-  createdAt: z.string(),
-  updatedAt: z.string(),
-});
 
 const createAccountResponseSchema = z.object({
   user: userSchema,
