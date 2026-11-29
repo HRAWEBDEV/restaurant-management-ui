@@ -6,10 +6,7 @@ import {
   UtensilsCrossedIcon,
 } from "lucide-react";
 
-import {
-  AppSidebar,
-  type NavMainItem,
-} from "@/components/app-sidebar";
+import { AppSidebar, type NavMainItem } from "@/components/app-sidebar";
 import {
   Breadcrumb,
   BreadcrumbItem,
@@ -57,7 +54,7 @@ export default async function PanelLayout({
           url: `/${lang}${subItem.url}`,
         })),
       };
-    }
+    },
   );
 
   return (
@@ -82,7 +79,7 @@ export default async function PanelLayout({
         user={dictionary.sidebar.user.placeholder}
       />
       <SidebarInset>
-        <header className="flex h-16 shrink-0 items-center gap-2 border-b transition-[width,height] ease-linear group-has-data-[collapsible=icon]/sidebar-wrapper:h-12">
+        <header className="flex h-14 shrink-0 items-center gap-2 border-b transition-[width,height] ease-linear group-has-data-[collapsible=icon]/sidebar-wrapper:h-12">
           <div className="flex items-center gap-2 px-4">
             <SidebarTrigger className="-ms-1" />
             <Separator
