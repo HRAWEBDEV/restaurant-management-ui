@@ -52,7 +52,13 @@ function renderHook(locale: "fa" | "en", { broadcast = true } = {}) {
       expect(loginRef.current).not.toBeNull();
       act(() => loginRef.current?.());
 
-      await new Promise((resolve) => setTimeout(resolve, 0));
+      if (broadcast) {
+        await vi.waitFor(() =>
+          expect(messages).toContainEqual({ type: "login" })
+        );
+      } else {
+        await new Promise((resolve) => setTimeout(resolve, 0));
+      }
     },
     messages,
     unmount: () => {

@@ -58,7 +58,13 @@ function renderHook(locale: "fa" | "en", { broadcast = true } = {}) {
       expect(logoutRef.current).not.toBeNull();
       act(() => logoutRef.current?.());
 
-      await new Promise((resolve) => setTimeout(resolve, 0));
+      if (broadcast) {
+        await vi.waitFor(() =>
+          expect(messages).toContainEqual({ type: "logout" })
+        );
+      } else {
+        await new Promise((resolve) => setTimeout(resolve, 0));
+      }
     },
     messages,
     queryClient,
