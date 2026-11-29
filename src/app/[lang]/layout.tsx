@@ -11,6 +11,9 @@ import {
   locales,
 } from "@/internalization/localications";
 import { LocaleProvider } from "@/internalization/LocaleProvider";
+import { getDictionary } from "@/internalization/dictionaries/meta/dictionary";
+import { getDictionary as getSharedDictionary } from "@/internalization/dictionaries/shared/dictionary";
+import { DictionaryProvider } from "@/services/DictionaryProvider";
 import { ReactQueryProvider } from "@/services/react-query-provider";
 import { AuthBroadcastProvider } from "@/services/AuthBroadcastProvider";
 import { DirectionProvider } from "@/components/ui/direction";
@@ -84,6 +87,9 @@ export default async function RootLayout({
   const locale = isLocale(lang) ? lang : defaultLocale;
   const { dir } = localeNames[locale];
 
+  const metaDictionary = getDictionary(locale);
+  const sharedDictionary = getSharedDictionary(locale);
+
   return (
     <html
       lang={locale}
@@ -109,7 +115,14 @@ export default async function RootLayout({
               disableTransitionOnChange
             >
               <DirectionProvider direction={dir}>
-                <LocaleProvider locale={locale}>{children}</LocaleProvider>
+                <LocaleProvider locale={locale}>
+                  <DictionaryProvider
+                    meta={metaDictionary}
+                    shared={sharedDictionary}
+                  >
+                    {children}
+                  </DictionaryProvider>
+                </LocaleProvider>
               </DirectionProvider>
               <Toaster richColors />
             </ThemeProvider>
