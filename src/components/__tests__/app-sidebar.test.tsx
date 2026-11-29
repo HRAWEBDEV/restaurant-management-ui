@@ -4,6 +4,10 @@ import { render, screen, within } from "@testing-library/react";
 import { DirectionProvider } from "@/components/ui/direction";
 import { SidebarProvider } from "@/components/ui/sidebar";
 import { ShieldIcon } from "lucide-react";
+import {
+  UserContext,
+  type UserContextValue,
+} from "@/app/[lang]/(panel)/services/user-context";
 import fa from "@/internalization/dictionaries/panel/fa.json";
 
 import { AppSidebar } from "../app-sidebar";
@@ -15,11 +19,7 @@ const props = {
       add: fa.sidebar.workspace.add,
     },
     nav: fa.sidebar.nav.label,
-    user: {
-      account: fa.sidebar.user.account,
-      notifications: fa.sidebar.user.notifications,
-      logout: fa.sidebar.user.logout,
-    },
+    user: fa.sidebar.user,
   },
   workspaces: [
     {
@@ -35,20 +35,33 @@ const props = {
       icon: <ShieldIcon />,
     },
   ],
-  user: {
-    name: fa.sidebar.user.placeholder.name,
-    email: fa.sidebar.user.placeholder.email,
-  },
 };
 
-test("renders localized nav, workspace and user sections", () => {
-  render(
-    <DirectionProvider direction="rtl">
-      <SidebarProvider>
-        <AppSidebar {...props} />
-      </SidebarProvider>
-    </DirectionProvider>
+const emptyUserContextValue: UserContextValue = {
+  user: null,
+  isLoading: false,
+  isFetching: false,
+  isError: false,
+  isSuccess: true,
+};
+
+function renderSidebar(
+  user: UserContextValue["user"] = null,
+  overrides: Partial<React.ComponentProps<typeof AppSidebar>> = {}
+) {
+  return render(
+    <UserContext.Provider value={{ ...emptyUserContextValue, user }}>
+      <DirectionProvider direction="rtl">
+        <SidebarProvider>
+          <AppSidebar {...props} {...overrides} />
+        </SidebarProvider>
+      </DirectionProvider>
+    </UserContext.Provider>
   );
+}
+
+test("renders localized nav, workspace and user sections", () => {
+  const { unmount } = renderSidebar();
 
   expect(
     screen.getAllByText(fa.sidebar.nav.items[0].title).length
@@ -58,16 +71,33 @@ test("renders localized nav, workspace and user sections", () => {
   ).toBeGreaterThan(0);
   expect(screen.getByText(fa.sidebar.user.placeholder.email)).toBeDefined();
   expect(screen.getByText(fa.sidebar.nav.label)).toBeDefined();
+  unmount();
+});
+
+test("renders the fetched user name and email instead of the placeholder", () => {
+  const { unmount } = renderSidebar({
+    id: "1",
+    name: "حمید ویسکرمی",
+    email: "hamid@example.com",
+    emailVerified: true,
+    image: null,
+    createdAt: "",
+    updatedAt: "",
+    username: null,
+    displayUsername: null,
+    firstName: "حمید",
+    lastName: "ویسکرمی",
+  });
+
+  expect(screen.getAllByText("حمید ویسکرمی").length).toBeGreaterThan(0);
+  expect(screen.getAllByText("hamid@example.com").length).toBeGreaterThan(0);
+  expect(screen.queryByText(fa.sidebar.user.placeholder.name)).toBeNull();
+  expect(screen.queryByText(fa.sidebar.user.placeholder.email)).toBeNull();
+  unmount();
 });
 
 test("renders on the right side in RTL and left side in LTR", () => {
-  const rtl = render(
-    <DirectionProvider direction="rtl">
-      <SidebarProvider>
-        <AppSidebar {...props} />
-      </SidebarProvider>
-    </DirectionProvider>
-  );
+  const rtl = renderSidebar();
 
   expect(
     rtl.container.querySelector('[data-slot="sidebar"]')
@@ -75,11 +105,13 @@ test("renders on the right side in RTL and left side in LTR", () => {
   rtl.unmount();
 
   const ltr = render(
-    <DirectionProvider direction="ltr">
-      <SidebarProvider>
-        <AppSidebar {...props} />
-      </SidebarProvider>
-    </DirectionProvider>
+    <UserContext.Provider value={emptyUserContextValue}>
+      <DirectionProvider direction="ltr">
+        <SidebarProvider>
+          <AppSidebar {...props} />
+        </SidebarProvider>
+      </DirectionProvider>
+    </UserContext.Provider>
   );
 
   expect(
@@ -89,13 +121,7 @@ test("renders on the right side in RTL and left side in LTR", () => {
 });
 
 test("renders nothing in the header when no workspace exists", () => {
-  const { container } = render(
-    <DirectionProvider direction="rtl">
-      <SidebarProvider>
-        <AppSidebar {...props} workspaces={[]} />
-      </SidebarProvider>
-    </DirectionProvider>
-  );
+  const { container } = renderSidebar(null, { workspaces: [] });
 
   const header = container.querySelector('[data-slot="sidebar-header"]');
   expect(header).toBeDefined();

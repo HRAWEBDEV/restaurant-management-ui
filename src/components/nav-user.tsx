@@ -1,10 +1,6 @@
-"use client"
+"use client";
 
-import {
-  Avatar,
-  AvatarFallback,
-  AvatarImage,
-} from "@/components/ui/avatar"
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -13,39 +9,49 @@ import {
   DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu"
+} from "@/components/ui/dropdown-menu";
 import {
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
   useSidebar,
-} from "@/components/ui/sidebar"
-import { ChevronsUpDownIcon, BadgeCheckIcon, BellIcon, LogOutIcon } from "lucide-react"
+} from "@/components/ui/sidebar";
+import {
+  ChevronsUpDownIcon,
+  BadgeCheckIcon,
+  BellIcon,
+  LogOutIcon,
+} from "lucide-react";
 
 export type NavUserLabels = {
-  account: string
-  notifications: string
-  logout: string
-}
+  account: string;
+  notifications: string;
+  logout: string;
+};
 
 export type NavUserUser = {
-  name: string
-  email: string
-  avatar?: string
-}
+  name: string;
+  email: string;
+  avatar?: string;
+};
+
+export type NavUserPlaceholder = {
+  name: string;
+  email: string;
+};
 
 export type NavUserProps = {
-  user: NavUserUser
-  labels: NavUserLabels
-}
+  user: NavUserUser;
+  labels: NavUserLabels;
+};
 
 function getInitials(name: string) {
-  return name.trim().slice(0, 2) || "؟"
+  return name.trim().slice(0, 2) || "؟";
 }
 
 export function NavUser({ user, labels }: NavUserProps) {
-  const { isMobile } = useSidebar()
-  const initials = getInitials(user.name)
+  const { isMobile } = useSidebar();
+  const initials = getInitials(user.name);
 
   return (
     <SidebarMenu>
@@ -57,7 +63,9 @@ export function NavUser({ user, labels }: NavUserProps) {
             }
           >
             <Avatar>
-              {user.avatar ? <AvatarImage src={user.avatar} alt={user.name} /> : null}
+              {user.avatar ? (
+                <AvatarImage src={user.avatar} alt={user.name} />
+              ) : null}
               <AvatarFallback>{initials}</AvatarFallback>
             </Avatar>
             <div className="grid flex-1 text-start text-sm leading-tight">
@@ -76,7 +84,9 @@ export function NavUser({ user, labels }: NavUserProps) {
               <DropdownMenuLabel className="p-0 font-normal">
                 <div className="flex items-center gap-2 px-1 py-1.5 text-start text-sm">
                   <Avatar>
-                    {user.avatar ? <AvatarImage src={user.avatar} alt={user.name} /> : null}
+                    {user.avatar ? (
+                      <AvatarImage src={user.avatar} alt={user.name} />
+                    ) : null}
                     <AvatarFallback>{initials}</AvatarFallback>
                   </Avatar>
                   <div className="grid flex-1 text-start text-sm leading-tight">
@@ -89,25 +99,22 @@ export function NavUser({ user, labels }: NavUserProps) {
             <DropdownMenuSeparator />
             <DropdownMenuGroup>
               <DropdownMenuItem>
-                <BadgeCheckIcon
-                />
+                <BadgeCheckIcon />
                 {labels.account}
               </DropdownMenuItem>
               <DropdownMenuItem>
-                <BellIcon
-                />
+                <BellIcon />
                 {labels.notifications}
               </DropdownMenuItem>
             </DropdownMenuGroup>
             <DropdownMenuSeparator />
             <DropdownMenuItem variant="destructive">
-              <LogOutIcon
-              />
+              <LogOutIcon />
               {labels.logout}
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
       </SidebarMenuItem>
     </SidebarMenu>
-  )
+  );
 }

@@ -2,8 +2,14 @@
 
 import * as React from "react"
 
+import { useUser } from "@/app/[lang]/(panel)/services/user-context"
+
 import { NavMain } from "@/components/nav-main"
-import { NavUser } from "@/components/nav-user"
+import {
+  NavUser,
+  type NavUserPlaceholder,
+  type NavUserUser,
+} from "@/components/nav-user"
 import { WorkspaceSwitcher } from "@/components/workspace-switcher"
 import { useDirection } from "@/components/ui/direction"
 import {
@@ -33,12 +39,6 @@ export type NavMainItem = {
   items?: NavMainSubItem[]
 }
 
-export type NavUserUser = {
-  name: string
-  email: string
-  avatar?: string
-}
-
 export type PanelSidebarLabels = {
   workspace: {
     label: string
@@ -49,6 +49,7 @@ export type PanelSidebarLabels = {
     account: string
     notifications: string
     logout: string
+    placeholder: NavUserPlaceholder
   }
 }
 
@@ -56,18 +57,23 @@ export type PanelSidebarProps = React.ComponentProps<typeof Sidebar> & {
   labels: PanelSidebarLabels
   workspaces: WorkspaceSwitcherWorkspace[]
   navItems: NavMainItem[]
-  user: NavUserUser
 }
 
 export function AppSidebar({
   labels,
   workspaces,
   navItems,
-  user,
   ...props
 }: PanelSidebarProps) {
   const direction = useDirection()
   const side = direction === "rtl" ? "right" : "left"
+  const { user } = useUser()
+
+  const navUser: NavUserUser = {
+    name: user?.name ?? labels.user.placeholder.name,
+    email: user?.email ?? labels.user.placeholder.email,
+    avatar: user?.image ?? undefined,
+  }
 
   return (
     <Sidebar collapsible="icon" side={side} {...props}>
@@ -78,7 +84,7 @@ export function AppSidebar({
         <NavMain items={navItems} label={labels.nav} />
       </SidebarContent>
       <SidebarFooter>
-        <NavUser user={user} labels={labels.user} />
+        <NavUser user={navUser} labels={labels.user} />
       </SidebarFooter>
       <SidebarRail />
     </Sidebar>
