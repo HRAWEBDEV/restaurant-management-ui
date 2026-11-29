@@ -2,7 +2,7 @@
 
 The deep reference for UI rules in this project. Agents get the short version via the `ui-guidelines` skill (`.opencode/skills/ui-guidelines/SKILL.md`); this document explains the "why" and gives examples.
 
-**Stack:** Next.js 16 (Turbopack) · React 19 · Tailwind CSS v4 (CSS-first, no config file) · shadcn/ui (`base-nova` style) · Radix primitives · lucide icons.
+**Stack:** Next.js 16 (Turbopack) · React 19 · Tailwind CSS v4 (CSS-first, no config file) · shadcn/ui (`base-vega` style, with a brand-blue `--primary` token override) · Radix primitives · lucide icons.
 
 ---
 
@@ -16,7 +16,7 @@ src/components/     → composed app components (PascalCase, e.g. AppVersion.tsx
 
 Rules:
 
-- **Primitives** are added only through the shadcn CLI: `npx shadcn@latest add button`. The registry style is `base-nova` (see `components.json`). Do not copy component code from other registries or older shadcn versions.
+- **Primitives** are added only through the shadcn CLI: `npx shadcn@latest add button`. The registry style is `base-vega` (see `components.json`). Do not copy component code from other registries or older shadcn versions.
 - **Composed components** combine primitives + app logic. PascalCase file named after the component. Co-located tests go in a `__tests__/` directory *inside the component's directory* (e.g. `src/components/__tests__/`).
 - **Providers** are always split into two files:
   - `<name>-context.ts` — plain `.ts` module: context object, `useXxx()` hook, types.
@@ -108,6 +108,7 @@ Arrows/chevrons from lucide point one way. For `dir="rtl"` they must flip (e.g. 
 - **Hard rule:** dictionary loaders are server-only. Client components receive translated strings as props.
 - **No string literals in JSX** for user-facing copy. If a string doesn't exist, create/extend a namespace — don't inline it.
 - Adding a namespace: copy the existing pattern exactly (`fa.json` + `en.json` + `dictionary.ts`), keep both JSON files structurally identical (types derive from the JSON shape).
+- **Zod default messages are English** — never let them surface in the UI. Build form schemas through a factory that takes localized messages from the dictionary and pass the schema to `zodResolver` (see `createSignInFormSchema` in `src/app/[lang]/(auth)/schemas/sign-in-schema.ts`).
 
 ## 6. Verification gate
 

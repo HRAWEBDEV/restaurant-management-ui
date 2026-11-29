@@ -15,7 +15,7 @@ vi.mock("@/app/[lang]/(auth)/services/sign-in-service", () => ({
   getSignInErrorStatus,
 }));
 
-import { LoginForm } from "../login-form";
+import { LoginForm } from "../LoginForm";
 
 afterEach(cleanup);
 

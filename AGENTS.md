@@ -18,7 +18,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 ## Stack quirks
 
 - Next.js 16 + React 19 + Tailwind CSS **v4** — no `tailwind.config`; styling is CSS-based in `src/app/globals.css` (theme tokens live there). CSS is processed via `@tailwindcss/turbopack` (Turbopack rules in `next.config.ts`, which also enables `cacheComponents` and `partialPrefetching`).
-- `components.json`: shadcn style **base-nova**, RSC on, lucide icons, base color neutral. Add UI primitives via the shadcn CLI into `src/components/ui`; do not hand-write them to match other registries.
+- `components.json`: shadcn style **base-vega**, RSC on, lucide icons, base color neutral (brand-blue `--primary` is a custom token override on top of the vega defaults). Add UI primitives via the shadcn CLI into `src/components/ui`; do not hand-write them to match other registries.
 
 ## UI rules (hard rules)
 
@@ -26,7 +26,7 @@ Full reference: `docs/design-system.md`. The `ui-guidelines` skill (`.opencode/s
 
 - **Tokens only** — never hardcode colors/radii/shadows/fonts in components; rebrand by editing the token values in `src/app/globals.css` (`:root` / `.dark`).
 - **RTL discipline** — `fa` is RTL: use logical utilities (`ms/me`, `ps/pe`, `start/end`, `text-start/end`, `rounded-s/e`, `border-s/e`); never `ml/mr`, `pl/pr`, `left/right`, `text-left/right`.
-- **Components** — primitives only via the shadcn CLI (`base-nova`) into `src/components/ui`; composed app components in `src/components` (PascalCase); providers split into `<name>-context.ts` + `<Name>Provider.tsx`.
+- **Components** — primitives only via the shadcn CLI (`base-vega`) into `src/components/ui`; composed app components in `src/components` (PascalCase); providers split into `<name>-context.ts` + `<Name>Provider.tsx`.
 - **i18n** — no user-facing string literals in JSX; dictionary namespaces only (`src/internalization/dictionaries/`), loaders are server-only; `fa` dates via `date-fns-jalali` / `@daypicker/persian`.
 - **Verification gate** — `npm run lint` → `npx tsc --noEmit` → `npm run test:run` before declaring UI work done.
 
@@ -44,11 +44,19 @@ Full reference: `docs/design-system.md`. The `ui-guidelines` skill (`.opencode/s
 
 - `@/*` → `src/*`, `@utils/*` → `src/utils/*`. App Router pages in `src/app`, UI primitives in `src/components/ui`, app components in `src/components`, hooks in `src/hooks`, shared helpers in `src/lib`, cookie/locale helpers in `src/utils`, i18n config and dictionaries in `src/internalization`.
 
+## API layer
+
+- Backend ("engine") is a separate repo; dev address `http://localhost:8080/api` (engine `.env` `PORT=8080`, routes mounted at `/api/v1`), configured via `NEXT_PUBLIC_API_URL` in `.env.development` (gitignored) with a matching fallback in `src/utils/axios.ts`. Service paths are relative to the base, so they start with `/v1/...`.
+- Axios instance lives in `src/utils/axios.ts` (logging interceptors); shared API types in `src/utils/apiTypes.ts` (e.g. `ApiErrorPayload`).
+- Feature-scoped zod schemas and API services are co-located inside the route group they serve: `src/app/<route-group>/schemas/` and `src/app/<route-group>/services/` (see `(auth)`); cross-feature providers stay in `src/services`.
+- Forms use React Hook Form + `zodResolver` with the shadcn `<Field />` pattern (`Controller` + `data-invalid`/`aria-invalid`/`FieldError`); mutations via `@tanstack/react-query`. Toast feedback via `sonner` (Toaster defaults: top-center, `text-base`, `size-5` icons — sonner's injected CSS sets 13px, so size overrides need the `!` modifier).
+
 ## i18n (hard-won)
 
 - Locales: `fa` is default and the only **active** locale; `en` exists but `active: false`. `fa` is **RTL** with a **Jalali calendar** — use `date-fns-jalali` / `@daypicker/persian` for fa date work, not plain `date-fns`/`react-day-picker`.
 - Config in `src/internalization/localications.ts` (note the misspelling — don't "fix" without renaming imports). Dictionaries per namespace: `src/internalization/dictionaries/<namespace>/` containing `fa.json`, `en.json`, and a `dictionary.ts` that imports `server-only` and exports `getDictionary(locale)`. Dictionary types are derived from the JSON shape.
 - Adding translated strings = create a new namespace directory in that pattern; loaders are server-only so dictionaries cannot leak into client components.
+- Zod default validation messages are English — never let them surface in the UI. Build form schemas through a factory that takes localized messages from the dictionary (see `createSignInFormSchema` in `(auth)/schemas/sign-in-schema.ts`).
 
 ## Versioning & releases
 
