@@ -29,11 +29,6 @@ const signInWithEmailResponseSchema = z.object({
 
 type SignInUser = z.infer<typeof userSchema>;
 type SignInWithEmailResponse = z.infer<typeof signInWithEmailResponseSchema>;
-type ApiErrorPayload = {
-  message: string;
-  code?: string;
-  description?: string;
-};
 
 const SIGN_IN_EMAIL_PATH = "/v1/auth/sign-in/email";
 
@@ -61,7 +56,6 @@ async function signInWithEmail(
 
 export { SIGN_IN_EMAIL_PATH, getSignInErrorStatus, signInWithEmail };
 export type {
-  ApiErrorPayload,
   SignInEmailErrorStatus,
   SignInWithEmailResponse,
   SignInUser,
