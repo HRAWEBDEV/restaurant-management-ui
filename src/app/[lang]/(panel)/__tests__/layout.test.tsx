@@ -55,5 +55,4 @@ test("renders panel layout with localized sidebar", async () => {
   expect(
     screen.getAllByText(fa.sidebar.nav.items[0].title).length
   ).toBeGreaterThan(0);
-  expect(screen.getByText(fa.sidebar.user.placeholder.email)).toBeDefined();
 });

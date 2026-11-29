@@ -69,12 +69,11 @@ test("renders localized nav, workspace and user sections", () => {
   expect(
     screen.getAllByText(fa.sidebar.workspace.placeholder.name).length
   ).toBeGreaterThan(0);
-  expect(screen.getByText(fa.sidebar.user.placeholder.email)).toBeDefined();
   expect(screen.getByText(fa.sidebar.nav.label)).toBeDefined();
   unmount();
 });
 
-test("renders the fetched user name and email instead of the placeholder", () => {
+test("renders the fetched user name and email", () => {
   const { unmount } = renderSidebar({
     id: "1",
     name: "حمید ویسکرمی",
@@ -91,8 +90,6 @@ test("renders the fetched user name and email instead of the placeholder", () =>
 
   expect(screen.getAllByText("حمید ویسکرمی").length).toBeGreaterThan(0);
   expect(screen.getAllByText("hamid@example.com").length).toBeGreaterThan(0);
-  expect(screen.queryByText(fa.sidebar.user.placeholder.name)).toBeNull();
-  expect(screen.queryByText(fa.sidebar.user.placeholder.email)).toBeNull();
   unmount();
 });
 

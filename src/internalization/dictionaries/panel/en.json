@@ -72,11 +72,7 @@
     "user": {
       "account": "Account",
       "notifications": "Notifications",
-      "logout": "Log out",
-      "placeholder": {
-        "name": "User",
-        "email": "m@example.com"
-      }
+      "logout": "Log out"
     }
   },
   "header": {

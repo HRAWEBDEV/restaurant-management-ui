@@ -5,11 +5,7 @@ import * as React from "react"
 import { useUser } from "@/app/[lang]/(panel)/services/user-context"
 
 import { NavMain } from "@/components/nav-main"
-import {
-  NavUser,
-  type NavUserPlaceholder,
-  type NavUserUser,
-} from "@/components/nav-user"
+import { NavUser, type NavUserUser } from "@/components/nav-user"
 import { WorkspaceSwitcher } from "@/components/workspace-switcher"
 import { useDirection } from "@/components/ui/direction"
 import {
@@ -49,7 +45,6 @@ export type PanelSidebarLabels = {
     account: string
     notifications: string
     logout: string
-    placeholder: NavUserPlaceholder
   }
 }
 
@@ -70,8 +65,8 @@ export function AppSidebar({
   const { user } = useUser()
 
   const navUser: NavUserUser = {
-    name: user?.name ?? labels.user.placeholder.name,
-    email: user?.email ?? labels.user.placeholder.email,
+    name: user?.name,
+    email: user?.email,
     avatar: user?.image ?? undefined,
   }
 

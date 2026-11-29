@@ -30,14 +30,9 @@ export type NavUserLabels = {
 };
 
 export type NavUserUser = {
-  name: string;
-  email: string;
+  name?: string;
+  email?: string;
   avatar?: string;
-};
-
-export type NavUserPlaceholder = {
-  name: string;
-  email: string;
 };
 
 export type NavUserProps = {
@@ -45,8 +40,8 @@ export type NavUserProps = {
   labels: NavUserLabels;
 };
 
-function getInitials(name: string) {
-  return name.trim().slice(0, 2) || "؟";
+function getInitials(name?: string) {
+  return name?.trim().slice(0, 2) || "؟";
 }
 
 export function NavUser({ user, labels }: NavUserProps) {
@@ -69,8 +64,12 @@ export function NavUser({ user, labels }: NavUserProps) {
               <AvatarFallback>{initials}</AvatarFallback>
             </Avatar>
             <div className="grid flex-1 text-start text-sm leading-tight">
-              <span className="truncate font-medium">{user.name}</span>
-              <span className="truncate text-xs">{user.email}</span>
+              {user.name ? (
+                <span className="truncate font-medium">{user.name}</span>
+              ) : null}
+              {user.email ? (
+                <span className="truncate text-xs">{user.email}</span>
+              ) : null}
             </div>
             <ChevronsUpDownIcon className="ms-auto size-4" />
           </DropdownMenuTrigger>
