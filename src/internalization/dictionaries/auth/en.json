@@ -4,13 +4,22 @@
     "subtitle": "Login to your Restaurant Management account",
     "email": {
       "label": "Email",
-      "placeholder": "m@example.com"
+      "placeholder": "m@example.com",
+      "invalid": "Enter a valid email address"
     },
     "password": {
       "label": "Password",
-      "forgot": "Forgot your password?"
+      "forgot": "Forgot your password?",
+      "required": "Enter your password"
     },
     "submit": "Login",
+    "pending": "Signing in...",
+    "success": "Signed in successfully",
+    "errors": {
+      "invalidCredentials": "Invalid email or password",
+      "emailNotVerified": "Your email is not verified",
+      "generic": "Sign-in failed. Please try again"
+    },
     "separator": "Or continue with",
     "social": {
       "apple": "Login with Apple",

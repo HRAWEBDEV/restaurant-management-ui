@@ -1,14 +1,28 @@
+"use client";
+
 import Image from "next/image";
+import { useMemo } from "react";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { useMutation } from "@tanstack/react-query";
+import { Controller, useForm } from "react-hook-form";
+import { toast } from "sonner";
 
 import type { Dictionary } from "@/internalization/dictionaries/auth/dictionary";
 
+import { createSignInFormSchema } from "@/app/[lang]/(auth)/schemas/sign-in-schema";
+import type { SignInFormValues } from "@/app/[lang]/(auth)/schemas/sign-in-schema";
+import {
+  getSignInErrorStatus,
+  signInWithEmail,
+} from "@/app/[lang]/(auth)/services/sign-in-service";
 import { cn } from "@/lib/utils";
-
+import { useAuthBroadcast } from "@/services/auth-broadcast-context";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import {
   Field,
   FieldDescription,
+  FieldError,
   FieldGroup,
   FieldLabel,
   FieldSeparator,
@@ -17,16 +31,63 @@ import { Input } from "@/components/ui/input";
 
 type SignInDictionary = Dictionary["signIn"];
 
+const DEFAULT_VALUES: SignInFormValues = {
+  email: "",
+  password: "",
+};
+
 function LoginForm({
   dictionary,
   className,
   ...props
 }: React.ComponentProps<"div"> & { dictionary: SignInDictionary }) {
+  const { raiseLogin } = useAuthBroadcast();
+
+  const schema = useMemo(
+    () =>
+      createSignInFormSchema({
+        email: dictionary.email.invalid,
+        password: dictionary.password.required,
+      }),
+    [dictionary]
+  );
+
+  const form = useForm<SignInFormValues>({
+    resolver: zodResolver(schema),
+    defaultValues: DEFAULT_VALUES,
+  });
+
+  const mutation = useMutation({
+    mutationFn: signInWithEmail,
+    onSuccess: (response) => {
+      toast.success(dictionary.success);
+      raiseLogin(response.user);
+    },
+    onError: (error) => {
+      const status = getSignInErrorStatus(error);
+
+      const message =
+        status === 401
+          ? dictionary.errors.invalidCredentials
+          : status === 403
+            ? dictionary.errors.emailNotVerified
+            : dictionary.errors.generic;
+
+      toast.error(message);
+    },
+  });
+
+  const isSubmitting = form.formState.isSubmitting || mutation.isPending;
+
   return (
     <div className={cn("flex flex-col gap-6", className)} {...props}>
       <Card className="overflow-hidden p-0">
         <CardContent className="grid p-0 md:grid-cols-2">
-          <form className="p-6 md:p-8">
+          <form
+            className="p-6 md:p-8"
+            noValidate
+            onSubmit={form.handleSubmit((values) => mutation.mutate(values))}
+          >
             <FieldGroup>
               <div className="flex flex-col items-center gap-2 text-center">
                 <h1 className="text-2xl font-bold">{dictionary.title}</h1>
@@ -34,31 +95,61 @@ function LoginForm({
                   {dictionary.subtitle}
                 </p>
               </div>
+              <Controller
+                name="email"
+                control={form.control}
+                render={({ field, fieldState }) => (
+                  <Field data-invalid={fieldState.invalid}>
+                    <FieldLabel htmlFor={field.name}>
+                      {dictionary.email.label}
+                    </FieldLabel>
+                    <Input
+                      {...field}
+                      id={field.name}
+                      type="email"
+                      placeholder={dictionary.email.placeholder}
+                      autoComplete="email"
+                      aria-invalid={fieldState.invalid}
+                    />
+                    {fieldState.invalid && (
+                      <FieldError errors={[fieldState.error]} />
+                    )}
+                  </Field>
+                )}
+              />
+              <Controller
+                name="password"
+                control={form.control}
+                render={({ field, fieldState }) => (
+                  <Field data-invalid={fieldState.invalid}>
+                    <div className="flex items-center">
+                      <FieldLabel htmlFor={field.name}>
+                        {dictionary.password.label}
+                      </FieldLabel>
+                      <a
+                        href="#"
+                        className="ms-auto text-sm underline-offset-2 hover:underline"
+                      >
+                        {dictionary.password.forgot}
+                      </a>
+                    </div>
+                    <Input
+                      {...field}
+                      id={field.name}
+                      type="password"
+                      autoComplete="current-password"
+                      aria-invalid={fieldState.invalid}
+                    />
+                    {fieldState.invalid && (
+                      <FieldError errors={[fieldState.error]} />
+                    )}
+                  </Field>
+                )}
+              />
               <Field>
-                <FieldLabel htmlFor="email">{dictionary.email.label}</FieldLabel>
-                <Input
-                  id="email"
-                  type="email"
-                  placeholder={dictionary.email.placeholder}
-                  required
-                />
-              </Field>
-              <Field>
-                <div className="flex items-center">
-                  <FieldLabel htmlFor="password">
-                    {dictionary.password.label}
-                  </FieldLabel>
-                  <a
-                    href="#"
-                    className="ms-auto text-sm underline-offset-2 hover:underline"
-                  >
-                    {dictionary.password.forgot}
-                  </a>
-                </div>
-                <Input id="password" type="password" required />
-              </Field>
-              <Field>
-                <Button type="submit">{dictionary.submit}</Button>
+                <Button type="submit" disabled={isSubmitting}>
+                  {isSubmitting ? dictionary.pending : dictionary.submit}
+                </Button>
               </Field>
               <FieldSeparator className="*:data-[slot=field-separator-content]:bg-card">
                 {dictionary.separator}

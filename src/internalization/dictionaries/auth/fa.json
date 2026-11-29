@@ -4,13 +4,22 @@
     "subtitle": "برای ادامه وارد حساب کاربری خود شوید",
     "email": {
       "label": "ایمیل",
-      "placeholder": "m@example.com"
+      "placeholder": "m@example.com",
+      "invalid": "ایمیل معتبر وارد کنید"
     },
     "password": {
       "label": "رمز عبور",
-      "forgot": "فراموشی رمز عبور؟"
+      "forgot": "فراموشی رمز عبور؟",
+      "required": "رمز عبور را وارد کنید"
     },
     "submit": "ورود",
+    "pending": "در حال ورود...",
+    "success": "با موفقیت وارد شدید",
+    "errors": {
+      "invalidCredentials": "ایمیل یا رمز عبور اشتباه است",
+      "emailNotVerified": "ایمیل شما تأیید نشده است",
+      "generic": "ورود ناموفق بود. لطفاً دوباره تلاش کنید"
+    },
     "separator": "یا ادامه با",
     "social": {
       "apple": "ورود با اپل",
