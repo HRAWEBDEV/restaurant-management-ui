@@ -1,0 +1,9 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "references": {
+    "engine": {
+      "path": "../restaurant-management-engine",
+      "description": "Backend API (Hono + zod-openapi, Bun). Route contracts: src/v1/api/routes/*.ts (zod request/response schemas); mounting order + tenant headers (x-organization-id / x-workspace-id) in src/v1/api/index.ts. Extra docs: docs/api.md, docs/architecture.md, docs/data-model.md. Live OpenAPI spec at http://localhost:8080/api/v1/doc when the engine runs."
+    }
+  }
+}

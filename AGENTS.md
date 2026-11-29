@@ -51,6 +51,13 @@ Full reference: `docs/design-system.md`. The `ui-guidelines` skill (`.opencode/s
 - Feature-scoped zod schemas and API services are co-located inside the route group they serve: `src/app/<route-group>/schemas/` and `src/app/<route-group>/services/` (see `(auth)`); cross-feature providers stay in `src/services`.
 - Forms use React Hook Form + `zodResolver` with the shadcn `<Field />` pattern (`Controller` + `data-invalid`/`aria-invalid`/`FieldError`); mutations via `@tanstack/react-query`. Toast feedback via `sonner` (Toaster defaults: top-center, `text-base`, `size-5` icons — sonner's injected CSS sets 13px, so size overrides need the `!` modifier).
 
+## Backend API reference (opencode)
+
+- The engine repo is registered as the opencode reference `engine` (`opencode.json` → `../restaurant-management-engine`) — read-only; never edit engine files from this project.
+- Before writing any frontend zod schema or service, read the matching route file in the engine: `src/v1/api/routes/*.ts` (zod request/response schemas are the contract). Mirror response shapes exactly; never invent endpoints.
+- Check mounting order in the engine's `src/v1/api/index.ts`: routes registered after the tenant middlewares require `x-organization-id` / `x-workspace-id` headers.
+- While the engine dev server runs, the live OpenAPI spec is at `http://localhost:8080/api/v1/doc` (Swagger UI at `/api/v1/doc/ui`); extra engine docs: `docs/api.md`, `docs/architecture.md`, `docs/data-model.md`.
+
 ## i18n (hard-won)
 
 - Locales: `fa` is default and the only **active** locale; `en` exists but `active: false`. `fa` is **RTL** with a **Jalali calendar** — use `date-fns-jalali` / `@daypicker/persian` for fa date work, not plain `date-fns`/`react-day-picker`.
