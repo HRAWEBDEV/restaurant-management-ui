@@ -1,0 +1,89 @@
+{
+  "sidebar": {
+    "workspace": {
+      "label": "فضاهای کاری",
+      "add": "افزودن فضای کاری",
+      "placeholder": {
+        "name": "رستوران بل ویستا",
+        "description": "شعبه مرکزی"
+      }
+    },
+    "nav": {
+      "label": "مدیریت",
+      "items": [
+        {
+          "title": "داشبورد",
+          "url": "/dashboard"
+        },
+        {
+          "title": "سفارش‌ها",
+          "url": "/orders",
+          "items": [
+            {
+              "title": "سفارش‌های فعال",
+              "url": "/orders/active"
+            },
+            {
+              "title": "تاریخچه سفارش‌ها",
+              "url": "/orders/history"
+            }
+          ]
+        },
+        {
+          "title": "منو",
+          "url": "/menu",
+          "items": [
+            {
+              "title": "دسته‌بندی‌ها",
+              "url": "/menu/categories"
+            },
+            {
+              "title": "غذاها و نوشیدنی‌ها",
+              "url": "/menu/items"
+            }
+          ]
+        },
+        {
+          "title": "رزروها",
+          "url": "/reservations",
+          "items": [
+            {
+              "title": "رزروهای پیش‌رو",
+              "url": "/reservations/upcoming"
+            },
+            {
+              "title": "مدیریت میزها",
+              "url": "/reservations/tables"
+            }
+          ]
+        },
+        {
+          "title": "تنظیمات",
+          "url": "/settings",
+          "items": [
+            {
+              "title": "عمومی",
+              "url": "/settings/general"
+            },
+            {
+              "title": "کارکنان",
+              "url": "/settings/staff"
+            }
+          ]
+        }
+      ]
+    },
+    "user": {
+      "account": "حساب کاربری",
+      "notifications": "اعلان‌ها",
+      "logout": "خروج",
+      "placeholder": {
+        "name": "کاربر",
+        "email": "m@example.com"
+      }
+    }
+  },
+  "header": {
+    "root": "خانه"
+  }
+}

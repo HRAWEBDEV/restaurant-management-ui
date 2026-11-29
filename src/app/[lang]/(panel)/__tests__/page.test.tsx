@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import { render, screen } from '@testing-library/react'
-import Home from '../[lang]/page'
+import Home from '../page'
 
 test('Home renders heading', async () => {
   const params = Promise.resolve({ lang: 'fa' })

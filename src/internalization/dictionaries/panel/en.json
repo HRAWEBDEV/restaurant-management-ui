@@ -1,0 +1,89 @@
+{
+  "sidebar": {
+    "workspace": {
+      "label": "Workspaces",
+      "add": "Add workspace",
+      "placeholder": {
+        "name": "Bella Vista",
+        "description": "Main branch"
+      }
+    },
+    "nav": {
+      "label": "Management",
+      "items": [
+        {
+          "title": "Dashboard",
+          "url": "/dashboard"
+        },
+        {
+          "title": "Orders",
+          "url": "/orders",
+          "items": [
+            {
+              "title": "Active orders",
+              "url": "/orders/active"
+            },
+            {
+              "title": "Order history",
+              "url": "/orders/history"
+            }
+          ]
+        },
+        {
+          "title": "Menu",
+          "url": "/menu",
+          "items": [
+            {
+              "title": "Categories",
+              "url": "/menu/categories"
+            },
+            {
+              "title": "Dishes & drinks",
+              "url": "/menu/items"
+            }
+          ]
+        },
+        {
+          "title": "Reservations",
+          "url": "/reservations",
+          "items": [
+            {
+              "title": "Upcoming reservations",
+              "url": "/reservations/upcoming"
+            },
+            {
+              "title": "Table management",
+              "url": "/reservations/tables"
+            }
+          ]
+        },
+        {
+          "title": "Settings",
+          "url": "/settings",
+          "items": [
+            {
+              "title": "General",
+              "url": "/settings/general"
+            },
+            {
+              "title": "Staff",
+              "url": "/settings/staff"
+            }
+          ]
+        }
+      ]
+    },
+    "user": {
+      "account": "Account",
+      "notifications": "Notifications",
+      "logout": "Log out",
+      "placeholder": {
+        "name": "User",
+        "email": "m@example.com"
+      }
+    }
+  },
+  "header": {
+    "root": "Home"
+  }
+}

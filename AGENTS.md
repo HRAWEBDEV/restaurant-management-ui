@@ -12,7 +12,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 - `npm run dev` / `build` / `lint` — standard Next.js.
 - No typecheck script; run `npx tsc --noEmit` manually.
-- Tests: Vitest + jsdom + Testing Library. `npm run test` is **watch mode**; use `npm run test:run` for one-shot. Single file: `npx vitest run src/app/__tests__/page.test.tsx`. Tests live in `__tests__/` directories (not colocated with source files).
+- Tests: Vitest + jsdom + Testing Library. `npm run test` is **watch mode**; use `npm run test:run` for one-shot. Single file: `npx vitest run src/app/__tests__/page.test.tsx`. Tests live in `__tests__/` directories (not colocated with source files). `src/test/setup.ts` (registered as `setupFiles` in `vitest.config.mts`) polyfills `window.matchMedia` / `ResizeObserver` for jsdom — needed by sidebar (`useIsMobile`) and Base UI components; keep it environment-guarded (`typeof window !== "undefined"`) since some suites run in node env. jsdom does not run Testing Library auto-cleanup (no vitest `globals`), so scope DOM queries to the render's `container` or unmount between renders.
 - Order when verifying: `lint`, then `tsc --noEmit`, then `test:run`.
 
 ## Stack quirks
