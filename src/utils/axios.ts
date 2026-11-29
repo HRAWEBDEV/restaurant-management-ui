@@ -33,6 +33,7 @@ const LOG_EVENT = 'api_error'
 const api: AxiosInstance = axios.create({
   baseURL: DEFAULT_CONFIG.baseURL,
   timeout: DEFAULT_CONFIG.timeout,
+  withCredentials: true,
 })
 
 api.interceptors.request.use((config) => {
