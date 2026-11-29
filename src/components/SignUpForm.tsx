@@ -18,7 +18,7 @@ import {
 } from "@/app/[lang]/(auth)/services/sign-up-service";
 import { cn } from "@/lib/utils";
 import { useLocale } from "@/internalization/locale-context";
-import { useLogin } from "@/utils/use-login";
+import { useLogin } from "@/hooks/use-login";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import {
