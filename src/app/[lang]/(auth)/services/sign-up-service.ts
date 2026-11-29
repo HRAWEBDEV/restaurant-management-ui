@@ -1,24 +1,11 @@
 import { isAxiosError } from "axios";
 import { z } from "zod";
 
+import { userSchema } from "@/app/[lang]/(panel)/user/services/user-service";
 import { api } from "@/utils/axios";
 
 import { signUpFormSchema } from "../schemas/sign-up-schema";
 import type { SignUpFormValues } from "../schemas/sign-up-schema";
-
-const userSchema = z.object({
-  id: z.string(),
-  name: z.string(),
-  email: z.email(),
-  emailVerified: z.boolean(),
-  image: z.string().nullable(),
-  createdAt: z.string(),
-  updatedAt: z.string(),
-  username: z.string().nullable(),
-  displayUsername: z.string().nullable(),
-  firstName: z.string(),
-  lastName: z.string(),
-});
 
 const organizationSchema = z.object({
   id: z.uuid(),
