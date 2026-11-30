@@ -1,10 +1,10 @@
-"use client"
+"use client";
 
 import {
   Collapsible,
   CollapsibleContent,
   CollapsibleTrigger,
-} from "@/components/ui/collapsible"
+} from "@/components/ui/collapsible";
 import {
   SidebarGroup,
   SidebarGroupLabel,
@@ -14,14 +14,51 @@ import {
   SidebarMenuSub,
   SidebarMenuSubButton,
   SidebarMenuSubItem,
-} from "@/components/ui/sidebar"
-import { ChevronRightIcon } from "lucide-react"
+} from "@/components/ui/sidebar";
+import { ChevronRightIcon } from "lucide-react";
+import { IoIosSearch } from "react-icons/io";
+import { FaBookBookmark } from "react-icons/fa6";
 
-import type { NavMainItem } from "./app-sidebar"
+import type { NavMainItem } from "./app-sidebar";
+import { Field } from "./ui/field";
+import { InputGroup, InputGroupAddon, InputGroupInput } from "./ui/input-group";
+import { Tooltip, TooltipContent, TooltipTrigger } from "./ui/tooltip";
+import { Button } from "./ui/button";
 
 export type NavMainProps = {
-  items: NavMainItem[]
-  label?: string
+  items: NavMainItem[];
+  label?: string;
+};
+
+export function NavSearch() {
+  return (
+    <div className="p-2 bg-sidebar sticky top-0 z-3">
+      <Field>
+        <InputGroup className="bg-background">
+          <InputGroupInput type="search" />
+          <InputGroupAddon align="inline-start">
+            <IoIosSearch className="size-5" />
+          </InputGroupAddon>
+          <InputGroupAddon align="inline-end">
+            <Tooltip>
+              <TooltipTrigger
+                render={
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="text-neutral-500/60 data-[only-bookmarks='true']:text-amber-500"
+                  >
+                    <FaBookBookmark className="size-4" />
+                  </Button>
+                }
+              />
+              <TooltipContent></TooltipContent>
+            </Tooltip>
+          </InputGroupAddon>
+        </InputGroup>
+      </Field>
+    </div>
+  );
 }
 
 export function NavMain({ items, label }: NavMainProps) {
@@ -58,5 +95,5 @@ export function NavMain({ items, label }: NavMainProps) {
         ))}
       </SidebarMenu>
     </SidebarGroup>
-  )
+  );
 }
