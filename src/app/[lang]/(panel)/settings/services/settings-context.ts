@@ -2,7 +2,7 @@ import { createContext, useContext } from "react";
 
 import { OutOfContextError } from "@/utils/out-of-context";
 
-export const SETTINGS_PANELS = ["appearance", "user"] as const;
+export const SETTINGS_PANELS = ["user"] as const;
 
 export type SettingsPanel = (typeof SETTINGS_PANELS)[number];
 

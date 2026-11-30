@@ -1,11 +1,10 @@
 import type { ReactElement, SVGProps } from "react";
 
-import { PaletteIcon, UserIcon, type LucideIcon } from "lucide-react";
+import { UserIcon, type LucideIcon } from "lucide-react";
 
 import type { SettingsPanel } from "../services/settings-context";
 
 const SETTINGS_PANEL_ICONS: Record<SettingsPanel, LucideIcon> = {
-  appearance: PaletteIcon,
   user: UserIcon,
 };
 
