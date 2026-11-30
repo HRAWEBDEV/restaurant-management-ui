@@ -15,6 +15,9 @@ function Probe() {
       <button type="button" onClick={() => open("appearance")}>
         open
       </button>
+      <button type="button" onClick={() => open("user")}>
+        open-user
+      </button>
       <button type="button" onClick={() => close()}>
         close
       </button>
@@ -41,24 +44,31 @@ describe("SettingsProvider", () => {
     });
   });
 
-  it("opens with the requested panel active", async () => {
+  it.each(["appearance", "user"] as const)(
+    "opens with the requested panel active (%s)",
+    (panel) => {
+      render(
+        <SettingsProvider>
+          <Probe />
+        </SettingsProvider>
+      );
 
-    render(
-      <SettingsProvider>
-        <Probe />
-      </SettingsProvider>
-    );
+      fireEvent.click(
+        screen.getByRole("button", {
+          name: panel === "user" ? "open-user" : "open",
+        })
+      );
 
-    fireEvent.click(screen.getByRole("button", { name: "open" }));
+      expect(JSON.parse(screen.getByTestId("state").textContent ?? "")).toEqual(
+        {
+          isOpen: true,
+          activePanel: panel,
+        }
+      );
+    }
+  );
 
-    expect(JSON.parse(screen.getByTestId("state").textContent ?? "")).toEqual({
-      isOpen: true,
-      activePanel: "appearance",
-    });
-  });
-
-  it("closes while keeping the active panel", async () => {
-
+  it("closes while keeping the active panel", () => {
     render(
       <SettingsProvider>
         <Probe />
@@ -74,8 +84,7 @@ describe("SettingsProvider", () => {
     });
   });
 
-  it("changes the active panel without opening", async () => {
-
+  it("changes the active panel without opening", () => {
     render(
       <SettingsProvider>
         <Probe />
