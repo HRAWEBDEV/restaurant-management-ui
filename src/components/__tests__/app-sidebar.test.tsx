@@ -8,7 +8,7 @@ import {
   UserContext,
   type UserContextValue,
 } from "@/app/[lang]/(panel)/services/user-context";
-import fa from "@/internalization/dictionaries/panel/fa.json";
+import fa from "@/internalization/dictionaries/shared/fa.json";
 
 import { AppSidebar } from "../app-sidebar";
 
@@ -18,7 +18,6 @@ const props = {
       label: fa.sidebar.workspace.label,
       add: fa.sidebar.workspace.add,
     },
-    nav: fa.sidebar.nav.label,
     user: fa.sidebar.user,
   },
   workspaces: [
@@ -28,13 +27,7 @@ const props = {
       logo: <ShieldIcon />,
     },
   ],
-  navItems: [
-    {
-      title: fa.sidebar.nav.items[0].title,
-      url: "/fa",
-      icon: <ShieldIcon />,
-    },
-  ],
+  navItems: [],
 };
 
 const emptyUserContextValue: UserContextValue = {
@@ -60,16 +53,12 @@ function renderSidebar(
   );
 }
 
-test("renders localized nav, workspace and user sections", () => {
+test("renders localized workspace and user sections", () => {
   const { unmount } = renderSidebar();
 
   expect(
-    screen.getAllByText(fa.sidebar.nav.items[0].title).length
-  ).toBeGreaterThan(0);
-  expect(
     screen.getAllByText(fa.sidebar.workspace.placeholder.name).length
   ).toBeGreaterThan(0);
-  expect(screen.getByText(fa.sidebar.nav.label)).toBeDefined();
   unmount();
 });
 

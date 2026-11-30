@@ -21,13 +21,13 @@ import type { NavMainItem } from "./app-sidebar"
 
 export type NavMainProps = {
   items: NavMainItem[]
-  label: string
+  label?: string
 }
 
 export function NavMain({ items, label }: NavMainProps) {
   return (
     <SidebarGroup>
-      <SidebarGroupLabel>{label}</SidebarGroupLabel>
+      {label ? <SidebarGroupLabel>{label}</SidebarGroupLabel> : null}
       <SidebarMenu>
         {items.map((item) => (
           <Collapsible

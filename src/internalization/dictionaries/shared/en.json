@@ -4,5 +4,23 @@
     "title": "Something went wrong",
     "description": "We ran into a problem while loading this page. Please try again.",
     "retry": "Try again"
+  },
+  "sidebar": {
+    "workspace": {
+      "label": "Workspaces",
+      "add": "Add workspace",
+      "placeholder": {
+        "name": "Bella Vista",
+        "description": "Main branch"
+      }
+    },
+    "user": {
+      "account": "Account",
+      "notifications": "Notifications",
+      "logout": "Log out"
+    }
+  },
+  "header": {
+    "root": "Home"
   }
 }

@@ -40,7 +40,6 @@ export type PanelSidebarLabels = {
     label: string
     add: string
   }
-  nav: string
   user: {
     account: string
     notifications: string
@@ -76,7 +75,7 @@ export function AppSidebar({
         <WorkspaceSwitcher workspaces={workspaces} labels={labels.workspace} />
       </SidebarHeader>
       <SidebarContent>
-        <NavMain items={navItems} label={labels.nav} />
+        <NavMain items={navItems} />
       </SidebarContent>
       <SidebarFooter>
         <NavUser user={navUser} labels={labels.user} />

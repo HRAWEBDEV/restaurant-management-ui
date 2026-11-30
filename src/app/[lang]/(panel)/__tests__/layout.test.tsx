@@ -2,14 +2,14 @@ import "@testing-library/jest-dom/vitest";
 import { expect, test, vi } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import fa from "@/internalization/dictionaries/panel/fa.json";
+import fa from "@/internalization/dictionaries/shared/fa.json";
 import { DirectionProvider } from "@/components/ui/direction";
 import { LocaleProvider } from "@/internalization/LocaleProvider";
 import type { PanelUser } from "../user/services/user-service";
 
-vi.mock("@/internalization/dictionaries/panel/dictionary", async () => {
+vi.mock("@/internalization/dictionaries/shared/dictionary", async () => {
   const faJson = (
-    await import("@/internalization/dictionaries/panel/fa.json")
+    await import("@/internalization/dictionaries/shared/fa.json")
   ).default;
   return { getDictionary: () => faJson };
 });
@@ -88,8 +88,5 @@ test("renders panel layout with localized sidebar", async () => {
 
   expect(
     screen.getAllByText(fa.sidebar.workspace.placeholder.name).length
-  ).toBeGreaterThan(0);
-  expect(
-    screen.getAllByText(fa.sidebar.nav.items[0].title).length
   ).toBeGreaterThan(0);
 });
