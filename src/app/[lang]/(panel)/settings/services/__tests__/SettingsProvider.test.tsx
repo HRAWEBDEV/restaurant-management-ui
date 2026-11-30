@@ -1,0 +1,98 @@
+import { afterEach, describe, expect, it } from "vitest";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+
+import { SettingsProvider } from "../SettingsProvider";
+import { useSettings } from "../settings-context";
+
+function Probe() {
+  const { isOpen, activePanel, open, close, setActivePanel } = useSettings();
+
+  return (
+    <div>
+      <span data-testid="state">
+        {JSON.stringify({ isOpen, activePanel })}
+      </span>
+      <button type="button" onClick={() => open("appearance")}>
+        open
+      </button>
+      <button type="button" onClick={() => close()}>
+        close
+      </button>
+      <button type="button" onClick={() => setActivePanel("appearance")}>
+        set-panel
+      </button>
+    </div>
+  );
+}
+
+describe("SettingsProvider", () => {
+  afterEach(cleanup);
+
+  it("starts closed with no active panel", () => {
+    render(
+      <SettingsProvider>
+        <Probe />
+      </SettingsProvider>
+    );
+
+    expect(JSON.parse(screen.getByTestId("state").textContent ?? "")).toEqual({
+      isOpen: false,
+      activePanel: null,
+    });
+  });
+
+  it("opens with the requested panel active", async () => {
+
+    render(
+      <SettingsProvider>
+        <Probe />
+      </SettingsProvider>
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "open" }));
+
+    expect(JSON.parse(screen.getByTestId("state").textContent ?? "")).toEqual({
+      isOpen: true,
+      activePanel: "appearance",
+    });
+  });
+
+  it("closes while keeping the active panel", async () => {
+
+    render(
+      <SettingsProvider>
+        <Probe />
+      </SettingsProvider>
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "open" }));
+    fireEvent.click(screen.getByRole("button", { name: "close" }));
+
+    expect(JSON.parse(screen.getByTestId("state").textContent ?? "")).toEqual({
+      isOpen: false,
+      activePanel: "appearance",
+    });
+  });
+
+  it("changes the active panel without opening", async () => {
+
+    render(
+      <SettingsProvider>
+        <Probe />
+      </SettingsProvider>
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "set-panel" }));
+
+    expect(JSON.parse(screen.getByTestId("state").textContent ?? "")).toEqual({
+      isOpen: false,
+      activePanel: "appearance",
+    });
+  });
+
+  it("throws when useSettings is used outside of a SettingsProvider", () => {
+    expect(() => render(<Probe />)).toThrow(
+      "`useSettings` was called outside of its provider. Wrap the component in the corresponding `<SettingsProvider>`."
+    );
+  });
+});
