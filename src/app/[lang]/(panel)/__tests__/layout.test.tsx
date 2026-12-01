@@ -8,22 +8,20 @@ import { LocaleProvider } from "@/internalization/LocaleProvider";
 import type { PanelUser } from "../user/services/user-service";
 
 vi.mock("@/internalization/dictionaries/shared/dictionary", async () => {
-  const faJson = (
-    await import("@/internalization/dictionaries/shared/fa.json")
-  ).default;
+  const faJson = (await import("@/internalization/dictionaries/shared/fa.json"))
+    .default;
   return { getDictionary: () => faJson };
 });
 
 vi.mock("next/navigation", () => ({
   notFound: () => {},
   useRouter: () => ({ replace: vi.fn(), refresh: vi.fn(), push: vi.fn() }),
-  usePathname: () => "/fa",
+  usePathname: () => "/fa/restaurant/main-branch",
 }));
 
 vi.mock("../user/services/user-service", async (importOriginal) => {
-  const actual = await importOriginal<
-    typeof import("../user/services/user-service")
-  >();
+  const actual =
+    await importOriginal<typeof import("../user/services/user-service")>();
 
   return {
     ...actual,
@@ -36,32 +34,75 @@ vi.mock("../user/services/user-service", async (importOriginal) => {
 vi.mock(
   "../organizations/services/organization-service",
   async (importOriginal) => {
-    const actual = await importOriginal<
-      typeof import("../organizations/services/organization-service")
-    >();
+    const actual =
+      await importOriginal<
+        typeof import("../organizations/services/organization-service")
+      >();
 
     return {
       ...actual,
-      getOrganizations: vi.fn().mockResolvedValue({ organizations: [] }),
+      getOrganizations: vi.fn().mockResolvedValue({
+        organizations: [
+          {
+            id: "0b14d782-51e7-4a0e-9e0a-2a2f6b6f1f01",
+            name: "Restaurant",
+            slug: "restaurant",
+            logo: null,
+            description: null,
+            createdAt: "2026-01-01T00:00:00.000Z",
+            updatedAt: "2026-01-01T00:00:00.000Z",
+          },
+        ],
+      }),
       getOrganizationsErrorStatus: () => null,
     };
   },
 );
 
-vi.mock(
-  "../workspaces/services/workspace-service",
-  async (importOriginal) => {
-    const actual = await importOriginal<
+vi.mock("../workspaces/services/workspace-service", async (importOriginal) => {
+  const actual =
+    await importOriginal<
       typeof import("../workspaces/services/workspace-service")
     >();
 
-    return {
-      ...actual,
-      getWorkspaces: vi.fn().mockResolvedValue({ workspaces: [] }),
-      getWorkspacesErrorStatus: () => null,
-    };
-  },
-);
+  return {
+    ...actual,
+    getWorkspaces: vi.fn().mockResolvedValue({
+      workspaces: [
+        {
+          workspace: {
+            id: "8f3c1a4e-6b7d-4c2a-9e1f-0d5b7a3c2e01",
+            organizationId: "0b14d782-51e7-4a0e-9e0a-2a2f6b6f1f01",
+            name: "Main Branch",
+            slug: "main-branch",
+            description: null,
+            createdBy: null,
+            createdAt: "2026-01-01T00:00:00.000Z",
+            updatedAt: "2026-01-01T00:00:00.000Z",
+          },
+          organization: {
+            id: "0b14d782-51e7-4a0e-9e0a-2a2f6b6f1f01",
+            name: "Restaurant",
+            slug: "restaurant",
+            logo: null,
+            description: null,
+            createdAt: "2026-01-01T00:00:00.000Z",
+            updatedAt: "2026-01-01T00:00:00.000Z",
+          },
+          member: {
+            id: "c2a5e8f0-1d3b-4a6c-8e9f-2b4d6a8c0e02",
+            organizationId: "0b14d782-51e7-4a0e-9e0a-2a2f6b6f1f01",
+            userId: "user-1",
+            role: "owner",
+            joinedAt: "2026-01-01T00:00:00.000Z",
+            addedBy: null,
+          },
+        },
+      ],
+    }),
+    getWorkspacesErrorStatus: () => null,
+  };
+});
 
 import PanelLayout from "../layout";
 
@@ -83,11 +124,9 @@ test("renders panel layout with localized sidebar", async () => {
     </LocaleProvider>,
   );
 
-  await waitFor(() =>
-    expect(screen.getByText("panel content")).toBeDefined(),
-  );
+  await waitFor(() => expect(screen.getByText("panel content")).toBeDefined());
 
   expect(
-    screen.getAllByText(fa.sidebar.workspace.placeholder.name).length
+    screen.getAllByText(fa.sidebar.workspace.placeholder.name).length,
   ).toBeGreaterThan(0);
 });

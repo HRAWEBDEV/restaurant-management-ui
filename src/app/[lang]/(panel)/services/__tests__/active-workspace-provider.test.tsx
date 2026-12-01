@@ -88,7 +88,7 @@ function ActiveWorkspaceProbe() {
     useActiveWorkspace();
 
   return (
-    <div>
+    <div data-testid="workspace-probe">
       <span data-testid="active-organization">
         {activeOrganization?.slug ?? "no-organization"}
       </span>
@@ -115,11 +115,23 @@ function ActiveWorkspaceProbe() {
   );
 }
 
-function renderWithProvider() {
+type RenderPanelOptions = {
+  organizationContextValue?: Partial<OrganizationContextValue>;
+  workspaceContextValue?: Partial<WorkspaceContextValue>;
+};
+
+function renderWithProvider({
+  organizationContextValue: organizations,
+  workspaceContextValue: workspaces,
+}: RenderPanelOptions = {}) {
   return render(
     <LocaleProvider locale="fa">
-      <OrganizationContext.Provider value={organizationContextValue}>
-        <WorkspaceContext.Provider value={workspaceContextValue}>
+      <OrganizationContext.Provider
+        value={{ ...organizationContextValue, ...organizations }}
+      >
+        <WorkspaceContext.Provider
+          value={{ ...workspaceContextValue, ...workspaces }}
+        >
           <ActiveWorkspaceProvider>
             <ActiveWorkspaceProbe />
           </ActiveWorkspaceProvider>
@@ -137,18 +149,13 @@ afterEach(() => {
 });
 
 describe("ActiveWorkspaceProvider", () => {
-  test("derives no active organization or workspace when the path has no slugs", () => {
+  test("renders children when the path has no slugs so the entry redirect can navigate", () => {
     renderWithProvider();
 
-    expect(screen.getByTestId("active-organization").textContent).toBe(
-      "no-organization",
-    );
-    expect(screen.getByTestId("active-workspace").textContent).toBe(
-      "no-workspace",
-    );
+    expect(screen.getByTestId("workspace-probe")).toBeInTheDocument();
   });
 
-  test("derives the active organization and workspace from the path slugs", () => {
+  test("renders the panel with the active organization and workspace derived from the path slugs", () => {
     pathname.current = "/fa/restaurant/main-branch/orders";
 
     renderWithProvider();
@@ -161,11 +168,12 @@ describe("ActiveWorkspaceProvider", () => {
     );
   });
 
-  test("derives null when the path slugs do not match any organization or workspace", () => {
+  test("renders the panel with no active selection when the path slugs match nothing", () => {
     pathname.current = "/fa/unknown/missing";
 
     renderWithProvider();
 
+    expect(screen.getByTestId("workspace-probe")).toBeInTheDocument();
     expect(screen.getByTestId("active-organization").textContent).toBe(
       "no-organization",
     );
@@ -174,7 +182,7 @@ describe("ActiveWorkspaceProvider", () => {
     );
   });
 
-  test("derives null when the workspace slug matches but belongs to another organization", () => {
+  test("renders the panel with no active workspace when the workspace belongs to another organization", () => {
     pathname.current = "/fa/restaurant/main-branch";
 
     const otherOrganization: PanelOrganization = {
@@ -184,43 +192,47 @@ describe("ActiveWorkspaceProvider", () => {
       slug: "cafe",
     };
 
-    cleanup();
-    render(
-      <LocaleProvider locale="fa">
-        <OrganizationContext.Provider
-          value={{
-            ...organizationContextValue,
-            organizations: [panelOrganization, otherOrganization],
-          }}
-        >
-          <WorkspaceContext.Provider
-            value={{
-              ...workspaceContextValue,
-              workspaces: [
-                {
-                  ...workspaceContextValue.workspaces![0],
-                  workspace: {
-                    ...panelWorkspace,
-                    organizationId: otherOrganization.id,
-                  },
-                },
-              ],
-            }}
-          >
-            <ActiveWorkspaceProvider>
-              <ActiveWorkspaceProbe />
-            </ActiveWorkspaceProvider>
-          </WorkspaceContext.Provider>
-        </OrganizationContext.Provider>
-      </LocaleProvider>,
-    );
+    renderWithProvider({
+      organizationContextValue: {
+        organizations: [panelOrganization, otherOrganization],
+      },
+      workspaceContextValue: {
+        workspaces: [
+          {
+            ...workspaceContextValue.workspaces![0],
+            workspace: {
+              ...panelWorkspace,
+              organizationId: otherOrganization.id,
+            },
+          },
+        ],
+      },
+    });
 
+    expect(screen.getByTestId("workspace-probe")).toBeInTheDocument();
     expect(screen.getByTestId("active-organization").textContent).toBe(
       "restaurant",
     );
     expect(screen.getByTestId("active-workspace").textContent).toBe(
       "no-workspace",
     );
+  });
+
+  test("renders nothing while organizations or workspaces are not loaded yet", () => {
+    pathname.current = "/fa/restaurant/main-branch";
+
+    renderWithProvider({
+      organizationContextValue: { organizations: null },
+      workspaceContextValue: { workspaces: null },
+    });
+
+    expect(screen.queryByTestId("workspace-probe")).not.toBeInTheDocument();
+    expect(
+      screen.queryByTestId("workspace-picker-modal"),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByTestId("create-organization-modal"),
+    ).not.toBeInTheDocument();
   });
 
   test("switchToWorkspace navigates to the workspace path and stores the selection", () => {
@@ -257,34 +269,6 @@ describe("ActiveWorkspaceProvider", () => {
     expect(
       window.localStorage.getItem(ACTIVE_WORKSPACE_STORAGE_KEY),
     ).toBeNull();
-  });
-
-  test("derives null when organizations or workspaces are not loaded yet", () => {
-    pathname.current = "/fa/restaurant/main-branch";
-
-    cleanup();
-    render(
-      <LocaleProvider locale="fa">
-        <OrganizationContext.Provider
-          value={{ ...organizationContextValue, organizations: null }}
-        >
-          <WorkspaceContext.Provider
-            value={{ ...workspaceContextValue, workspaces: null }}
-          >
-            <ActiveWorkspaceProvider>
-              <ActiveWorkspaceProbe />
-            </ActiveWorkspaceProvider>
-          </WorkspaceContext.Provider>
-        </OrganizationContext.Provider>
-      </LocaleProvider>,
-    );
-
-    expect(screen.getByTestId("active-organization").textContent).toBe(
-      "no-organization",
-    );
-    expect(screen.getByTestId("active-workspace").textContent).toBe(
-      "no-workspace",
-    );
   });
 
   test("useActiveWorkspace throws outside of ActiveWorkspaceProvider", () => {

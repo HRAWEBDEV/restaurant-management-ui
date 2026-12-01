@@ -11,34 +11,17 @@ import {
   setActiveOrganization,
   setActiveWorkspace,
 } from "../utils/local-active-workspace-manager";
+import { parseActiveSlugs } from "../utils/parse-active-slugs";
 
 import {
   ActiveWorkspaceContext,
   type ActiveWorkspaceContextValue,
 } from "./active-workspace-context";
+import { ActiveWorkspaceGate } from "./ActiveWorkspaceGate";
 
 type ActiveWorkspaceProviderProps = {
   children: ReactNode;
 };
-
-type ActiveSlugs = {
-  organizationSlug: string | null;
-  workspaceSlug: string | null;
-};
-
-function parseActiveSlugs(pathname: string): ActiveSlugs {
-  const segments = pathname.split("/").filter(Boolean);
-
-  // /<lang>/<organizationSlug>/<workspaceSlug>/...
-  if (segments.length < 3) {
-    return { organizationSlug: null, workspaceSlug: null };
-  }
-
-  return {
-    organizationSlug: segments[1],
-    workspaceSlug: segments[2],
-  };
-}
 
 function ActiveWorkspaceProvider({ children }: ActiveWorkspaceProviderProps) {
   const router = useRouter();
@@ -95,7 +78,7 @@ function ActiveWorkspaceProvider({ children }: ActiveWorkspaceProviderProps) {
 
   return (
     <ActiveWorkspaceContext.Provider value={value}>
-      {children}
+      <ActiveWorkspaceGate>{children}</ActiveWorkspaceGate>
     </ActiveWorkspaceContext.Provider>
   );
 }
