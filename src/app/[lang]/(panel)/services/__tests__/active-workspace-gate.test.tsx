@@ -75,29 +75,29 @@ afterEach(() => {
 });
 
 describe("ActiveWorkspaceGate", () => {
-  test("renders nothing while organizations or workspaces are not loaded", () => {
+  test("renders children while organizations are not loaded and shows no overlay", () => {
     renderGate({
-      organizationContextValue: { organizations: null },
-      workspaceContextValue: { workspaces: null },
+      organizationContextValue: { organizations: null, isSuccess: false },
+      workspaceContextValue: { workspaces: null, isSuccess: false },
     });
 
-    expect(screen.queryByTestId("gate-children")).not.toBeInTheDocument();
+    expect(screen.getByTestId("gate-children")).toBeInTheDocument();
     expect(
       screen.queryByTestId("create-organization-modal"),
     ).not.toBeInTheDocument();
   });
 
-  test("shows the create organization modal when the user has no organizations", () => {
+  test("shows the create organization modal over the children when the user has no organizations", () => {
     renderGate({
       organizationContextValue: { organizations: [] },
       workspaceContextValue: { workspaces: [] },
     });
 
     expect(screen.getByTestId("create-organization-modal")).toBeInTheDocument();
-    expect(screen.queryByTestId("gate-children")).not.toBeInTheDocument();
+    expect(screen.getByTestId("gate-children")).toBeInTheDocument();
   });
 
-  test("renders children when organizations exist", () => {
+  test("renders children without the overlay when organizations exist", () => {
     renderGate();
 
     expect(screen.getByTestId("gate-children")).toBeInTheDocument();

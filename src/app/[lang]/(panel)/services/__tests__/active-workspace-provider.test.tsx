@@ -218,15 +218,15 @@ describe("ActiveWorkspaceProvider", () => {
     );
   });
 
-  test("renders nothing while organizations or workspaces are not loaded yet", () => {
+  test("renders children while organizations or workspaces are not loaded yet", () => {
     pathname.current = "/fa/restaurant/main-branch";
 
     renderWithProvider({
-      organizationContextValue: { organizations: null },
-      workspaceContextValue: { workspaces: null },
+      organizationContextValue: { organizations: null, isSuccess: false },
+      workspaceContextValue: { workspaces: null, isSuccess: false },
     });
 
-    expect(screen.queryByTestId("workspace-probe")).not.toBeInTheDocument();
+    expect(screen.getByTestId("workspace-probe")).toBeInTheDocument();
     expect(
       screen.queryByTestId("workspace-picker-modal"),
     ).not.toBeInTheDocument();

@@ -44,33 +44,24 @@ function UserProvider({ children }: UserProviderProps) {
     }
   }, [isUnauthorized, logout]);
 
-  if (isUnauthorized) {
-    return (
-      <div className="flex min-h-svh items-center justify-center">
-        <Spinner className="size-8" />
-      </div>
-    );
-  }
-
-  if (error) {
+  if (error && !isUnauthorized) {
     return <FullScreenError onRetry={() => refetch()} />;
   }
 
-  if (isLoading) {
-    return (
-      <>
-        <UserContext.Provider value={value}>{children}</UserContext.Provider>
-        <LoadingOverlay />
-      </>
-    );
-  }
-
-  if (!data) {
-    return null;
-  }
+  // children stay mounted; these overlays are rendered on top of them
+  const overlay = isUnauthorized ? (
+    <div className="flex min-h-svh items-center justify-center">
+      <Spinner className="size-8" />
+    </div>
+  ) : isLoading ? (
+    <LoadingOverlay />
+  ) : null;
 
   return (
-    <UserContext.Provider value={value}>{children}</UserContext.Provider>
+    <UserContext.Provider value={value}>
+      {children}
+      {overlay}
+    </UserContext.Provider>
   );
 }
 

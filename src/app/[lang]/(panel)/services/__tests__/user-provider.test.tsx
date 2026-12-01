@@ -148,7 +148,7 @@ describe("UserProvider", () => {
     );
 
     await waitFor(() => expect(replace).toHaveBeenCalledWith("/fa/sign-in"));
-    expect(queryByTestId("panel")).not.toBeInTheDocument();
+    expect(queryByTestId("panel")).toBeInTheDocument();
   });
 
   test("renders a full page error with retry on non-401 failures", async () => {
@@ -159,12 +159,17 @@ describe("UserProvider", () => {
       .mockRejectedValueOnce(new AxiosError("Network Error"))
       .mockResolvedValueOnce({ user: panelUser });
 
-    const { getByRole, getByTestId } = renderPanel(<UserProbe />);
+    const { getByRole, getByTestId, queryByRole, queryByTestId } =
+      renderPanel(<UserProbe />);
 
     const retryButton = await waitFor(
       () => getByRole("button", { name: sharedFa.fullScreenError.retry }),
       { timeout: 3000 },
     );
+
+    expect(queryByRole("heading", { name: sharedFa.fullScreenError.title }))
+      .toBeInTheDocument();
+    expect(queryByTestId("user-probe")).not.toBeInTheDocument();
 
     fireEvent.click(retryButton);
 
