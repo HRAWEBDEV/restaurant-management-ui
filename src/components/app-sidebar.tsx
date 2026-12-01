@@ -45,6 +45,10 @@ export type PanelSidebarLabels = {
     notifications: string;
     logout: string;
   };
+  search: {
+    placeholder: string;
+    bookmarks: string;
+  };
 };
 
 export type PanelSidebarProps = React.ComponentProps<typeof Sidebar> & {
@@ -75,7 +79,7 @@ export function AppSidebar({
         <WorkspaceSwitcher workspaces={workspaces} labels={labels.workspace} />
       </SidebarHeader>
       <SidebarContent>
-        <NavSearch />
+        <NavSearch labels={labels.search} />
         <NavMain items={navItems} />
       </SidebarContent>
       <SidebarFooter>

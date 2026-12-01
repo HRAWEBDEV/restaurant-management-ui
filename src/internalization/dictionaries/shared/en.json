@@ -18,6 +18,10 @@
       "account": "Account",
       "notifications": "Notifications",
       "logout": "Log out"
+    },
+    "search": {
+      "placeholder": "Search",
+      "bookmarks": "Bookmarks"
     }
   },
   "header": {

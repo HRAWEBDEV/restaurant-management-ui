@@ -19,6 +19,7 @@ const props = {
       add: fa.sidebar.workspace.add,
     },
     user: fa.sidebar.user,
+    search: fa.sidebar.search,
   },
   workspaces: [
     {
@@ -59,6 +60,19 @@ test("renders localized workspace and user sections", () => {
   expect(
     screen.getAllByText(fa.sidebar.workspace.placeholder.name).length
   ).toBeGreaterThan(0);
+  unmount();
+});
+
+test("renders a labeled search box in the sidebar content", () => {
+  const { container, unmount } = renderSidebar();
+
+  const content = container.querySelector('[data-slot="sidebar-content"]');
+  expect(content).not.toBeNull();
+  expect(
+    within(content as HTMLElement).getByRole("searchbox", {
+      name: fa.sidebar.search.placeholder,
+    })
+  ).toBeInTheDocument();
   unmount();
 });
 

@@ -46,6 +46,7 @@ export default async function PanelLayout({
                   add: dictionary.sidebar.workspace.add,
                 },
                 user: dictionary.sidebar.user,
+                search: dictionary.sidebar.search,
               }}
               workspaces={[
                 {

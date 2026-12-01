@@ -25,17 +25,30 @@ import { InputGroup, InputGroupAddon, InputGroupInput } from "./ui/input-group";
 import { Tooltip, TooltipContent, TooltipTrigger } from "./ui/tooltip";
 import { Button } from "./ui/button";
 
-export type NavMainProps = {
+type NavMainProps = {
   items: NavMainItem[];
   label?: string;
 };
 
-export function NavSearch() {
+type NavSearchLabels = {
+  placeholder: string;
+  bookmarks: string;
+};
+
+type NavSearchProps = {
+  labels: NavSearchLabels;
+};
+
+export function NavSearch({ labels }: NavSearchProps) {
   return (
     <div className="p-2 bg-sidebar sticky top-0 z-3">
       <Field>
         <InputGroup className="bg-background">
-          <InputGroupInput type="search" />
+          <InputGroupInput
+            type="search"
+            placeholder={labels.placeholder}
+            aria-label={labels.placeholder}
+          />
           <InputGroupAddon align="inline-start">
             <IoIosSearch className="size-5" />
           </InputGroupAddon>
@@ -46,13 +59,14 @@ export function NavSearch() {
                   <Button
                     variant="ghost"
                     size="icon"
+                    aria-label={labels.bookmarks}
                     className="text-neutral-500/60 data-[only-bookmarks='true']:text-amber-500"
                   >
                     <FaBookBookmark className="size-4" />
                   </Button>
                 }
               />
-              <TooltipContent></TooltipContent>
+              <TooltipContent>{labels.bookmarks}</TooltipContent>
             </Tooltip>
           </InputGroupAddon>
         </InputGroup>
@@ -97,3 +111,5 @@ export function NavMain({ items, label }: NavMainProps) {
     </SidebarGroup>
   );
 }
+
+export type { NavMainProps, NavSearchLabels, NavSearchProps };

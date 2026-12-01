@@ -18,6 +18,10 @@
       "account": "حساب کاربری",
       "notifications": "اعلان‌ها",
       "logout": "خروج"
+    },
+    "search": {
+      "placeholder": "جستجو",
+      "bookmarks": "نشانک‌ها"
     }
   },
   "header": {
