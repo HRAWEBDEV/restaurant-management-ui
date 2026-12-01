@@ -1,7 +1,8 @@
 "use client";
 
 import * as React from "react";
-import { WifiIcon, WifiOffIcon } from "lucide-react";
+import { CalendarIcon, WifiIcon, WifiOffIcon } from "lucide-react";
+import { getDateLib, faIRJalali } from "@daypicker/persian";
 
 import { useLocale } from "@/internalization/locale-context";
 import { SidebarMenu, SidebarMenuItem } from "@/components/ui/sidebar";
@@ -10,6 +11,13 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
+import { Calendar } from "@/components/ui/calendar";
+import { Button } from "@/components/ui/button";
 
 const CLOCK_INTERVAL_MS = 15_000;
 
@@ -33,6 +41,7 @@ function subscribeToConnection(onChange: () => void) {
 export type SidebarStatusLabels = {
   online: string;
   offline: string;
+  calendar: string;
 };
 
 export type SidebarStatusProps = {
@@ -56,7 +65,10 @@ export function SidebarStatus({ labels }: SidebarStatusProps) {
   const [now, setNow] = React.useState(() => new Date());
 
   React.useEffect(() => {
-    const interval = window.setInterval(() => setNow(new Date()), CLOCK_INTERVAL_MS);
+    const interval = window.setInterval(
+      () => setNow(new Date()),
+      CLOCK_INTERVAL_MS,
+    );
 
     return () => window.clearInterval(interval);
   }, []);
@@ -84,6 +96,12 @@ export function SidebarStatus({ labels }: SidebarStatusProps) {
   );
 
   const isOffline = isOnline === false;
+  const isJalali = calendarType === "jalali";
+
+  const jalaliDateLib = React.useMemo(
+    () => (isJalali ? getDateLib() : undefined),
+    [isJalali],
+  );
 
   return (
     <SidebarMenu>
@@ -114,6 +132,30 @@ export function SidebarStatus({ labels }: SidebarStatusProps) {
           ) : (
             <span className="ms-auto h-3 w-24 animate-pulse rounded-sm bg-muted group-data-[collapsible=icon]:hidden" />
           )}
+          <Popover>
+            <PopoverTrigger
+              render={
+                <Button
+                  variant="ghost"
+                  size="icon-xs"
+                  aria-label={labels.calendar}
+                  className="text-muted-foreground hover:text-sidebar-foreground group-data-[collapsible=icon]:hidden"
+                />
+              }
+            >
+              <CalendarIcon className="size-3.5" />
+            </PopoverTrigger>
+            <PopoverContent align="end" className="w-auto p-0">
+              <Calendar
+                mode="single"
+                captionLayout="dropdown"
+                locale={isJalali ? faIRJalali : undefined}
+                dir={isJalali ? "rtl" : undefined}
+                numerals={isJalali ? "arabext" : undefined}
+                dateLib={jalaliDateLib}
+              />
+            </PopoverContent>
+          </Popover>
         </div>
       </SidebarMenuItem>
     </SidebarMenu>

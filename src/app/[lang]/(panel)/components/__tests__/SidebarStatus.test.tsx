@@ -1,6 +1,6 @@
 import "@testing-library/jest-dom/vitest";
 import { afterEach, expect, test, vi } from "vitest";
-import { act, cleanup, render } from "@testing-library/react";
+import { act, cleanup, fireEvent, render } from "@testing-library/react";
 import {
   LocaleContext,
   type LocaleContextValue,
@@ -140,5 +140,23 @@ test("formats dates with the Gregorian calendar for en", () => {
   expect(clock).not.toBeNull();
   expect(clock?.textContent).toContain("10:30");
   expect(clock?.textContent).toContain("June");
+  unmount();
+});
+
+test("shows the calendar when the calendar button is clicked", () => {
+  vi.useFakeTimers();
+  vi.setSystemTime(new Date("2026-06-15T10:30:00"));
+
+  const { container, unmount } = renderStatus();
+
+  const trigger = container.querySelector('[aria-label="تقویم"]');
+  expect(trigger).not.toBeNull();
+  expect(document.querySelector('[data-slot="calendar"]')).toBeNull();
+
+  act(() => {
+    fireEvent.click(trigger as Element);
+  });
+
+  expect(document.querySelector('[data-slot="calendar"]')).not.toBeNull();
   unmount();
 });

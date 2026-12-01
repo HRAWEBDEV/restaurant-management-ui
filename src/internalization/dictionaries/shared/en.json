@@ -21,7 +21,8 @@
     },
     "status": {
       "online": "Online",
-      "offline": "Offline"
+      "offline": "Offline",
+      "calendar": "Calendar"
     }
   },
   "header": {

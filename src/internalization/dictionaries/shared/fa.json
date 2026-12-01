@@ -21,7 +21,8 @@
     },
     "status": {
       "online": "متصل",
-      "offline": "قطع اتصال"
+      "offline": "قطع اتصال",
+      "calendar": "تقویم"
     }
   },
   "header": {
