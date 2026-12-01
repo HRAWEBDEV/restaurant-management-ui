@@ -1,11 +1,5 @@
-import { notFound } from "next/navigation";
+import { DefaultWorkspaceRedirect } from "./services/DefaultWorkspaceRedirect";
 
-import { isActiveLocale } from "@/internalization/localications";
-
-export default async function Home({ params }: PageProps<"/[lang]">) {
-  const { lang } = await params;
-
-  if (!isActiveLocale(lang)) notFound();
-
-  return <></>;
+export default function Home() {
+  return <DefaultWorkspaceRedirect />;
 }

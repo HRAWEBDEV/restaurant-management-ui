@@ -17,6 +17,7 @@ vi.mock("@/internalization/dictionaries/shared/dictionary", async () => {
 vi.mock("next/navigation", () => ({
   notFound: () => {},
   useRouter: () => ({ replace: vi.fn(), refresh: vi.fn(), push: vi.fn() }),
+  usePathname: () => "/fa",
 }));
 
 vi.mock("../user/services/user-service", async (importOriginal) => {

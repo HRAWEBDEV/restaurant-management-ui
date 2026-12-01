@@ -8,8 +8,7 @@ import { OutOfContextError } from "@/utils/out-of-context";
 type ActiveWorkspaceContextValue = {
   activeOrganization: PanelOrganization | null;
   activeWorkspace: PanelWorkspace | null;
-  setActiveOrganization: (organization: PanelOrganization) => void;
-  setActiveWorkspace: (workspace: PanelWorkspace) => void;
+  switchToWorkspace: (organizationId: string, workspaceId: string) => void;
 };
 
 const ActiveWorkspaceContext =

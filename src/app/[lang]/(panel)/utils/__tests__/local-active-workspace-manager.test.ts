@@ -1,13 +1,14 @@
 import "@testing-library/jest-dom/vitest";
 import { afterEach, describe, expect, test } from "vitest";
 
-import type { PanelOrganization } from "../../organizations/services/organization-service";
+import type { PanelOrganization, PanelOrganizationMember } from "../../organizations/services/organization-service";
 import type { PanelWorkspace } from "../../workspaces/services/workspace-service";
 import {
   ACTIVE_ORGANIZATION_STORAGE_KEY,
   ACTIVE_WORKSPACE_STORAGE_KEY,
   getActiveOrganization,
   getActiveWorkspace,
+  pickDefaultActiveSelection,
   setActiveOrganization,
   setActiveWorkspace,
 } from "../local-active-workspace-manager";
@@ -31,6 +32,15 @@ const panelWorkspace: PanelWorkspace = {
   createdBy: null,
   createdAt: "2026-01-01T00:00:00.000Z",
   updatedAt: "2026-01-01T00:00:00.000Z",
+};
+
+const panelOrganizationMember: PanelOrganizationMember = {
+  id: "c2a5e8f0-1d3b-4a6c-8e9f-2b4d6a8c0e02",
+  organizationId: panelOrganization.id,
+  userId: "user-1",
+  role: "owner",
+  joinedAt: "2026-01-01T00:00:00.000Z",
+  addedBy: null,
 };
 
 afterEach(() => {
@@ -115,5 +125,86 @@ describe("local active workspace manager", () => {
     window.localStorage.setItem(ACTIVE_WORKSPACE_STORAGE_KEY, "{not-json");
 
     expect(getActiveWorkspace()).toBeNull();
+  });
+});
+
+describe("pickDefaultActiveSelection", () => {
+  const otherOrganization: PanelOrganization = {
+    ...panelOrganization,
+    id: "1c25e893-62f8-5b1f-af1b-3b3f7c7f2f12",
+    name: "Cafe",
+    slug: "cafe",
+  };
+
+  const otherWorkspace: PanelWorkspace = {
+    ...panelWorkspace,
+    id: "9f4d2b5f-7c8e-5d3b-af2f-1e6c8b4d3f12",
+    organizationId: otherOrganization.id,
+    name: "Cafe Branch",
+    slug: "cafe-branch",
+  };
+
+  const organizations = [panelOrganization, otherOrganization];
+  const workspaces = [
+    {
+      workspace: panelWorkspace,
+      organization: panelOrganization,
+      member: panelOrganizationMember,
+    },
+    {
+      workspace: otherWorkspace,
+      organization: otherOrganization,
+      member: panelOrganizationMember,
+    },
+  ];
+
+  test("picks the first organization and its first workspace when nothing is stored", () => {
+    expect(pickDefaultActiveSelection(organizations, workspaces)).toEqual({
+      organization: panelOrganization,
+      workspace: panelWorkspace,
+    });
+  });
+
+  test("picks the stored organization and workspace when they still belong to the user", () => {
+    setActiveOrganization(otherOrganization);
+    setActiveWorkspace(otherWorkspace);
+
+    expect(pickDefaultActiveSelection(organizations, workspaces)).toEqual({
+      organization: otherOrganization,
+      workspace: otherWorkspace,
+    });
+  });
+
+  test("falls back to the first organization when the stored one is no longer available", () => {
+    setActiveOrganization({
+      ...panelOrganization,
+      id: "2d36f9a4-73a9-6c2f-b02c-4c4f8d8f3f23",
+      slug: "removed",
+    });
+
+    expect(pickDefaultActiveSelection(organizations, workspaces)).toEqual({
+      organization: panelOrganization,
+      workspace: panelWorkspace,
+    });
+  });
+
+  test("falls back to the first workspace of the active organization when the stored one belongs to another organization", () => {
+    setActiveOrganization(panelOrganization);
+    setActiveWorkspace(otherWorkspace);
+
+    expect(pickDefaultActiveSelection(organizations, workspaces)).toEqual({
+      organization: panelOrganization,
+      workspace: panelWorkspace,
+    });
+  });
+
+  test("returns null when the user has no organizations", () => {
+    expect(pickDefaultActiveSelection([], workspaces)).toBeNull();
+  });
+
+  test("returns null when the active organization has no workspaces", () => {
+    setActiveOrganization(otherOrganization);
+
+    expect(pickDefaultActiveSelection(organizations, [workspaces[0]])).toBeNull();
   });
 });
