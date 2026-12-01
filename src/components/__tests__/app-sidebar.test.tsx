@@ -20,6 +20,11 @@ import type { PanelOrganization } from "@/app/[lang]/(panel)/organizations/servi
 import type { GetWorkspacesResponse } from "@/app/[lang]/(panel)/workspaces/services/workspace-service";
 import type { PanelWorkspace } from "@/app/[lang]/(panel)/workspaces/services/workspace-service";
 import fa from "@/internalization/dictionaries/shared/fa.json";
+import {
+  LocaleContext,
+  type LocaleContextValue,
+} from "@/internalization/locale-context";
+import { localeNames } from "@/internalization/localications";
 
 import { AppSidebar } from "../app-sidebar";
 
@@ -61,6 +66,7 @@ const props = {
     },
     user: fa.sidebar.user,
     search: fa.sidebar.search,
+    status: fa.sidebar.status,
   },
   icon: <ShieldIcon />,
   navItems: [],
@@ -88,6 +94,12 @@ const emptyActiveWorkspaceContextValue: ActiveWorkspaceContextValue = {
   switchToWorkspace: () => {},
 };
 
+const localeContextValue: LocaleContextValue = {
+  locale: "fa",
+  ...localeNames.fa,
+  userLocaleTimeZone: "Asia/Tehran",
+};
+
 type RenderSidebarOptions = {
   user?: UserContextValue["user"];
   workspaces?: WorkspaceContextValue["workspaces"];
@@ -102,6 +114,7 @@ function renderSidebar({
   activeWorkspace = null,
 }: RenderSidebarOptions = {}) {
   return render(
+    <LocaleContext.Provider value={localeContextValue}>
     <UserContext.Provider value={{ ...emptyUserContextValue, user }}>
       <WorkspaceContext.Provider
         value={{ ...emptyWorkspaceContextValue, workspaces }}
@@ -121,6 +134,7 @@ function renderSidebar({
         </ActiveWorkspaceContext.Provider>
       </WorkspaceContext.Provider>
     </UserContext.Provider>
+    </LocaleContext.Provider>
   );
 }
 
@@ -180,6 +194,7 @@ test("renders on the right side in RTL and left side in LTR", () => {
   rtl.unmount();
 
   const ltr = render(
+    <LocaleContext.Provider value={localeContextValue}>
     <UserContext.Provider value={emptyUserContextValue}>
       <WorkspaceContext.Provider value={emptyWorkspaceContextValue}>
         <ActiveWorkspaceContext.Provider
@@ -193,6 +208,7 @@ test("renders on the right side in RTL and left side in LTR", () => {
         </ActiveWorkspaceContext.Provider>
       </WorkspaceContext.Provider>
     </UserContext.Provider>
+    </LocaleContext.Provider>
   );
 
   expect(

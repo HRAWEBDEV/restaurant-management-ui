@@ -50,6 +50,7 @@ export default async function PanelLayout({
                   },
                   user: dictionary.sidebar.user,
                   search: dictionary.sidebar.search,
+                  status: dictionary.sidebar.status,
                 }}
                 icon={<UtensilsCrossedIcon className="size-4" />}
                 navItems={navItems}

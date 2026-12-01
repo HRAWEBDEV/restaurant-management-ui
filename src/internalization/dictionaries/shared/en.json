@@ -18,6 +18,10 @@
     "search": {
       "placeholder": "Search",
       "bookmarks": "Bookmarks"
+    },
+    "status": {
+      "online": "Online",
+      "offline": "Offline"
     }
   },
   "header": {

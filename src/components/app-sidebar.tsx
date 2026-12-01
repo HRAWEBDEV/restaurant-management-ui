@@ -3,6 +3,10 @@
 import * as React from "react";
 
 import { useUser } from "@/app/[lang]/(panel)/services/user-context";
+import {
+  SidebarStatus,
+  type SidebarStatusLabels,
+} from "@/app/[lang]/(panel)/components/SidebarStatus";
 
 import { NavMain, NavSearch } from "@/components/nav-main";
 import { NavUser, type NavUserUser } from "@/components/nav-user";
@@ -43,6 +47,7 @@ export type PanelSidebarLabels = {
     placeholder: string;
     bookmarks: string;
   };
+  status: SidebarStatusLabels;
 };
 
 export type PanelSidebarProps = React.ComponentProps<typeof Sidebar> & {
@@ -72,6 +77,7 @@ export function AppSidebar({ labels, icon, navItems, ...props }: PanelSidebarPro
         <NavMain items={navItems} />
       </SidebarContent>
       <SidebarFooter>
+        <SidebarStatus labels={labels.status} />
         <NavUser user={navUser} labels={labels.user} />
       </SidebarFooter>
       <SidebarRail />

@@ -18,6 +18,10 @@
     "search": {
       "placeholder": "جستجو",
       "bookmarks": "نشانک‌ها"
+    },
+    "status": {
+      "online": "متصل",
+      "offline": "قطع اتصال"
     }
   },
   "header": {
