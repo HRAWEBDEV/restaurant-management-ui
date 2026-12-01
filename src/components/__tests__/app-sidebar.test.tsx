@@ -5,12 +5,53 @@ import { DirectionProvider } from "@/components/ui/direction";
 import { SidebarProvider } from "@/components/ui/sidebar";
 import { ShieldIcon } from "lucide-react";
 import {
+  ActiveWorkspaceContext,
+  type ActiveWorkspaceContextValue,
+} from "@/app/[lang]/(panel)/services/active-workspace-context";
+import {
   UserContext,
   type UserContextValue,
 } from "@/app/[lang]/(panel)/services/user-context";
+import {
+  WorkspaceContext,
+  type WorkspaceContextValue,
+} from "@/app/[lang]/(panel)/workspaces/services/workspace-context";
+import type { PanelOrganization } from "@/app/[lang]/(panel)/organizations/services/organization-service";
+import type { GetWorkspacesResponse } from "@/app/[lang]/(panel)/workspaces/services/workspace-service";
+import type { PanelWorkspace } from "@/app/[lang]/(panel)/workspaces/services/workspace-service";
 import fa from "@/internalization/dictionaries/shared/fa.json";
 
 import { AppSidebar } from "../app-sidebar";
+
+const organization: PanelOrganization = {
+  id: "0b14d782-51e7-4a0e-9e0a-2a2f6b6f1f01",
+  name: "Restaurant",
+  slug: "restaurant",
+  logo: null,
+  description: null,
+  createdAt: "",
+  updatedAt: "",
+};
+
+const workspace: PanelWorkspace = {
+  id: "8f3c1a4e-6b7d-4c2a-9e1f-0d5b7a3c2e01",
+  organizationId: organization.id,
+  name: "Main Branch",
+  slug: "main-branch",
+  description: null,
+  createdBy: null,
+  createdAt: "",
+  updatedAt: "",
+};
+
+const member: GetWorkspacesResponse["workspaces"][number]["member"] = {
+  id: "c2a5e8f0-1d3b-4a6c-8e9f-2b4d6a8c0e02",
+  organizationId: organization.id,
+  userId: "user-1",
+  role: "owner",
+  joinedAt: "",
+  addedBy: null,
+};
 
 const props = {
   labels: {
@@ -21,13 +62,7 @@ const props = {
     user: fa.sidebar.user,
     search: fa.sidebar.search,
   },
-  workspaces: [
-    {
-      name: fa.sidebar.workspace.placeholder.name,
-      description: fa.sidebar.workspace.placeholder.description,
-      logo: <ShieldIcon />,
-    },
-  ],
+  icon: <ShieldIcon />,
   navItems: [],
 };
 
@@ -39,27 +74,65 @@ const emptyUserContextValue: UserContextValue = {
   isSuccess: true,
 };
 
-function renderSidebar(
-  user: UserContextValue["user"] = null,
-  overrides: Partial<React.ComponentProps<typeof AppSidebar>> = {}
-) {
+const emptyWorkspaceContextValue: WorkspaceContextValue = {
+  workspaces: null,
+  isLoading: false,
+  isFetching: false,
+  isError: false,
+  isSuccess: true,
+};
+
+const emptyActiveWorkspaceContextValue: ActiveWorkspaceContextValue = {
+  activeOrganization: null,
+  activeWorkspace: null,
+  switchToWorkspace: () => {},
+};
+
+type RenderSidebarOptions = {
+  user?: UserContextValue["user"];
+  workspaces?: WorkspaceContextValue["workspaces"];
+  activeOrganization?: PanelOrganization | null;
+  activeWorkspace?: PanelWorkspace | null;
+};
+
+function renderSidebar({
+  user = null,
+  workspaces = null,
+  activeOrganization = null,
+  activeWorkspace = null,
+}: RenderSidebarOptions = {}) {
   return render(
     <UserContext.Provider value={{ ...emptyUserContextValue, user }}>
-      <DirectionProvider direction="rtl">
-        <SidebarProvider>
-          <AppSidebar {...props} {...overrides} />
-        </SidebarProvider>
-      </DirectionProvider>
+      <WorkspaceContext.Provider
+        value={{ ...emptyWorkspaceContextValue, workspaces }}
+      >
+        <ActiveWorkspaceContext.Provider
+          value={{
+            ...emptyActiveWorkspaceContextValue,
+            activeOrganization,
+            activeWorkspace,
+          }}
+        >
+          <DirectionProvider direction="rtl">
+            <SidebarProvider>
+              <AppSidebar {...props} />
+            </SidebarProvider>
+          </DirectionProvider>
+        </ActiveWorkspaceContext.Provider>
+      </WorkspaceContext.Provider>
     </UserContext.Provider>
   );
 }
 
-test("renders localized workspace and user sections", () => {
-  const { unmount } = renderSidebar();
+test("renders the active workspace name with the organization as fallback description", () => {
+  const { unmount } = renderSidebar({
+    workspaces: [{ workspace, organization, member }],
+    activeOrganization: organization,
+    activeWorkspace: workspace,
+  });
 
-  expect(
-    screen.getAllByText(fa.sidebar.workspace.placeholder.name).length
-  ).toBeGreaterThan(0);
+  expect(screen.getAllByText("Main Branch").length).toBeGreaterThan(0);
+  expect(screen.getAllByText("Restaurant").length).toBeGreaterThan(0);
   unmount();
 });
 
@@ -78,17 +151,19 @@ test("renders a labeled search box in the sidebar content", () => {
 
 test("renders the fetched user name and email", () => {
   const { unmount } = renderSidebar({
-    id: "1",
-    name: "حمید ویسکرمی",
-    email: "hamid@example.com",
-    emailVerified: true,
-    image: null,
-    createdAt: "",
-    updatedAt: "",
-    username: null,
-    displayUsername: null,
-    firstName: "حمید",
-    lastName: "ویسکرمی",
+    user: {
+      id: "1",
+      name: "حمید ویسکرمی",
+      email: "hamid@example.com",
+      emailVerified: true,
+      image: null,
+      createdAt: "",
+      updatedAt: "",
+      username: null,
+      displayUsername: null,
+      firstName: "حمید",
+      lastName: "ویسکرمی",
+    },
   });
 
   expect(screen.getAllByText("حمید ویسکرمی").length).toBeGreaterThan(0);
@@ -106,11 +181,17 @@ test("renders on the right side in RTL and left side in LTR", () => {
 
   const ltr = render(
     <UserContext.Provider value={emptyUserContextValue}>
-      <DirectionProvider direction="ltr">
-        <SidebarProvider>
-          <AppSidebar {...props} />
-        </SidebarProvider>
-      </DirectionProvider>
+      <WorkspaceContext.Provider value={emptyWorkspaceContextValue}>
+        <ActiveWorkspaceContext.Provider
+          value={emptyActiveWorkspaceContextValue}
+        >
+          <DirectionProvider direction="ltr">
+            <SidebarProvider>
+              <AppSidebar {...props} />
+            </SidebarProvider>
+          </DirectionProvider>
+        </ActiveWorkspaceContext.Provider>
+      </WorkspaceContext.Provider>
     </UserContext.Provider>
   );
 
@@ -120,14 +201,10 @@ test("renders on the right side in RTL and left side in LTR", () => {
   ltr.unmount();
 });
 
-test("renders nothing in the header when no workspace exists", () => {
-  const { container } = renderSidebar(null, { workspaces: [] });
+test("renders nothing in the header when no active workspace exists", () => {
+  const { container } = renderSidebar();
 
   const header = container.querySelector('[data-slot="sidebar-header"]');
   expect(header).toBeDefined();
-  expect(
-    within(header as HTMLElement).queryAllByText(
-      fa.sidebar.workspace.placeholder.name
-    )
-  ).toHaveLength(0);
+  expect(header?.children).toHaveLength(0);
 });

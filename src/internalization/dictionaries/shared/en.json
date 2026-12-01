@@ -8,11 +8,7 @@
   "sidebar": {
     "workspace": {
       "label": "Workspaces",
-      "add": "Add workspace",
-      "placeholder": {
-        "name": "Bella Vista",
-        "description": "Main branch"
-      }
+      "add": "Add workspace"
     },
     "user": {
       "account": "Account",

@@ -16,12 +16,6 @@ import {
   SidebarRail,
 } from "@/components/ui/sidebar";
 
-export type WorkspaceSwitcherWorkspace = {
-  name: string;
-  description: string;
-  logo: React.ReactNode;
-};
-
 export type NavMainSubItem = {
   title: string;
   url: string;
@@ -53,16 +47,11 @@ export type PanelSidebarLabels = {
 
 export type PanelSidebarProps = React.ComponentProps<typeof Sidebar> & {
   labels: PanelSidebarLabels;
-  workspaces: WorkspaceSwitcherWorkspace[];
+  icon: React.ReactNode;
   navItems: NavMainItem[];
 };
 
-export function AppSidebar({
-  labels,
-  workspaces,
-  navItems,
-  ...props
-}: PanelSidebarProps) {
+export function AppSidebar({ labels, icon, navItems, ...props }: PanelSidebarProps) {
   const direction = useDirection();
   const side = direction === "rtl" ? "right" : "left";
   const { user } = useUser();
@@ -76,7 +65,7 @@ export function AppSidebar({
   return (
     <Sidebar collapsible="icon" side={side} {...props}>
       <SidebarHeader>
-        <WorkspaceSwitcher workspaces={workspaces} labels={labels.workspace} />
+        <WorkspaceSwitcher icon={icon} labels={labels.workspace} />
       </SidebarHeader>
       <SidebarContent>
         <NavSearch labels={labels.search} />

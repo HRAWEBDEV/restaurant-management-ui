@@ -51,14 +51,7 @@ export default async function PanelLayout({
                   user: dictionary.sidebar.user,
                   search: dictionary.sidebar.search,
                 }}
-                workspaces={[
-                  {
-                    name: dictionary.sidebar.workspace.placeholder.name,
-                    description:
-                      dictionary.sidebar.workspace.placeholder.description,
-                    logo: <UtensilsCrossedIcon className="size-4" />,
-                  },
-                ]}
+                icon={<UtensilsCrossedIcon className="size-4" />}
                 navItems={navItems}
               />
               <SidebarInset>

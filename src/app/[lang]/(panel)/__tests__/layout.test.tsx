@@ -2,7 +2,6 @@ import "@testing-library/jest-dom/vitest";
 import { expect, test, vi } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import fa from "@/internalization/dictionaries/shared/fa.json";
 import { DirectionProvider } from "@/components/ui/direction";
 import { LocaleProvider } from "@/internalization/LocaleProvider";
 import type { PanelUser } from "../user/services/user-service";
@@ -126,7 +125,7 @@ test("renders panel layout with localized sidebar", async () => {
 
   await waitFor(() => expect(screen.getByText("panel content")).toBeDefined());
 
-  expect(
-    screen.getAllByText(fa.sidebar.workspace.placeholder.name).length,
-  ).toBeGreaterThan(0);
+  await waitFor(() =>
+    expect(screen.getAllByText("Main Branch").length).toBeGreaterThan(0),
+  );
 });

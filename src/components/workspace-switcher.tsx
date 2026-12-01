@@ -2,6 +2,9 @@
 
 import * as React from "react"
 
+import { useActiveWorkspace } from "@/app/[lang]/(panel)/services/active-workspace-context"
+import { useWorkspaces } from "@/app/[lang]/(panel)/workspaces/services/workspace-context"
+
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -17,13 +20,7 @@ import {
   SidebarMenuItem,
   useSidebar,
 } from "@/components/ui/sidebar"
-import { ChevronsUpDownIcon, PlusIcon } from "lucide-react"
-
-export type WorkspaceSwitcherWorkspace = {
-  name: string
-  description: string
-  logo: React.ReactNode
-}
+import { CheckIcon, ChevronsUpDownIcon, PlusIcon } from "lucide-react"
 
 export type WorkspaceSwitcherLabels = {
   label: string
@@ -31,17 +28,30 @@ export type WorkspaceSwitcherLabels = {
 }
 
 export type WorkspaceSwitcherProps = {
-  workspaces: WorkspaceSwitcherWorkspace[]
+  icon: React.ReactNode
   labels: WorkspaceSwitcherLabels
 }
 
-export function WorkspaceSwitcher({ workspaces, labels }: WorkspaceSwitcherProps) {
+function WorkspaceSwitcher({ icon, labels }: WorkspaceSwitcherProps) {
   const { isMobile } = useSidebar()
-  const [activeWorkspace, setActiveWorkspace] = React.useState(workspaces[0])
+  const { activeOrganization, activeWorkspace, switchToWorkspace } =
+    useActiveWorkspace()
+  const { workspaces } = useWorkspaces()
 
   if (!activeWorkspace) {
     return null
   }
+
+  const items = (workspaces ?? []).map((item) => ({
+    workspaceId: item.workspace.id,
+    organizationId: item.organization.id,
+    name: item.workspace.name,
+    description: item.workspace.description ?? item.organization.name,
+    isActive: item.workspace.id === activeWorkspace.id,
+  }))
+
+  const activeDescription =
+    activeWorkspace.description ?? activeOrganization?.name ?? null
 
   return (
     <SidebarMenu>
@@ -56,11 +66,13 @@ export function WorkspaceSwitcher({ workspaces, labels }: WorkspaceSwitcherProps
             }
           >
             <div className="flex aspect-square size-8 items-center justify-center rounded-lg bg-sidebar-primary text-sidebar-primary-foreground">
-              {activeWorkspace.logo}
+              {icon}
             </div>
             <div className="grid flex-1 text-start text-sm leading-tight">
-              <span className="truncate font-medium">{activeWorkspace.name}</span>
-              <span className="truncate text-xs">{activeWorkspace.description}</span>
+              <span className="truncate font-medium">
+                {activeWorkspace.name}
+              </span>
+              <span className="truncate text-xs">{activeDescription}</span>
             </div>
             <ChevronsUpDownIcon className="ms-auto" />
           </DropdownMenuTrigger>
@@ -74,19 +86,31 @@ export function WorkspaceSwitcher({ workspaces, labels }: WorkspaceSwitcherProps
               <DropdownMenuLabel className="text-xs text-muted-foreground">
                 {labels.label}
               </DropdownMenuLabel>
-              {workspaces.map((workspace) => (
+              {items.map((workspace) => (
                 <DropdownMenuItem
-                  key={workspace.name}
-                  onClick={() => setActiveWorkspace(workspace)}
+                  key={workspace.workspaceId}
+                  onClick={() =>
+                    switchToWorkspace(
+                      workspace.organizationId,
+                      workspace.workspaceId
+                    )
+                  }
                   className="gap-2 p-2"
                 >
                   <div className="flex size-6 items-center justify-center rounded-md border">
-                    {workspace.logo}
+                    {icon}
                   </div>
                   <div className="grid flex-1 text-start text-sm leading-tight">
-                    <span className="truncate font-medium">{workspace.name}</span>
-                    <span className="truncate text-xs">{workspace.description}</span>
+                    <span className="truncate font-medium">
+                      {workspace.name}
+                    </span>
+                    <span className="truncate text-xs">
+                      {workspace.description}
+                    </span>
                   </div>
+                  {workspace.isActive ? (
+                    <CheckIcon className="me-auto size-4" />
+                  ) : null}
                 </DropdownMenuItem>
               ))}
             </DropdownMenuGroup>
@@ -107,3 +131,5 @@ export function WorkspaceSwitcher({ workspaces, labels }: WorkspaceSwitcherProps
     </SidebarMenu>
   )
 }
+
+export { WorkspaceSwitcher }
