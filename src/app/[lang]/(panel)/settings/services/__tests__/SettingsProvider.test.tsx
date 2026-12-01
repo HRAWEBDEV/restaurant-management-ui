@@ -12,16 +12,13 @@ function Probe() {
       <span data-testid="state">
         {JSON.stringify({ isOpen, activePanel })}
       </span>
-      <button type="button" onClick={() => open("appearance")}>
-        open
-      </button>
       <button type="button" onClick={() => open("user")}>
         open-user
       </button>
       <button type="button" onClick={() => close()}>
         close
       </button>
-      <button type="button" onClick={() => setActivePanel("appearance")}>
+      <button type="button" onClick={() => setActivePanel("user")}>
         set-panel
       </button>
     </div>
@@ -44,7 +41,7 @@ describe("SettingsProvider", () => {
     });
   });
 
-  it.each(["appearance", "user"] as const)(
+  it.each(["user"] as const)(
     "opens with the requested panel active (%s)",
     (panel) => {
       render(
@@ -75,12 +72,12 @@ describe("SettingsProvider", () => {
       </SettingsProvider>
     );
 
-    fireEvent.click(screen.getByRole("button", { name: "open" }));
+    fireEvent.click(screen.getByRole("button", { name: "open-user" }));
     fireEvent.click(screen.getByRole("button", { name: "close" }));
 
     expect(JSON.parse(screen.getByTestId("state").textContent ?? "")).toEqual({
       isOpen: false,
-      activePanel: "appearance",
+      activePanel: "user",
     });
   });
 
@@ -95,7 +92,7 @@ describe("SettingsProvider", () => {
 
     expect(JSON.parse(screen.getByTestId("state").textContent ?? "")).toEqual({
       isOpen: false,
-      activePanel: "appearance",
+      activePanel: "user",
     });
   });
 
