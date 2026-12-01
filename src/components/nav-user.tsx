@@ -52,7 +52,7 @@ export function NavUser({ user, labels }: NavUserProps) {
               <SidebarMenuButton size="lg" className="aria-expanded:bg-muted" />
             }
           >
-            <Avatar className="size-10 group-data-[collapsible=icon]:size-4">
+            <Avatar className="size-10 group-data-[collapsible=icon]:size-8">
               {user.avatar ? (
                 <AvatarImage src={user.avatar} alt={user.name} />
               ) : null}

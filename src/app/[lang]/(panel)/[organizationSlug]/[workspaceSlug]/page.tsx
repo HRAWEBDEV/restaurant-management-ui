@@ -9,5 +9,5 @@ export default async function WorkspaceHome({
 
   if (!isActiveLocale(lang)) notFound();
 
-  return <></>;
+  return <>test</>;
 }
