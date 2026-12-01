@@ -17,6 +17,7 @@ import {
   WorkspaceContext,
   type WorkspaceContextValue,
 } from "./workspace-context";
+import { useUser } from "../../services/user-context";
 
 type WorkspaceProviderProps = {
   children: ReactNode;
@@ -24,11 +25,13 @@ type WorkspaceProviderProps = {
 
 function WorkspaceProvider({ children }: WorkspaceProviderProps) {
   const { logout } = useLogout();
+  const { isSuccess: isUserInfoSuccess } = useUser();
   const isRedirecting = useRef(false);
   const { data, error, isLoading, isFetching, isError, isSuccess, refetch } =
     useQuery({
       queryKey: [WORKSPACES_PATH],
       queryFn: getWorkspaces,
+      enabled: isUserInfoSuccess,
     });
 
   const value = useMemo<WorkspaceContextValue>(

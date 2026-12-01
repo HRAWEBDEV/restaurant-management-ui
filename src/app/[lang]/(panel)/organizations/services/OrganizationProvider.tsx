@@ -17,6 +17,7 @@ import {
   OrganizationContext,
   type OrganizationContextValue,
 } from "./organization-context";
+import { useUser } from "../../services/user-context";
 
 type OrganizationProviderProps = {
   children: ReactNode;
@@ -24,11 +25,13 @@ type OrganizationProviderProps = {
 
 function OrganizationProvider({ children }: OrganizationProviderProps) {
   const { logout } = useLogout();
+  const { isSuccess: isUserInfoSuccess } = useUser();
   const isRedirecting = useRef(false);
   const { data, error, isLoading, isFetching, isError, isSuccess, refetch } =
     useQuery({
       queryKey: [ORGANIZATIONS_PATH],
       queryFn: getOrganizations,
+      enabled: isUserInfoSuccess,
     });
 
   const value = useMemo<OrganizationContextValue>(

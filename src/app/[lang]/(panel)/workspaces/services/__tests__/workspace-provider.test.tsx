@@ -8,6 +8,11 @@ import sharedFa from "@/internalization/dictionaries/shared/fa.json";
 import { LocaleProvider } from "@/internalization/LocaleProvider";
 import { DictionaryProvider } from "@/services/DictionaryProvider";
 import { shouldRetryQuery } from "@/services/react-query-provider";
+import type { PanelUser } from "../../../user/services/user-service";
+import {
+  UserContext,
+  type UserContextValue,
+} from "../../../services/user-context";
 import type {
   PanelOrganization,
   PanelOrganizationMember,
@@ -77,6 +82,36 @@ const workspacesResponse: GetWorkspacesResponse = {
   ],
 };
 
+const panelUser: PanelUser = {
+  id: "user-1",
+  name: "Hamid",
+  email: "hamid@example.com",
+  emailVerified: true,
+  image: null,
+  createdAt: "2026-01-01T00:00:00.000Z",
+  updatedAt: "2026-01-01T00:00:00.000Z",
+  username: "hamid",
+  displayUsername: "hamid",
+  firstName: "Hamid",
+  lastName: "Wise",
+};
+
+const loadedUserContextValue: UserContextValue = {
+  user: panelUser,
+  isLoading: false,
+  isFetching: false,
+  isError: false,
+  isSuccess: true,
+};
+
+const pendingUserContextValue: UserContextValue = {
+  user: null,
+  isLoading: true,
+  isFetching: false,
+  isError: false,
+  isSuccess: false,
+};
+
 function axiosErrorWithStatus(status: number): AxiosError {
   const error = new AxiosError("Request failed");
 
@@ -108,7 +143,14 @@ function WorkspaceProbe() {
   );
 }
 
-function renderPanel(children: React.ReactNode) {
+type RenderPanelOptions = {
+  userContextValue?: UserContextValue;
+};
+
+function renderPanel(
+  children: React.ReactNode,
+  { userContextValue = loadedUserContextValue }: RenderPanelOptions = {},
+) {
   const queryClient = new QueryClient({
     defaultOptions: {
       queries: { retryDelay: 0, retry: shouldRetryQuery },
@@ -120,7 +162,9 @@ function renderPanel(children: React.ReactNode) {
       <LocaleProvider locale="fa">
         <DictionaryProvider meta={metaFa} shared={sharedFa}>
           <QueryClientProvider client={queryClient}>
-            <WorkspaceProvider>{children}</WorkspaceProvider>
+            <UserContext.Provider value={userContextValue}>
+              <WorkspaceProvider>{children}</WorkspaceProvider>
+            </UserContext.Provider>
           </QueryClientProvider>
         </DictionaryProvider>
       </LocaleProvider>,
@@ -142,6 +186,18 @@ afterEach(() => {
 });
 
 describe("WorkspaceProvider", () => {
+  test("does not fetch workspaces until the user info query succeeds", async () => {
+    getWorkspaces.mockReturnValue(new Promise(() => {}));
+
+    const { queryByTestId } = renderPanel(
+      <div data-testid="panel">panel</div>,
+      { userContextValue: pendingUserContextValue },
+    );
+
+    await waitFor(() => expect(queryByTestId("panel")).toBeNull());
+    expect(getWorkspaces).not.toHaveBeenCalled();
+  });
+
   test("shows a loading overlay over the panel while workspaces are fetching", () => {
     getWorkspaces.mockReturnValue(new Promise(() => {}));
 
