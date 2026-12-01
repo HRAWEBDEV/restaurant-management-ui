@@ -41,7 +41,7 @@ type NavSearchProps = {
 
 export function NavSearch({ labels }: NavSearchProps) {
   return (
-    <div className="p-2 bg-sidebar sticky top-0 z-3">
+    <div className="p-2 bg-sidebar sticky top-0 z-3 group-data-[collapsible=icon]:hidden">
       <Field>
         <InputGroup className="bg-background">
           <InputGroupInput
