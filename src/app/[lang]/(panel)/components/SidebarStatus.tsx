@@ -2,7 +2,6 @@
 
 import * as React from "react";
 import { CalendarIcon, WifiIcon, WifiOffIcon } from "lucide-react";
-import { getDateLib, faIRJalali } from "@daypicker/persian";
 
 import { useLocale } from "@/internalization/locale-context";
 import { SidebarMenu, SidebarMenuItem } from "@/components/ui/sidebar";
@@ -96,12 +95,6 @@ export function SidebarStatus({ labels }: SidebarStatusProps) {
   );
 
   const isOffline = isOnline === false;
-  const isJalali = calendarType === "jalali";
-
-  const jalaliDateLib = React.useMemo(
-    () => (isJalali ? getDateLib() : undefined),
-    [isJalali],
-  );
 
   return (
     <SidebarMenu>
@@ -146,14 +139,7 @@ export function SidebarStatus({ labels }: SidebarStatusProps) {
               <CalendarIcon className="size-3.5" />
             </PopoverTrigger>
             <PopoverContent align="end" className="w-auto p-0">
-              <Calendar
-                mode="single"
-                captionLayout="dropdown"
-                locale={isJalali ? faIRJalali : undefined}
-                dir={isJalali ? "rtl" : undefined}
-                numerals={isJalali ? "arabext" : undefined}
-                dateLib={jalaliDateLib}
-              />
+              <Calendar mode="single" captionLayout="dropdown" />
             </PopoverContent>
           </Popover>
         </div>

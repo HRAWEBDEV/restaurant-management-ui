@@ -10,6 +10,7 @@ import {
 } from "react-day-picker"
 
 import { Button, buttonVariants } from "@/components/ui/button"
+import { useCalendarProps } from "@/hooks/use-calendar-props"
 import { ChevronLeftIcon, ChevronRightIcon, ChevronDownIcon } from "lucide-react"
 
 function Calendar({
@@ -25,6 +26,9 @@ function Calendar({
 }: React.ComponentProps<typeof DayPicker> & {
   buttonVariant?: React.ComponentProps<typeof Button>["variant"]
 }) {
+  const activeCalendarProps = useCalendarProps()
+  const effectiveLocale = locale ?? activeCalendarProps.locale
+
   const defaultClassNames = getDefaultClassNames()
 
   return (
@@ -37,10 +41,10 @@ function Calendar({
         className
       )}
       captionLayout={captionLayout}
-      locale={locale}
+      locale={effectiveLocale}
       formatters={{
         formatMonthDropdown: (date) =>
-          date.toLocaleString(locale?.code, { month: "short" }),
+          date.toLocaleString(effectiveLocale?.code, { month: "short" }),
         ...formatters,
       }}
       classNames={{
@@ -162,7 +166,7 @@ function Calendar({
           )
         },
         DayButton: ({ ...props }) => (
-          <CalendarDayButton locale={locale} {...props} />
+          <CalendarDayButton locale={effectiveLocale} {...props} />
         ),
         WeekNumber: ({ children, ...props }) => {
           return (
@@ -175,6 +179,7 @@ function Calendar({
         },
         ...components,
       }}
+      {...activeCalendarProps}
       {...props}
     />
   )
