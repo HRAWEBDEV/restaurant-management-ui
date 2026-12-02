@@ -22,6 +22,7 @@ import { navItems } from "./utils/nav-items";
 import { ActiveWorkspaceProvider } from "./services/ActiveWorkspaceProvider";
 import { UserProvider } from "./services/UserProvider";
 import { WorkspaceProvider } from "./workspaces/services/WorkspaceProvider";
+import { HeaderTools } from "./components/HeaderTools";
 
 export default async function PanelLayout({
   children,
@@ -58,7 +59,10 @@ export default async function PanelLayout({
               <SidebarInset>
                 <header className="flex h-14 shrink-0 items-center gap-2 border-b transition-[width,height] ease-linear group-has-data-[collapsible=icon]/sidebar-wrapper:h-12">
                   <div className="flex items-center gap-2 px-4">
-                    <SidebarTrigger className="-ms-1" />
+                    <SidebarTrigger
+                      size="icon-lg"
+                      className="-ms-1 rounded-full [&_svg]:size-5"
+                    />
                     <Separator
                       orientation="vertical"
                       className="me-2 data-vertical:h-4 data-vertical:self-auto"
@@ -73,6 +77,7 @@ export default async function PanelLayout({
                       </BreadcrumbList>
                     </Breadcrumb>
                   </div>
+                  <HeaderTools labels={{ theme: dictionary.header.tools.theme }} />
                 </header>
                 {children}
               </SidebarInset>

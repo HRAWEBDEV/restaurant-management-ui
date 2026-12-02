@@ -26,6 +26,14 @@
     }
   },
   "header": {
-    "root": "Home"
+    "root": "Home",
+    "tools": {
+      "theme": {
+        "label": "Theme",
+        "light": "Light",
+        "dark": "Dark",
+        "system": "System"
+      }
+    }
   }
 }
