@@ -1,9 +1,9 @@
-"use client"
+"use client";
 
-import * as React from "react"
+import * as React from "react";
 
-import { useActiveWorkspace } from "@/app/[lang]/(panel)/services/active-workspace-context"
-import { useWorkspaces } from "@/app/[lang]/(panel)/workspaces/services/workspace-context"
+import { useActiveWorkspace } from "@/app/[lang]/(panel)/services/active-workspace-context";
+import { useWorkspaces } from "@/app/[lang]/(panel)/workspaces/services/workspace-context";
 
 import {
   DropdownMenu,
@@ -13,33 +13,33 @@ import {
   DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu"
+} from "@/components/ui/dropdown-menu";
 import {
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
   useSidebar,
-} from "@/components/ui/sidebar"
-import { CheckIcon, ChevronsUpDownIcon, PlusIcon } from "lucide-react"
+} from "@/components/ui/sidebar";
+import { CheckIcon, ChevronsUpDownIcon, PlusIcon } from "lucide-react";
 
 export type WorkspaceSwitcherLabels = {
-  label: string
-  add: string
-}
+  label: string;
+  add: string;
+};
 
 export type WorkspaceSwitcherProps = {
-  icon: React.ReactNode
-  labels: WorkspaceSwitcherLabels
-}
+  icon: React.ReactNode;
+  labels: WorkspaceSwitcherLabels;
+};
 
 function WorkspaceSwitcher({ icon, labels }: WorkspaceSwitcherProps) {
-  const { isMobile } = useSidebar()
+  const { isMobile } = useSidebar();
   const { activeOrganization, activeWorkspace, switchToWorkspace } =
-    useActiveWorkspace()
-  const { workspaces } = useWorkspaces()
+    useActiveWorkspace();
+  const { workspaces } = useWorkspaces();
 
   if (!activeWorkspace) {
-    return null
+    return null;
   }
 
   const items = (workspaces ?? []).map((item) => ({
@@ -48,10 +48,10 @@ function WorkspaceSwitcher({ icon, labels }: WorkspaceSwitcherProps) {
     name: item.workspace.name,
     description: item.workspace.description ?? item.organization.name,
     isActive: item.workspace.id === activeWorkspace.id,
-  }))
+  }));
 
   const activeDescription =
-    activeWorkspace.description ?? activeOrganization?.name ?? null
+    activeWorkspace.description ?? activeOrganization?.name ?? null;
 
   return (
     <SidebarMenu>
@@ -77,7 +77,7 @@ function WorkspaceSwitcher({ icon, labels }: WorkspaceSwitcherProps) {
             <ChevronsUpDownIcon className="ms-auto" />
           </DropdownMenuTrigger>
           <DropdownMenuContent
-            className="w-fit"
+            className="w-60"
             align="start"
             side={isMobile ? "bottom" : "right"}
             sideOffset={4}
@@ -92,7 +92,7 @@ function WorkspaceSwitcher({ icon, labels }: WorkspaceSwitcherProps) {
                   onClick={() =>
                     switchToWorkspace(
                       workspace.organizationId,
-                      workspace.workspaceId
+                      workspace.workspaceId,
                     )
                   }
                   className="gap-2 p-2"
@@ -129,7 +129,7 @@ function WorkspaceSwitcher({ icon, labels }: WorkspaceSwitcherProps) {
         </DropdownMenu>
       </SidebarMenuItem>
     </SidebarMenu>
-  )
+  );
 }
 
-export { WorkspaceSwitcher }
+export { WorkspaceSwitcher };
