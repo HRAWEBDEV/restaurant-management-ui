@@ -8,9 +8,6 @@ const jalaliDateLib = getDateLib({
   numerals: "arabext",
 });
 
-const formatShortMonthDropdown = (month: Date): string =>
-  jalaliDateLib.format(month, "LLL");
-
 type CalendarProps = Omit<PropsBase, "mode" | "required">;
 
 function getCalendarProps(locale: Locale): CalendarProps {
@@ -22,7 +19,6 @@ function getCalendarProps(locale: Locale): CalendarProps {
       dir: "rtl",
       numerals: "arabext",
       dateLib: jalaliDateLib,
-      formatters: { formatMonthDropdown: formatShortMonthDropdown },
       modifiers: { friday: { dayOfWeek: [5] } },
       modifiersClassNames: { friday: "text-destructive bg-destructive/10" },
     };
