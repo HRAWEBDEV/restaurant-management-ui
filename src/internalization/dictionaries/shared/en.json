@@ -28,6 +28,9 @@
   "header": {
     "root": "Home",
     "tools": {
+      "locale": {
+        "label": "Language"
+      },
       "theme": {
         "label": "Theme",
         "light": "Light",

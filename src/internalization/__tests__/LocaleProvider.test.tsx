@@ -49,7 +49,7 @@ describe("LocaleProvider", () => {
       tag: "en-US",
       calendarType: "gregory",
       userLocaleTimeZone,
-      active: false,
+      active: true,
     });
   });
 

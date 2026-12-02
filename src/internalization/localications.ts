@@ -13,7 +13,7 @@ const localeNames = {
     dir: "ltr",
     tag: "en-US",
     calendarType: "gregory",
-    active: false,
+    active: true,
   },
 } as const;
 

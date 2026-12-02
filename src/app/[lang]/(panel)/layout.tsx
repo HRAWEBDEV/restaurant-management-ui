@@ -77,7 +77,12 @@ export default async function PanelLayout({
                       </BreadcrumbList>
                     </Breadcrumb>
                   </div>
-                  <HeaderTools labels={{ theme: dictionary.header.tools.theme }} />
+                  <HeaderTools
+                  labels={{
+                    locale: dictionary.header.tools.locale,
+                    theme: dictionary.header.tools.theme,
+                  }}
+                />
                 </header>
                 {children}
               </SidebarInset>

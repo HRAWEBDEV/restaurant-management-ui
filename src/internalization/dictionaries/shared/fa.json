@@ -28,6 +28,9 @@
   "header": {
     "root": "خانه",
     "tools": {
+      "locale": {
+        "label": "زبان"
+      },
       "theme": {
         "label": "پوسته",
         "light": "روشن",
