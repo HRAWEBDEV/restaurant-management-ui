@@ -60,6 +60,7 @@ function SettingsDialog() {
         <SidebarMenuButton
           isActive={item.panel === activePanel}
           onClick={() => setActivePanel(item.panel)}
+          className="min-h-9 [&_svg]:size-5 data-active:bg-primary data-active:text-primary-foreground data-active:hover:bg-primary data-active:hover:text-primary-foreground"
         >
           {item.icon}
           <span>{item.name}</span>
