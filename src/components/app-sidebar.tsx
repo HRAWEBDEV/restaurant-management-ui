@@ -3,6 +3,7 @@
 import * as React from "react";
 
 import { useUser } from "@/app/[lang]/(panel)/services/user-context";
+import { useBookmarks } from "@/app/[lang]/(panel)/services/bookmarks-context";
 import {
   SidebarStatus,
   type SidebarStatusLabels,
@@ -58,6 +59,8 @@ export type PanelSidebarProps = React.ComponentProps<typeof Sidebar> & {
 
 export function AppSidebar({ labels, icon, navItems, ...props }: PanelSidebarProps) {
   const [searchQuery, setSearchQuery] = React.useState("");
+  const { bookmarkedUrls, toggleBookmark } = useBookmarks();
+
   const direction = useDirection();
   const side = direction === "rtl" ? "right" : "left";
   const { user } = useUser();
@@ -83,6 +86,9 @@ export function AppSidebar({ labels, icon, navItems, ...props }: PanelSidebarPro
           items={navItems}
           query={searchQuery}
           notFoundLabel={labels.search.notFound}
+          bookmarkLabel={labels.search.bookmarks}
+          bookmarkedUrls={bookmarkedUrls}
+          onBookmarkToggle={(item) => toggleBookmark(item.url)}
         />
       </SidebarContent>
       <SidebarFooter>

@@ -35,6 +35,9 @@ type NavMainProps = {
   label?: string;
   query?: string;
   notFoundLabel?: string;
+  bookmarkLabel?: string;
+  bookmarkedUrls?: ReadonlySet<string>;
+  onBookmarkToggle?: (item: NavMainItem) => void;
 };
 
 type NavSearchLabels = {
@@ -129,6 +132,9 @@ export function NavMain({
   label,
   query = "",
   notFoundLabel,
+  bookmarkLabel,
+  bookmarkedUrls,
+  onBookmarkToggle,
 }: NavMainProps) {
   const trimmedQuery = query.trim();
   const filteredItems = filterNavItems(items, query);
@@ -193,7 +199,29 @@ export function NavMain({
                 <span className="truncate">
                   <HighlightedTitle title={item.title} query={trimmedQuery} />
                 </span>
-                <FaBookBookmark className="ms-auto size-4! shrink-0 text-neutral-500/60 group-data-[collapsible=icon]:size-3!" />
+                <span
+                  role="button"
+                  tabIndex={0}
+                  aria-label={bookmarkLabel}
+                  aria-pressed={bookmarkedUrls?.has(item.url) ?? false}
+                  onClick={(event) => {
+                    event.stopPropagation();
+                    onBookmarkToggle?.(item);
+                  }}
+                  onKeyDown={(event) => {
+                    if (event.key === "Enter" || event.key === " ") {
+                      event.preventDefault();
+                      event.stopPropagation();
+                      onBookmarkToggle?.(item);
+                    }
+                  }}
+                  className={cn(
+                    "ms-auto inline-flex shrink-0 items-center justify-center rounded-xs text-neutral-500/60 outline-hidden hover:text-neutral-500 focus-visible:ring-2 focus-visible:ring-sidebar-ring",
+                    bookmarkedUrls?.has(item.url) && "text-amber-500",
+                  )}
+                >
+                  <FaBookBookmark className="size-4! group-data-[collapsible=icon]:size-3!" />
+                </span>
               </SidebarMenuButton>
             </SidebarMenuItem>
           ),

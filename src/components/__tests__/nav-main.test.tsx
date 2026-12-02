@@ -1,6 +1,7 @@
 import "@testing-library/jest-dom/vitest";
-import { afterEach, expect, test } from "vitest";
-import { cleanup, render } from "@testing-library/react";
+import type React from "react";
+import { afterEach, expect, test, vi } from "vitest";
+import { cleanup, fireEvent, render } from "@testing-library/react";
 
 import { DirectionProvider } from "@/components/ui/direction";
 import { SidebarProvider } from "@/components/ui/sidebar";
@@ -23,11 +24,19 @@ const items: NavMainItem[] = [
   },
 ];
 
-function renderNavMain(query = "") {
+function renderNavMain(
+  query = "",
+  props: Partial<React.ComponentProps<typeof NavMain>> = {},
+) {
   return render(
     <DirectionProvider direction="rtl">
       <SidebarProvider>
-        <NavMain items={items} query={query} notFoundLabel="No items found" />
+        <NavMain
+          items={items}
+          query={query}
+          notFoundLabel="No items found"
+          {...props}
+        />
       </SidebarProvider>
     </DirectionProvider>,
   );
@@ -89,4 +98,50 @@ test("highlights the matched query inside titles", () => {
 
   expect(marks).toHaveLength(1);
   expect(marks[0].textContent).toBe("rack");
+});
+
+test("renders the bookmark control only on items without sub items", () => {
+  const { container } = renderNavMain("", { bookmarkLabel: "Bookmark" });
+
+  const bookmarks = container.querySelectorAll('[aria-label="Bookmark"]');
+
+  expect(bookmarks).toHaveLength(1);
+});
+
+test("invokes onBookmarkToggle with the item when the bookmark is clicked", () => {
+  const onBookmarkToggle = vi.fn();
+  const { getByRole } = renderNavMain("", {
+    bookmarkLabel: "Bookmark",
+    onBookmarkToggle,
+  });
+
+  fireEvent.click(getByRole("button", { name: "Bookmark" }));
+
+  expect(onBookmarkToggle).toHaveBeenCalledWith(items[1]);
+});
+
+test("invokes onBookmarkToggle when the bookmark is activated with the keyboard", () => {
+  const onBookmarkToggle = vi.fn();
+  const { getByRole } = renderNavMain("", {
+    bookmarkLabel: "Bookmark",
+    onBookmarkToggle,
+  });
+
+  fireEvent.keyDown(getByRole("button", { name: "Bookmark" }), {
+    key: "Enter",
+  });
+
+  expect(onBookmarkToggle).toHaveBeenCalledWith(items[1]);
+});
+
+test("marks the bookmark as pressed when the item url is bookmarked", () => {
+  const { getByRole } = renderNavMain("", {
+    bookmarkLabel: "Bookmark",
+    bookmarkedUrls: new Set(["new-order"]),
+  });
+
+  expect(getByRole("button", { name: "Bookmark" })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
 });

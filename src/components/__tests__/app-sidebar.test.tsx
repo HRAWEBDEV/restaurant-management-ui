@@ -13,6 +13,10 @@ import {
   type UserContextValue,
 } from "@/app/[lang]/(panel)/services/user-context";
 import {
+  BookmarksContext,
+  type BookmarksContextValue,
+} from "@/app/[lang]/(panel)/services/bookmarks-context";
+import {
   WorkspaceContext,
   type WorkspaceContextValue,
 } from "@/app/[lang]/(panel)/workspaces/services/workspace-context";
@@ -94,6 +98,12 @@ const emptyActiveWorkspaceContextValue: ActiveWorkspaceContextValue = {
   switchToWorkspace: () => {},
 };
 
+const emptyBookmarksContextValue: BookmarksContextValue = {
+  bookmarkedUrls: new Set<string>(),
+  isBookmarked: () => false,
+  toggleBookmark: () => {},
+};
+
 const localeContextValue: LocaleContextValue = {
   locale: "fa",
   ...localeNames.fa,
@@ -126,11 +136,13 @@ function renderSidebar({
             activeWorkspace,
           }}
         >
-          <DirectionProvider direction="rtl">
-            <SidebarProvider>
-              <AppSidebar {...props} />
-            </SidebarProvider>
-          </DirectionProvider>
+          <BookmarksContext.Provider value={emptyBookmarksContextValue}>
+            <DirectionProvider direction="rtl">
+              <SidebarProvider>
+                <AppSidebar {...props} />
+              </SidebarProvider>
+            </DirectionProvider>
+          </BookmarksContext.Provider>
         </ActiveWorkspaceContext.Provider>
       </WorkspaceContext.Provider>
     </UserContext.Provider>
@@ -197,15 +209,17 @@ test("renders on the right side in RTL and left side in LTR", () => {
     <LocaleContext.Provider value={localeContextValue}>
     <UserContext.Provider value={emptyUserContextValue}>
       <WorkspaceContext.Provider value={emptyWorkspaceContextValue}>
-        <ActiveWorkspaceContext.Provider
-          value={emptyActiveWorkspaceContextValue}
-        >
-          <DirectionProvider direction="ltr">
-            <SidebarProvider>
-              <AppSidebar {...props} />
-            </SidebarProvider>
-          </DirectionProvider>
-        </ActiveWorkspaceContext.Provider>
+          <ActiveWorkspaceContext.Provider
+            value={emptyActiveWorkspaceContextValue}
+          >
+            <BookmarksContext.Provider value={emptyBookmarksContextValue}>
+              <DirectionProvider direction="ltr">
+                <SidebarProvider>
+                  <AppSidebar {...props} />
+                </SidebarProvider>
+              </DirectionProvider>
+            </BookmarksContext.Provider>
+          </ActiveWorkspaceContext.Provider>
       </WorkspaceContext.Provider>
     </UserContext.Provider>
     </LocaleContext.Provider>

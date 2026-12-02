@@ -21,6 +21,7 @@ import { isActiveLocale } from "@/internalization/localications";
 import { OrganizationProvider } from "./organizations/services/OrganizationProvider";
 import { getNavItems } from "./utils/nav-items";
 import { ActiveWorkspaceProvider } from "./services/ActiveWorkspaceProvider";
+import { BookmarksProvider } from "./services/BookmarksProvider";
 import { UserProvider } from "./services/UserProvider";
 import { WorkspaceProvider } from "./workspaces/services/WorkspaceProvider";
 import { HeaderTools } from "./components/HeaderTools";
@@ -44,7 +45,8 @@ export default async function PanelLayout({
         <WorkspaceProvider>
           <Suspense fallback={null}>
             <ActiveWorkspaceProvider>
-              <SidebarProvider>
+              <BookmarksProvider>
+                <SidebarProvider>
                 <AppSidebar
                   labels={{
                     workspace: {
@@ -88,7 +90,8 @@ export default async function PanelLayout({
                   </header>
                   {children}
                 </SidebarInset>
-              </SidebarProvider>
+                </SidebarProvider>
+              </BookmarksProvider>
             </ActiveWorkspaceProvider>
           </Suspense>
         </WorkspaceProvider>
