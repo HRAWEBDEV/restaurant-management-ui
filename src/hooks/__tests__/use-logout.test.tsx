@@ -9,31 +9,40 @@ import type { AuthBroadcastMessage } from "@/services/auth-broadcast";
 
 import { useLogout } from "../use-logout";
 
-const { replace } = vi.hoisted(() => ({ replace: vi.fn() }));
+const { replace, signOut } = vi.hoisted(() => ({
+  replace: vi.fn(),
+  signOut: vi.fn(),
+}));
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ replace, refresh: vi.fn(), push: vi.fn() }),
 }));
 
-type LogoutFn = ReturnType<typeof useLogout>["logout"];
+vi.mock("@/app/[lang]/(auth)/services/sign-in-service", () => ({
+  signOut,
+}));
 
 type HookProbeProps = {
   broadcast?: boolean;
-  onReady: (logout: LogoutFn) => void;
+  onReady: (result: ReturnType<typeof useLogout>) => void;
 };
 
 function HookProbe({ broadcast, onReady }: HookProbeProps) {
-  const { logout } = useLogout({ broadcast });
+  const result = useLogout({ broadcast });
 
   useEffect(() => {
-    onReady(logout);
+    onReady(result);
   });
 
   return null;
 }
 
 function renderHook(locale: "fa" | "en", { broadcast = true } = {}) {
-  const logoutRef: { current: LogoutFn | null } = { current: null };
+  signOut.mockResolvedValue({ success: true });
+
+  const resultRef: { current: ReturnType<typeof useLogout> | null } = {
+    current: null,
+  };
   const messages: AuthBroadcastMessage[] = [];
   const queryClient = new QueryClient();
 
@@ -47,16 +56,19 @@ function renderHook(locale: "fa" | "en", { broadcast = true } = {}) {
       <QueryClientProvider client={queryClient}>
         <HookProbe
           broadcast={broadcast}
-          onReady={(logout) => (logoutRef.current = logout)}
+          onReady={(result) => (resultRef.current = result)}
         />
       </QueryClientProvider>
     </LocaleProvider>,
   );
 
   return {
+    result: () => resultRef.current,
     logout: async () => {
-      expect(logoutRef.current).not.toBeNull();
-      act(() => logoutRef.current?.());
+      expect(resultRef.current).not.toBeNull();
+      await act(async () => {
+        await resultRef.current?.logout().catch(() => undefined);
+      });
 
       if (broadcast) {
         await vi.waitFor(() =>
@@ -113,6 +125,50 @@ test("logout with broadcast disabled skips the channel event", async () => {
   expect(messages).toHaveLength(0);
   expect(queryClient.getQueryData(["panel", "session"])).toBeUndefined();
   expect(replace).toHaveBeenCalledWith("/fa/sign-in");
+
+  unmount();
+});
+
+test("logout exposes pending state while the request is in flight", async () => {
+  const { result, unmount } = renderHook("fa");
+
+  let resolveSignOut: (value: { success: boolean }) => void = () => {};
+  signOut.mockReturnValue(
+    new Promise((resolve) => (resolveSignOut = resolve))
+  );
+
+  await act(async () => {
+    const pending = result()?.logout();
+
+    await vi.waitFor(() => expect(result()?.isPending).toBe(true));
+
+    resolveSignOut({ success: true });
+    await pending;
+  });
+
+  await vi.waitFor(() => expect(result()?.isPending).toBe(false));
+
+  unmount();
+});
+
+test("logout exposes the error and skips redirect when the request fails", async () => {
+  replace.mockClear();
+  const { result, messages, queryClient, unmount } = renderHook("fa");
+
+  const failure = new Error("sign-out failed");
+  signOut.mockRejectedValue(failure);
+
+  await act(async () => {
+    await result()?.logout().catch(() => undefined);
+  });
+
+  await vi.waitFor(() => expect(result()?.error).toBe(failure));
+  expect(result()?.isPending).toBe(false);
+  expect(messages).toHaveLength(0);
+  expect(queryClient.getQueryData(["panel", "session"])).toEqual({
+    user: "someone",
+  });
+  expect(replace).not.toHaveBeenCalled();
 
   unmount();
 });

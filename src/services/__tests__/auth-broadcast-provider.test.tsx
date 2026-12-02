@@ -8,15 +8,24 @@ import { LocaleProvider } from "@/internalization/LocaleProvider";
 import { AuthBroadcastProvider } from "../AuthBroadcastProvider";
 import type { AuthBroadcastMessage } from "../auth-broadcast";
 
-const { replace } = vi.hoisted(() => ({ replace: vi.fn() }));
+const { replace, signOut } = vi.hoisted(() => ({
+  replace: vi.fn(),
+  signOut: vi.fn(),
+}));
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ replace, refresh: vi.fn(), push: vi.fn() }),
 }));
 
+vi.mock("@/app/[lang]/(auth)/services/sign-in-service", () => ({
+  signOut,
+}));
+
 const CHANNEL_NAME = "app-auth";
 
 function renderProvider() {
+  signOut.mockResolvedValue({ success: true });
+
   const queryClient = new QueryClient();
 
   queryClient.setQueryData(["panel", "session"], { user: "someone" });

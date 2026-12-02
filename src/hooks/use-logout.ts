@@ -1,9 +1,12 @@
 "use client";
 
-import { useCallback } from "react";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
-import { useQueryClient } from "@tanstack/react-query";
 
+import {
+  signOut,
+  type SignOutResponse,
+} from "@/app/[lang]/(auth)/services/sign-in-service";
 import { useLocale } from "@/internalization/locale-context";
 import { publishAuthMessage } from "@/services/auth-broadcast";
 
@@ -12,7 +15,9 @@ type UseLogoutOptions = {
 };
 
 type UseLogoutResult = {
-  logout: () => void;
+  error: Error | null;
+  isPending: boolean;
+  logout: () => Promise<SignOutResponse>;
 };
 
 function useLogout({
@@ -22,16 +27,23 @@ function useLogout({
   const queryClient = useQueryClient();
   const router = useRouter();
 
-  const logout = useCallback(() => {
-    if (broadcast) {
-      publishAuthMessage({ type: "logout" });
-    }
+  const mutation = useMutation({
+    mutationFn: () => signOut(),
+    onSuccess: () => {
+      if (broadcast) {
+        publishAuthMessage({ type: "logout" });
+      }
 
-    queryClient.clear();
-    router.replace(`/${locale}/sign-in`);
-  }, [broadcast, locale, queryClient, router]);
+      queryClient.clear();
+      router.replace(`/${locale}/sign-in`);
+    },
+  });
 
-  return { logout };
+  return {
+    error: mutation.error,
+    isPending: mutation.isPending,
+    logout: mutation.mutateAsync,
+  };
 }
 
 export { useLogout };

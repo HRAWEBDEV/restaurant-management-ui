@@ -41,9 +41,30 @@ async function signInWithEmail(
   return signInWithEmailResponseSchema.parse(data);
 }
 
-export { SIGN_IN_EMAIL_PATH, getSignInErrorStatus, signInWithEmail };
+const signOutResponseSchema = z.object({
+  success: z.boolean(),
+});
+
+type SignOutResponse = z.infer<typeof signOutResponseSchema>;
+
+const SIGN_OUT_PATH = "/v1/auth/sign-out";
+
+async function signOut(): Promise<SignOutResponse> {
+  const { data } = await api.post(SIGN_OUT_PATH);
+
+  return signOutResponseSchema.parse(data);
+}
+
+export {
+  SIGN_IN_EMAIL_PATH,
+  SIGN_OUT_PATH,
+  getSignInErrorStatus,
+  signInWithEmail,
+  signOut,
+};
 export type {
   SignInEmailErrorStatus,
   SignInWithEmailResponse,
   SignInUser,
+  SignOutResponse,
 };
