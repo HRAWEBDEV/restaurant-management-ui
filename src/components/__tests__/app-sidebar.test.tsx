@@ -1,6 +1,6 @@
 import "@testing-library/jest-dom/vitest";
 import { expect, test, vi } from "vitest";
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { DirectionProvider } from "@/components/ui/direction";
@@ -18,6 +18,7 @@ import {
   BookmarksContext,
   type BookmarksContextValue,
 } from "@/app/[lang]/(panel)/services/bookmarks-context";
+import { SettingsProvider } from "@/app/[lang]/(panel)/settings/services/SettingsProvider";
 import {
   WorkspaceContext,
   type WorkspaceContextValue,
@@ -156,7 +157,9 @@ function TestProviders({
               >
                 <BookmarksContext.Provider value={emptyBookmarksContextValue}>
                   <DirectionProvider direction={direction}>
-                    <SidebarProvider>{children}</SidebarProvider>
+                    <SettingsProvider>
+                      <SidebarProvider>{children}</SidebarProvider>
+                    </SettingsProvider>
                   </DirectionProvider>
                 </BookmarksContext.Provider>
               </ActiveWorkspaceContext.Provider>
@@ -230,6 +233,33 @@ test("renders the fetched user name and email", () => {
 
   expect(screen.getAllByText("حمید ویسکرمی").length).toBeGreaterThan(0);
   expect(screen.getAllByText("hamid@example.com").length).toBeGreaterThan(0);
+  unmount();
+});
+
+test("opens the settings dialog with the user account item from the nav user menu", async () => {
+  const { unmount } = renderSidebar({
+    user: {
+      id: "1",
+      name: "حمید ویسکرمی",
+      email: "hamid@example.com",
+      emailVerified: true,
+      image: null,
+      createdAt: "",
+      updatedAt: "",
+      username: null,
+      displayUsername: null,
+      firstName: "حمید",
+      lastName: "ویسکرمی",
+    },
+  });
+
+  fireEvent.click(screen.getByRole("button", { name: /حمید ویسکرمی/ }));
+  fireEvent.click(await screen.findByRole("menuitem", { name: fa.sidebar.user.account }));
+
+  expect(await screen.findByRole("dialog")).toBeInTheDocument();
+  expect(
+    screen.getByRole("button", { name: settingsFa.panels.user })
+  ).toHaveAttribute("data-active");
   unmount();
 });
 

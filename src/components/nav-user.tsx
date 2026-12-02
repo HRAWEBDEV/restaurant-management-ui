@@ -3,6 +3,7 @@
 import * as React from "react";
 
 import { ConfirmLogoutAlert } from "@/app/[lang]/(panel)/components/ConfirmLogoutAlert";
+import { useSettings } from "@/app/[lang]/(panel)/settings/services/settings-context";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
   DropdownMenu,
@@ -19,7 +20,7 @@ import {
   SidebarMenuItem,
   useSidebar,
 } from "@/components/ui/sidebar";
-import { ChevronsUpDownIcon, LogOutIcon } from "lucide-react";
+import { ChevronsUpDownIcon, LogOutIcon, UserIcon } from "lucide-react";
 
 export type NavUserLabels = {
   account: string;
@@ -44,6 +45,7 @@ function getInitials(name?: string) {
 
 export function NavUser({ user, labels }: NavUserProps) {
   const { isMobile } = useSidebar();
+  const { open } = useSettings();
   const [confirmOpen, setConfirmOpen] = React.useState(false);
   const initials = getInitials(user.name);
 
@@ -95,7 +97,12 @@ export function NavUser({ user, labels }: NavUserProps) {
               </DropdownMenuLabel>
             </DropdownMenuGroup>
             <DropdownMenuSeparator />
-            <DropdownMenuGroup></DropdownMenuGroup>
+            <DropdownMenuGroup>
+              <DropdownMenuItem onClick={() => open("user")}>
+                <UserIcon />
+                {labels.account}
+              </DropdownMenuItem>
+            </DropdownMenuGroup>
             <DropdownMenuSeparator />
             <DropdownMenuItem
               variant="destructive"
