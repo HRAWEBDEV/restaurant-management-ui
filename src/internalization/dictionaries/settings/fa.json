@@ -2,6 +2,11 @@
   "title": "تنظیمات",
   "description": "اینجا تنظیمات خود را شخصی‌سازی کنید.",
   "panels": {
-    "user": "حساب کاربری"
+    "user": "حساب کاربری",
+    "appearance": "ظاهر",
+    "languageRegion": "زبان و منطقه",
+    "accessibility": "دسترس‌پذیری",
+    "privacyVisibility": "حریم خصوصی و نمایش",
+    "advanced": "پیشرفته"
   }
 }

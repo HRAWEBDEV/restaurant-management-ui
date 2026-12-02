@@ -8,7 +8,7 @@ import settingsFa from "@/internalization/dictionaries/settings/fa.json";
 import { DictionaryProvider } from "@/services/DictionaryProvider";
 
 import { SettingsProvider } from "../SettingsProvider";
-import { useSettings } from "../settings-context";
+import { SETTINGS_PANELS, useSettings } from "../settings-context";
 
 function Probe() {
   const { isOpen, activePanel, open, close, setActivePanel } = useSettings();
@@ -18,13 +18,15 @@ function Probe() {
       <span data-testid="state">
         {JSON.stringify({ isOpen, activePanel })}
       </span>
-      <button type="button" onClick={() => open("user")}>
-        open-user
-      </button>
+      {SETTINGS_PANELS.map((panel) => (
+        <button key={panel} type="button" onClick={() => open(panel)}>
+          open-{panel}
+        </button>
+      ))}
       <button type="button" onClick={() => close()}>
         close
       </button>
-      <button type="button" onClick={() => setActivePanel("user")}>
+      <button type="button" onClick={() => setActivePanel("advanced")}>
         set-panel
       </button>
     </div>
@@ -57,7 +59,7 @@ describe("SettingsProvider", () => {
     });
   });
 
-  it.each(["user"] as const)(
+  it.each(SETTINGS_PANELS)(
     "opens with the requested panel active (%s)",
     (panel) => {
       render(
@@ -69,9 +71,7 @@ describe("SettingsProvider", () => {
       );
 
       fireEvent.click(
-        screen.getByRole("button", {
-          name: panel === "user" ? "open-user" : "open",
-        })
+        screen.getByRole("button", { name: `open-${panel}` })
       );
 
       expect(JSON.parse(screen.getByTestId("state").textContent ?? "")).toEqual(
@@ -116,7 +116,7 @@ describe("SettingsProvider", () => {
 
     expect(JSON.parse(screen.getByTestId("state").textContent ?? "")).toEqual({
       isOpen: false,
-      activePanel: "user",
+      activePanel: "advanced",
     });
   });
 

@@ -9,7 +9,10 @@ import settingsFa from "@/internalization/dictionaries/settings/fa.json";
 import { DictionaryProvider } from "@/services/DictionaryProvider";
 
 import { SettingsProvider } from "../../services/SettingsProvider";
-import { useSettings } from "../../services/settings-context";
+import {
+  SETTINGS_PANELS,
+  useSettings,
+} from "../../services/settings-context";
 
 function OpenButton() {
   const { open } = useSettings();
@@ -58,16 +61,45 @@ describe("SettingsDialog", () => {
 
     for (const list of lists) {
       expect(list.tagName).toBe("UL");
-      expect(list.childNodes).toHaveLength(1);
+      expect(list.childNodes).toHaveLength(SETTINGS_PANELS.length);
     }
 
-    expect(screen.getAllByRole("button", {
-      name: settingsFa.panels.user,
-    })).toHaveLength(2);
+    for (const panel of SETTINGS_PANELS) {
+      expect(
+        screen.getAllByRole("button", { name: settingsFa.panels[panel] })
+      ).toHaveLength(2);
+    }
+
     expect(
       screen
         .getAllByRole("button", { name: settingsFa.panels.user })
         .every((button) => button.getAttribute("data-active") !== null)
+    ).toBe(true);
+  });
+
+  it("switches the active panel through the nav buttons", () => {
+    render(
+      <Providers>
+        <OpenButton />
+      </Providers>
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "open" }));
+
+    const appearanceButtons = screen.getAllByRole("button", {
+      name: settingsFa.panels.appearance,
+    });
+    fireEvent.click(appearanceButtons[0]);
+
+    expect(
+      screen
+        .getAllByRole("button", { name: settingsFa.panels.appearance })
+        .every((button) => button.getAttribute("data-active") !== null)
+    ).toBe(true);
+    expect(
+      screen
+        .getAllByRole("button", { name: settingsFa.panels.user })
+        .every((button) => button.getAttribute("data-active") === null)
     ).toBe(true);
   });
 
