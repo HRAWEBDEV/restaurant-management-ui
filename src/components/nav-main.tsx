@@ -21,6 +21,7 @@ import { FaBookBookmark } from "react-icons/fa6";
 import Highlighter from "react-highlight-words";
 
 import { getNavIcon } from "@/app/[lang]/(panel)/utils/get-nav-icon";
+import { NoResults } from "@/app/[lang]/(panel)/components/NoResults";
 
 import type { NavMainItem } from "./app-sidebar";
 import { Field } from "./ui/field";
@@ -33,6 +34,7 @@ type NavMainProps = {
   items: NavMainItem[];
   label?: string;
   query?: string;
+  notFoundLabel?: string;
 };
 
 type NavSearchLabels = {
@@ -122,7 +124,12 @@ function HighlightedTitle({ title, query }: { title: string; query: string }) {
   );
 }
 
-export function NavMain({ items, label, query = "" }: NavMainProps) {
+export function NavMain({
+  items,
+  label,
+  query = "",
+  notFoundLabel,
+}: NavMainProps) {
   const trimmedQuery = query.trim();
   const filteredItems = filterNavItems(items, query);
   const isSearching = trimmedQuery.length > 0;
@@ -131,6 +138,12 @@ export function NavMain({ items, label, query = "" }: NavMainProps) {
     <SidebarGroup>
       {label ? <SidebarGroupLabel>{label}</SidebarGroupLabel> : null}
       <SidebarMenu>
+        {filteredItems.length === 0 && notFoundLabel ? (
+          <NoResults
+            label={notFoundLabel}
+            searchText={isSearching ? trimmedQuery : undefined}
+          />
+        ) : null}
         {filteredItems.map((item) =>
           item.items?.length ? (
             <Collapsible

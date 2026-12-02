@@ -27,7 +27,7 @@ function renderNavMain(query = "") {
   return render(
     <DirectionProvider direction="rtl">
       <SidebarProvider>
-        <NavMain items={items} query={query} />
+        <NavMain items={items} query={query} notFoundLabel="No items found" />
       </SidebarProvider>
     </DirectionProvider>,
   );
@@ -77,9 +77,9 @@ test("matches sub items and item titles case-insensitively", () => {
 test("renders no items when nothing matches the query", () => {
   const { container } = renderNavMain("unknown");
 
-  expect(
-    container.querySelector('[data-slot="sidebar-menu"]')?.children,
-  ).toHaveLength(0);
+  expect(container.querySelector('[data-slot="sidebar-menu-button"]')).toBeNull();
+  expect(container.textContent).toContain("No items found");
+  expect(container.textContent).toContain("unknown");
 });
 
 test("highlights the matched query inside titles", () => {

@@ -45,6 +45,7 @@ export type PanelSidebarLabels = {
   search: {
     placeholder: string;
     bookmarks: string;
+    notFound: string;
   };
   status: SidebarStatusLabels;
 };
@@ -78,7 +79,11 @@ export function AppSidebar({ labels, icon, navItems, ...props }: PanelSidebarPro
           query={searchQuery}
           onQueryChange={setSearchQuery}
         />
-        <NavMain items={navItems} query={searchQuery} />
+        <NavMain
+          items={navItems}
+          query={searchQuery}
+          notFoundLabel={labels.search.notFound}
+        />
       </SidebarContent>
       <SidebarFooter>
         <SidebarStatus labels={labels.status} />

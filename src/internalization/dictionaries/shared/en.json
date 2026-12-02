@@ -22,7 +22,8 @@
     },
     "search": {
       "placeholder": "Search",
-      "bookmarks": "Bookmarks"
+      "bookmarks": "Bookmarks",
+      "notFound": "No items found"
     },
     "status": {
       "online": "Online",

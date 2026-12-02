@@ -22,7 +22,8 @@
     },
     "search": {
       "placeholder": "جستجو",
-      "bookmarks": "نشانک‌ها"
+      "bookmarks": "نشانک‌ها",
+      "notFound": "موردی یافت نشد"
     },
     "status": {
       "online": "متصل",
