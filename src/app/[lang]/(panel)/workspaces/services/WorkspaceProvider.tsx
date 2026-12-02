@@ -56,36 +56,23 @@ function WorkspaceProvider({ children }: WorkspaceProviderProps) {
     }
   }, [isUnauthorized, logout]);
 
-  if (isUnauthorized) {
-    return (
-      <div className="flex min-h-svh items-center justify-center">
-        <Spinner className="size-8" />
-      </div>
-    );
-  }
-
-  if (error) {
+  if (error && !isUnauthorized) {
     return <FullScreenError onRetry={() => refetch()} />;
   }
 
-  if (isLoading) {
-    return (
-      <>
-        <WorkspaceContext.Provider value={value}>
-          {children}
-        </WorkspaceContext.Provider>
-        <LoadingOverlay />
-      </>
-    );
-  }
-
-  if (!data) {
-    return null;
-  }
+  // children stay mounted; these overlays are rendered on top of them
+  const overlay = isUnauthorized ? (
+    <div className="flex min-h-svh items-center justify-center">
+      <Spinner className="size-8" />
+    </div>
+  ) : isLoading ? (
+    <LoadingOverlay />
+  ) : null;
 
   return (
     <WorkspaceContext.Provider value={value}>
       {children}
+      {overlay}
     </WorkspaceContext.Provider>
   );
 }

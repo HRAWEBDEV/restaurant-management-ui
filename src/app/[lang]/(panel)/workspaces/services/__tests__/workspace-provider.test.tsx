@@ -189,13 +189,14 @@ describe("WorkspaceProvider", () => {
   test("does not fetch workspaces until the user info query succeeds", async () => {
     getWorkspaces.mockReturnValue(new Promise(() => {}));
 
-    const { queryByTestId } = renderPanel(
+    const { queryByTestId, queryByRole } = renderPanel(
       <div data-testid="panel">panel</div>,
       { userContextValue: pendingUserContextValue },
     );
 
-    await waitFor(() => expect(queryByTestId("panel")).toBeNull());
-    expect(getWorkspaces).not.toHaveBeenCalled();
+    await waitFor(() => expect(getWorkspaces).not.toHaveBeenCalled());
+    expect(queryByTestId("panel")).toBeInTheDocument();
+    expect(queryByRole("status")).not.toBeInTheDocument();
   });
 
   test("shows a loading overlay over the panel while workspaces are fetching", () => {
@@ -232,12 +233,13 @@ describe("WorkspaceProvider", () => {
   test("redirects to sign-in when the query fails with 401", async () => {
     getWorkspaces.mockRejectedValue(axiosErrorWithStatus(401));
 
-    const { queryByTestId } = renderPanel(
+    const { queryByTestId, queryByRole } = renderPanel(
       <div data-testid="panel">panel</div>,
     );
 
     await waitFor(() => expect(replace).toHaveBeenCalledWith("/fa/sign-in"));
-    expect(queryByTestId("panel")).not.toBeInTheDocument();
+    expect(queryByTestId("panel")).toBeInTheDocument();
+    expect(queryByRole("status")).toBeInTheDocument();
   });
 
   test("renders a full page error with retry on non-401 failures", async () => {
