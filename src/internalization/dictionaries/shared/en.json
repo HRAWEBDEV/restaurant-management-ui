@@ -6,6 +6,11 @@
     "retry": "Try again"
   },
   "sidebar": {
+    "main": {
+      "diningView": "Dining view",
+      "tablesRack": "Tables rack",
+      "newOrder": "New order"
+    },
     "workspace": {
       "label": "Workspaces",
       "add": "Add workspace"

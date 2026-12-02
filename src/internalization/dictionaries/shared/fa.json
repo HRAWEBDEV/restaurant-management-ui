@@ -6,6 +6,11 @@
     "retry": "تلاش دوباره"
   },
   "sidebar": {
+    "main": {
+      "diningView": "نمای سالن‌ها",
+      "tablesRack": "رک میزها",
+      "newOrder": "ثبت سفارش"
+    },
     "workspace": {
       "label": "فضاهای کاری",
       "add": "افزودن فضای کاری"

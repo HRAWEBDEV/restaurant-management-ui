@@ -19,7 +19,7 @@ import { getDictionary } from "@/internalization/dictionaries/shared/dictionary"
 import { isActiveLocale } from "@/internalization/localications";
 
 import { OrganizationProvider } from "./organizations/services/OrganizationProvider";
-import { navItems } from "./utils/nav-items";
+import { getNavItems } from "./utils/nav-items";
 import { ActiveWorkspaceProvider } from "./services/ActiveWorkspaceProvider";
 import { UserProvider } from "./services/UserProvider";
 import { WorkspaceProvider } from "./workspaces/services/WorkspaceProvider";
@@ -56,7 +56,7 @@ export default async function PanelLayout({
                     status: dictionary.sidebar.status,
                   }}
                   icon={<UtensilsCrossedIcon className="size-4" />}
-                  navItems={navItems}
+                  navItems={getNavItems(dictionary.sidebar.main)}
                 />
                 <SidebarInset>
                   <header className="flex h-14 shrink-0 items-center gap-2 border-b transition-[width,height] ease-linear group-has-data-[collapsible=icon]/sidebar-wrapper:h-12">
