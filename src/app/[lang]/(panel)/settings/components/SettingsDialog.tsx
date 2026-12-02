@@ -2,13 +2,6 @@
 
 import * as React from "react";
 
-import {
-  Breadcrumb,
-  BreadcrumbItem,
-  BreadcrumbList,
-  BreadcrumbPage,
-  BreadcrumbSeparator,
-} from "@/components/ui/breadcrumb";
 import { useDirection } from "@/components/ui/direction";
 import {
   Dialog,
@@ -56,11 +49,23 @@ function SettingsDialog() {
   const { isOpen, activePanel, close, setActivePanel } = useSettings();
   const navItems = useSettingsNavItems();
   const {
-    settings: { title, description, panels },
+    settings: { title, description },
   } = useDictionary();
   const direction = useDirection();
   const side = direction === "rtl" ? "right" : "left";
-  const activePanelName = activePanel ? panels[activePanel] : title;
+
+  const renderNavItems = () =>
+    navItems.map((item) => (
+      <SidebarMenuItem key={item.panel} className="shrink-0">
+        <SidebarMenuButton
+          isActive={item.panel === activePanel}
+          onClick={() => setActivePanel(item.panel)}
+        >
+          {item.icon}
+          <span>{item.name}</span>
+        </SidebarMenuButton>
+      </SidebarMenuItem>
+    ));
 
   return (
     <Dialog
@@ -82,24 +87,18 @@ function SettingsDialog() {
             <SidebarContent>
               <SidebarGroup>
                 <SidebarGroupContent>
-                  <SidebarMenu>
-                    {navItems.map((item) => (
-                      <SidebarMenuItem key={item.panel}>
-                        <SidebarMenuButton
-                          isActive={item.panel === activePanel}
-                          onClick={() => setActivePanel(item.panel)}
-                        >
-                          {item.icon}
-                          <span>{item.name}</span>
-                        </SidebarMenuButton>
-                      </SidebarMenuItem>
-                    ))}
-                  </SidebarMenu>
+                  <SidebarMenu>{renderNavItems()}</SidebarMenu>
                 </SidebarGroupContent>
               </SidebarGroup>
             </SidebarContent>
           </Sidebar>
-          <main className="flex h-[480px] flex-1 flex-col overflow-hidden"></main>
+          <main className="flex h-[min(480px,calc(100svh-8rem))] flex-1 flex-col overflow-hidden md:h-[480px]">
+            <nav className="shrink-0 border-b p-2 md:hidden">
+              <SidebarMenu className="no-scrollbar flex-row overflow-x-auto">
+                {renderNavItems()}
+              </SidebarMenu>
+            </nav>
+          </main>
         </SidebarProvider>
       </DialogContent>
     </Dialog>

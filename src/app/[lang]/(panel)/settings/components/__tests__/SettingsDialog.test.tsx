@@ -52,17 +52,23 @@ describe("SettingsDialog", () => {
     fireEvent.click(screen.getByRole("button", { name: "open" }));
 
     expect(screen.getByRole("dialog")).toBeInTheDocument();
-    expect(screen.getAllByRole("list")).toHaveLength(2);
 
-    const [sidebarNav] = screen.getAllByRole("list");
-    expect(sidebarNav?.tagName).toBe("UL");
-    expect(sidebarNav?.childNodes).toHaveLength(1);
+    const lists = screen.getAllByRole("list");
+    expect(lists).toHaveLength(2);
 
-    const navButton = screen.getByRole("button", {
+    for (const list of lists) {
+      expect(list.tagName).toBe("UL");
+      expect(list.childNodes).toHaveLength(1);
+    }
+
+    expect(screen.getAllByRole("button", {
       name: settingsFa.panels.user,
-    });
-    expect(navButton).toHaveAttribute("data-active");
-    expect(screen.getAllByText(settingsFa.panels.user)).toHaveLength(2);
+    })).toHaveLength(2);
+    expect(
+      screen
+        .getAllByRole("button", { name: settingsFa.panels.user })
+        .every((button) => button.getAttribute("data-active") !== null)
+    ).toBe(true);
   });
 
   it("closes through the dialog dismiss", () => {

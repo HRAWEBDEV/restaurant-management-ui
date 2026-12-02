@@ -257,9 +257,13 @@ test("opens the settings dialog with the user account item from the nav user men
   fireEvent.click(await screen.findByRole("menuitem", { name: fa.sidebar.user.account }));
 
   expect(await screen.findByRole("dialog")).toBeInTheDocument();
+  const navButtons = await screen.findAllByRole("button", {
+    name: settingsFa.panels.user,
+  });
+  expect(navButtons).toHaveLength(2);
   expect(
-    screen.getByRole("button", { name: settingsFa.panels.user })
-  ).toHaveAttribute("data-active");
+    navButtons.every((button) => button.getAttribute("data-active") !== null)
+  ).toBe(true);
   unmount();
 });
 
