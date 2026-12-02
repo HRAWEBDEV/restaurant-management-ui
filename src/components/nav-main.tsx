@@ -18,6 +18,7 @@ import {
 import { ChevronRightIcon } from "lucide-react";
 import { IoIosSearch } from "react-icons/io";
 import { FaBookBookmark } from "react-icons/fa6";
+import Highlighter from "react-highlight-words";
 
 import { getNavIcon } from "@/app/[lang]/(panel)/utils/get-nav-icon";
 
@@ -31,6 +32,7 @@ import { cn } from "cn";
 type NavMainProps = {
   items: NavMainItem[];
   label?: string;
+  query?: string;
 };
 
 type NavSearchLabels = {
@@ -40,15 +42,42 @@ type NavSearchLabels = {
 
 type NavSearchProps = {
   labels: NavSearchLabels;
+  query: string;
+  onQueryChange: (query: string) => void;
 };
 
-export function NavSearch({ labels }: NavSearchProps) {
+function filterNavItems(items: NavMainItem[], query: string): NavMainItem[] {
+  const normalizedQuery = query.trim().toLowerCase();
+
+  if (!normalizedQuery) {
+    return items;
+  }
+
+  return items.reduce<NavMainItem[]>((filtered, item) => {
+    const isTitleMatch = item.title.toLowerCase().includes(normalizedQuery);
+    const matchingSubItems = item.items?.filter((subItem) =>
+      subItem.title.toLowerCase().includes(normalizedQuery),
+    );
+
+    if (isTitleMatch) {
+      filtered.push(item);
+    } else if (matchingSubItems?.length) {
+      filtered.push({ ...item, items: matchingSubItems });
+    }
+
+    return filtered;
+  }, []);
+}
+
+export function NavSearch({ labels, query, onQueryChange }: NavSearchProps) {
   return (
     <div className="p-2 bg-sidebar sticky top-0 z-3 group-data-[collapsible=icon]:hidden">
       <Field>
         <InputGroup className="bg-background">
           <InputGroupInput
             type="search"
+            value={query}
+            onChange={(event) => onQueryChange(event.target.value)}
             placeholder={labels.placeholder}
             aria-label={labels.placeholder}
           />
@@ -78,16 +107,35 @@ export function NavSearch({ labels }: NavSearchProps) {
   );
 }
 
-export function NavMain({ items, label }: NavMainProps) {
+function HighlightedTitle({ title, query }: { title: string; query: string }) {
+  if (!query) {
+    return <span>{title}</span>;
+  }
+
+  return (
+    <Highlighter
+      autoEscape
+      textToHighlight={title}
+      searchWords={[query]}
+      highlightClassName="rounded-xs bg-primary/15 text-primary"
+    />
+  );
+}
+
+export function NavMain({ items, label, query = "" }: NavMainProps) {
+  const trimmedQuery = query.trim();
+  const filteredItems = filterNavItems(items, query);
+  const isSearching = trimmedQuery.length > 0;
+
   return (
     <SidebarGroup>
       {label ? <SidebarGroupLabel>{label}</SidebarGroupLabel> : null}
       <SidebarMenu>
-        {items.map((item) =>
+        {filteredItems.map((item) =>
           item.items?.length ? (
             <Collapsible
               key={item.title}
-              defaultOpen={item.isActive}
+              defaultOpen={item.isActive || isSearching}
               className="group/collapsible"
               render={<SidebarMenuItem />}
             >
@@ -97,7 +145,7 @@ export function NavMain({ items, label }: NavMainProps) {
                 {getNavIcon(item.url, {
                   className: "size-5! group-data-[collapsible=icon]:size-4!",
                 })}
-                <span>{item.title}</span>
+                <HighlightedTitle title={item.title} query={trimmedQuery} />
                 <ChevronRightIcon className="ms-auto transition-transform duration-200 group-data-open/collapsible:rotate-90 rtl:-scale-x-100 rtl:group-data-open/collapsible:-rotate-90" />
               </CollapsibleTrigger>
               <CollapsibleContent>
@@ -105,7 +153,10 @@ export function NavMain({ items, label }: NavMainProps) {
                   {item.items.map((subItem) => (
                     <SidebarMenuSubItem key={subItem.title}>
                       <SidebarMenuSubButton render={<a href={subItem.url} />}>
-                        <span>{subItem.title}</span>
+                        <HighlightedTitle
+                          title={subItem.title}
+                          query={trimmedQuery}
+                        />
                       </SidebarMenuSubButton>
                     </SidebarMenuSubItem>
                   ))}
@@ -124,7 +175,7 @@ export function NavMain({ items, label }: NavMainProps) {
                     item.url === "new-order" ? "scale-130" : "",
                   ),
                 })}
-                <span>{item.title}</span>
+                <HighlightedTitle title={item.title} query={trimmedQuery} />
               </SidebarMenuButton>
             </SidebarMenuItem>
           ),

@@ -56,6 +56,7 @@ export type PanelSidebarProps = React.ComponentProps<typeof Sidebar> & {
 };
 
 export function AppSidebar({ labels, icon, navItems, ...props }: PanelSidebarProps) {
+  const [searchQuery, setSearchQuery] = React.useState("");
   const direction = useDirection();
   const side = direction === "rtl" ? "right" : "left";
   const { user } = useUser();
@@ -72,8 +73,12 @@ export function AppSidebar({ labels, icon, navItems, ...props }: PanelSidebarPro
         <WorkspaceSwitcher icon={icon} labels={labels.workspace} />
       </SidebarHeader>
       <SidebarContent>
-        <NavSearch labels={labels.search} />
-        <NavMain items={navItems} />
+        <NavSearch
+          labels={labels.search}
+          query={searchQuery}
+          onQueryChange={setSearchQuery}
+        />
+        <NavMain items={navItems} query={searchQuery} />
       </SidebarContent>
       <SidebarFooter>
         <SidebarStatus labels={labels.status} />
