@@ -6,7 +6,7 @@ import { cleanup, fireEvent, render } from "@testing-library/react";
 import { DirectionProvider } from "@/components/ui/direction";
 import { SidebarProvider } from "@/components/ui/sidebar";
 
-import { NavMain } from "../nav-main";
+import { NavMain, NavSearch } from "../nav-main";
 import type { NavMainItem } from "../app-sidebar";
 
 const items: NavMainItem[] = [
@@ -144,4 +144,73 @@ test("marks the bookmark as pressed when the item url is bookmarked", () => {
     "aria-pressed",
     "true",
   );
+});
+
+test("renders only bookmarked leaf items when onlyBookmarks is on", () => {
+  const { container } = renderNavMain("", {
+    bookmarkedUrls: new Set(["new-order"]),
+    onlyBookmarks: true,
+  });
+
+  expect(hasTitle(container, "New order")).toBe(true);
+  expect(hasTitle(container, "Dining view")).toBe(false);
+  expect(hasTitle(container, "Tables rack")).toBe(false);
+});
+
+test("renders a parent item with only its bookmarked sub items when onlyBookmarks is on", () => {
+  const { container } = renderNavMain("", {
+    bookmarkedUrls: new Set(["tables-rack"]),
+    onlyBookmarks: true,
+  });
+
+  expect(hasTitle(container, "Dining view")).toBe(true);
+  expect(hasTitle(container, "Tables rack")).toBe(true);
+  expect(hasTitle(container, "Kitchen board")).toBe(false);
+});
+
+test("combines the search query with the bookmarks filter", () => {
+  const { container } = renderNavMain("rack", {
+    bookmarkedUrls: new Set(["new-order", "tables-rack"]),
+    onlyBookmarks: true,
+  });
+
+  expect(hasTitle(container, "Tables rack")).toBe(true);
+  expect(hasTitle(container, "New order")).toBe(false);
+  expect(hasTitle(container, "Kitchen board")).toBe(false);
+});
+
+test("renders the not-found state when no bookmarked items match", () => {
+  const { container } = renderNavMain("", {
+    bookmarkedUrls: new Set<string>(),
+    onlyBookmarks: true,
+    notFoundLabel: "No items found",
+  });
+
+  expect(container.querySelector('[data-slot="sidebar-menu-button"]')).toBeNull();
+  expect(container.textContent).toContain("No items found");
+});
+
+test("toggles the bookmarks filter from the search bookmark button", () => {
+  const onToggleBookmarks = vi.fn();
+  const { getByRole } = render(
+    <DirectionProvider direction="rtl">
+      <SidebarProvider>
+        <NavSearch
+          labels={{ placeholder: "Search", bookmarks: "Bookmarks" }}
+          query=""
+          onQueryChange={() => {}}
+          onlyBookmarks={false}
+          onToggleBookmarks={onToggleBookmarks}
+        />
+      </SidebarProvider>
+    </DirectionProvider>,
+  );
+
+  const button = getByRole("button", { name: "Bookmarks" });
+
+  expect(button).toHaveAttribute("aria-pressed", "false");
+
+  fireEvent.click(button);
+
+  expect(onToggleBookmarks).toHaveBeenCalledTimes(1);
 });

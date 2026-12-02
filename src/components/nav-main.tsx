@@ -38,6 +38,7 @@ type NavMainProps = {
   bookmarkLabel?: string;
   bookmarkedUrls?: ReadonlySet<string>;
   onBookmarkToggle?: (item: NavMainItem) => void;
+  onlyBookmarks?: boolean;
 };
 
 type NavSearchLabels = {
@@ -49,19 +50,51 @@ type NavSearchProps = {
   labels: NavSearchLabels;
   query: string;
   onQueryChange: (query: string) => void;
+  onlyBookmarks: boolean;
+  onToggleBookmarks: () => void;
 };
 
-function filterNavItems(items: NavMainItem[], query: string): NavMainItem[] {
+function filterNavItems(
+  items: NavMainItem[],
+  query: string,
+  bookmarkedUrls?: ReadonlySet<string>,
+  onlyBookmarks = false,
+): NavMainItem[] {
   const normalizedQuery = query.trim().toLowerCase();
+  const matchesQuery = (title: string) =>
+    !normalizedQuery || title.toLowerCase().includes(normalizedQuery);
+
+  if (onlyBookmarks && bookmarkedUrls) {
+    return items.reduce<NavMainItem[]>((filtered, item) => {
+      if (!item.items?.length) {
+        if (bookmarkedUrls.has(item.url) && matchesQuery(item.title)) {
+          filtered.push(item);
+        }
+
+        return filtered;
+      }
+
+      const bookmarkedSubItems = item.items.filter(
+        (subItem) =>
+          bookmarkedUrls.has(subItem.url) && matchesQuery(subItem.title),
+      );
+
+      if (bookmarkedSubItems.length) {
+        filtered.push({ ...item, items: bookmarkedSubItems });
+      }
+
+      return filtered;
+    }, []);
+  }
 
   if (!normalizedQuery) {
     return items;
   }
 
   return items.reduce<NavMainItem[]>((filtered, item) => {
-    const isTitleMatch = item.title.toLowerCase().includes(normalizedQuery);
+    const isTitleMatch = matchesQuery(item.title);
     const matchingSubItems = item.items?.filter((subItem) =>
-      subItem.title.toLowerCase().includes(normalizedQuery),
+      matchesQuery(subItem.title),
     );
 
     if (isTitleMatch) {
@@ -74,7 +107,13 @@ function filterNavItems(items: NavMainItem[], query: string): NavMainItem[] {
   }, []);
 }
 
-export function NavSearch({ labels, query, onQueryChange }: NavSearchProps) {
+export function NavSearch({
+  labels,
+  query,
+  onQueryChange,
+  onlyBookmarks,
+  onToggleBookmarks,
+}: NavSearchProps) {
   return (
     <div className="p-2 bg-sidebar sticky top-0 z-3 group-data-[collapsible=icon]:hidden">
       <Field>
@@ -97,6 +136,9 @@ export function NavSearch({ labels, query, onQueryChange }: NavSearchProps) {
                     variant="ghost"
                     size="icon"
                     aria-label={labels.bookmarks}
+                    aria-pressed={onlyBookmarks}
+                    data-only-bookmarks={onlyBookmarks}
+                    onClick={onToggleBookmarks}
                     className="text-neutral-500/60 data-[only-bookmarks='true']:text-amber-500"
                   >
                     <FaBookBookmark className="size-4" />
@@ -135,9 +177,15 @@ export function NavMain({
   bookmarkLabel,
   bookmarkedUrls,
   onBookmarkToggle,
+  onlyBookmarks = false,
 }: NavMainProps) {
   const trimmedQuery = query.trim();
-  const filteredItems = filterNavItems(items, query);
+  const filteredItems = filterNavItems(
+    items,
+    query,
+    bookmarkedUrls,
+    onlyBookmarks,
+  );
   const isSearching = trimmedQuery.length > 0;
 
   return (
@@ -154,7 +202,7 @@ export function NavMain({
           item.items?.length ? (
             <Collapsible
               key={item.title}
-              defaultOpen={item.isActive || isSearching}
+              defaultOpen={item.isActive || isSearching || onlyBookmarks}
               className="group/collapsible"
               render={<SidebarMenuItem />}
             >

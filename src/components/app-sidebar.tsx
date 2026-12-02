@@ -59,11 +59,16 @@ export type PanelSidebarProps = React.ComponentProps<typeof Sidebar> & {
 
 export function AppSidebar({ labels, icon, navItems, ...props }: PanelSidebarProps) {
   const [searchQuery, setSearchQuery] = React.useState("");
+  const [onlyBookmarks, setOnlyBookmarks] = React.useState(false);
   const { bookmarkedUrls, toggleBookmark } = useBookmarks();
 
   const direction = useDirection();
   const side = direction === "rtl" ? "right" : "left";
   const { user } = useUser();
+
+  const toggleOnlyBookmarks = React.useCallback(() => {
+    setOnlyBookmarks((previous) => !previous);
+  }, []);
 
   const navUser: NavUserUser = {
     name: user?.name,
@@ -81,6 +86,8 @@ export function AppSidebar({ labels, icon, navItems, ...props }: PanelSidebarPro
           labels={labels.search}
           query={searchQuery}
           onQueryChange={setSearchQuery}
+          onlyBookmarks={onlyBookmarks}
+          onToggleBookmarks={toggleOnlyBookmarks}
         />
         <NavMain
           items={navItems}
@@ -89,6 +96,7 @@ export function AppSidebar({ labels, icon, navItems, ...props }: PanelSidebarPro
           bookmarkLabel={labels.search.bookmarks}
           bookmarkedUrls={bookmarkedUrls}
           onBookmarkToggle={(item) => toggleBookmark(item.url)}
+          onlyBookmarks={onlyBookmarks}
         />
       </SidebarContent>
       <SidebarFooter>
