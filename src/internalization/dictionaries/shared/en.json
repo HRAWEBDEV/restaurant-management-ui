@@ -5,6 +5,12 @@
     "description": "We ran into a problem while loading this page. Please try again.",
     "retry": "Try again"
   },
+  "logoutConfirm": {
+    "title": "Log out",
+    "description": "Are you sure you want to log out of your account?",
+    "confirm": "Log out",
+    "cancel": "Cancel"
+  },
   "sidebar": {
     "main": {
       "diningView": "Dining view",

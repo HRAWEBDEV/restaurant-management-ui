@@ -1,5 +1,8 @@
 "use client";
 
+import * as React from "react";
+
+import { ConfirmLogoutAlert } from "@/app/[lang]/(panel)/components/ConfirmLogoutAlert";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
   DropdownMenu,
@@ -41,6 +44,7 @@ function getInitials(name?: string) {
 
 export function NavUser({ user, labels }: NavUserProps) {
   const { isMobile } = useSidebar();
+  const [confirmOpen, setConfirmOpen] = React.useState(false);
   const initials = getInitials(user.name);
 
   return (
@@ -93,12 +97,16 @@ export function NavUser({ user, labels }: NavUserProps) {
             <DropdownMenuSeparator />
             <DropdownMenuGroup></DropdownMenuGroup>
             <DropdownMenuSeparator />
-            <DropdownMenuItem variant="destructive">
+            <DropdownMenuItem
+              variant="destructive"
+              onClick={() => setConfirmOpen(true)}
+            >
               <LogOutIcon />
               {labels.logout}
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
+        <ConfirmLogoutAlert open={confirmOpen} onOpenChange={setConfirmOpen} />
       </SidebarMenuItem>
     </SidebarMenu>
   );

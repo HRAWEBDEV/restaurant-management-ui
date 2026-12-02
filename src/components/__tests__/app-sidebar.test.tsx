@@ -1,6 +1,8 @@
 import "@testing-library/jest-dom/vitest";
-import { expect, test } from "vitest";
+import { expect, test, vi } from "vitest";
 import { render, screen, within } from "@testing-library/react";
+import type { ReactNode } from "react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { DirectionProvider } from "@/components/ui/direction";
 import { SidebarProvider } from "@/components/ui/sidebar";
 import { ShieldIcon } from "lucide-react";
@@ -24,6 +26,8 @@ import type { PanelOrganization } from "@/app/[lang]/(panel)/organizations/servi
 import type { GetWorkspacesResponse } from "@/app/[lang]/(panel)/workspaces/services/workspace-service";
 import type { PanelWorkspace } from "@/app/[lang]/(panel)/workspaces/services/workspace-service";
 import fa from "@/internalization/dictionaries/shared/fa.json";
+import metaFa from "@/internalization/dictionaries/meta/fa.json";
+import { DictionaryProvider } from "@/services/DictionaryProvider";
 import {
   LocaleContext,
   type LocaleContextValue,
@@ -31,6 +35,12 @@ import {
 import { localeNames } from "@/internalization/localications";
 
 import { AppSidebar } from "../app-sidebar";
+
+const { replace } = vi.hoisted(() => ({ replace: vi.fn() }));
+
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ replace, refresh: vi.fn(), push: vi.fn() }),
+}));
 
 const organization: PanelOrganization = {
   id: "0b14d782-51e7-4a0e-9e0a-2a2f6b6f1f01",
@@ -115,7 +125,47 @@ type RenderSidebarOptions = {
   workspaces?: WorkspaceContextValue["workspaces"];
   activeOrganization?: PanelOrganization | null;
   activeWorkspace?: PanelWorkspace | null;
+  direction?: "rtl" | "ltr";
 };
+
+function TestProviders({
+  children,
+  user = null,
+  workspaces = null,
+  activeOrganization = null,
+  activeWorkspace = null,
+  direction = "rtl",
+}: RenderSidebarOptions & { children: ReactNode }) {
+  const queryClient = new QueryClient();
+
+  return (
+    <QueryClientProvider client={queryClient}>
+      <DictionaryProvider meta={metaFa} shared={fa}>
+        <LocaleContext.Provider value={localeContextValue}>
+          <UserContext.Provider value={{ ...emptyUserContextValue, user }}>
+            <WorkspaceContext.Provider
+              value={{ ...emptyWorkspaceContextValue, workspaces }}
+            >
+              <ActiveWorkspaceContext.Provider
+                value={{
+                  ...emptyActiveWorkspaceContextValue,
+                  activeOrganization,
+                  activeWorkspace,
+                }}
+              >
+                <BookmarksContext.Provider value={emptyBookmarksContextValue}>
+                  <DirectionProvider direction={direction}>
+                    <SidebarProvider>{children}</SidebarProvider>
+                  </DirectionProvider>
+                </BookmarksContext.Provider>
+              </ActiveWorkspaceContext.Provider>
+            </WorkspaceContext.Provider>
+          </UserContext.Provider>
+        </LocaleContext.Provider>
+      </DictionaryProvider>
+    </QueryClientProvider>
+  );
+}
 
 function renderSidebar({
   user = null,
@@ -124,29 +174,14 @@ function renderSidebar({
   activeWorkspace = null,
 }: RenderSidebarOptions = {}) {
   return render(
-    <LocaleContext.Provider value={localeContextValue}>
-    <UserContext.Provider value={{ ...emptyUserContextValue, user }}>
-      <WorkspaceContext.Provider
-        value={{ ...emptyWorkspaceContextValue, workspaces }}
-      >
-        <ActiveWorkspaceContext.Provider
-          value={{
-            ...emptyActiveWorkspaceContextValue,
-            activeOrganization,
-            activeWorkspace,
-          }}
-        >
-          <BookmarksContext.Provider value={emptyBookmarksContextValue}>
-            <DirectionProvider direction="rtl">
-              <SidebarProvider>
-                <AppSidebar {...props} />
-              </SidebarProvider>
-            </DirectionProvider>
-          </BookmarksContext.Provider>
-        </ActiveWorkspaceContext.Provider>
-      </WorkspaceContext.Provider>
-    </UserContext.Provider>
-    </LocaleContext.Provider>
+    <TestProviders
+      user={user}
+      workspaces={workspaces}
+      activeOrganization={activeOrganization}
+      activeWorkspace={activeWorkspace}
+    >
+      <AppSidebar {...props} />
+    </TestProviders>
   );
 }
 
@@ -206,23 +241,9 @@ test("renders on the right side in RTL and left side in LTR", () => {
   rtl.unmount();
 
   const ltr = render(
-    <LocaleContext.Provider value={localeContextValue}>
-    <UserContext.Provider value={emptyUserContextValue}>
-      <WorkspaceContext.Provider value={emptyWorkspaceContextValue}>
-          <ActiveWorkspaceContext.Provider
-            value={emptyActiveWorkspaceContextValue}
-          >
-            <BookmarksContext.Provider value={emptyBookmarksContextValue}>
-              <DirectionProvider direction="ltr">
-                <SidebarProvider>
-                  <AppSidebar {...props} />
-                </SidebarProvider>
-              </DirectionProvider>
-            </BookmarksContext.Provider>
-          </ActiveWorkspaceContext.Provider>
-      </WorkspaceContext.Provider>
-    </UserContext.Provider>
-    </LocaleContext.Provider>
+    <TestProviders direction="ltr">
+      <AppSidebar {...props} />
+    </TestProviders>
   );
 
   expect(

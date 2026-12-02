@@ -4,6 +4,9 @@ import { render, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { DirectionProvider } from "@/components/ui/direction";
 import { LocaleProvider } from "@/internalization/LocaleProvider";
+import { DictionaryProvider } from "@/services/DictionaryProvider";
+import sharedFa from "@/internalization/dictionaries/shared/fa.json";
+import metaFa from "@/internalization/dictionaries/meta/fa.json";
 import type { PanelUser } from "../user/services/user-service";
 
 vi.mock("@/internalization/dictionaries/shared/dictionary", async () => {
@@ -118,7 +121,9 @@ test("renders panel layout with localized sidebar", async () => {
   render(
     <LocaleProvider locale="fa">
       <QueryClientProvider client={queryClient}>
-        <DirectionProvider direction="rtl">{layout}</DirectionProvider>
+        <DictionaryProvider meta={metaFa} shared={sharedFa}>
+          <DirectionProvider direction="rtl">{layout}</DirectionProvider>
+        </DictionaryProvider>
       </QueryClientProvider>
     </LocaleProvider>,
   );
