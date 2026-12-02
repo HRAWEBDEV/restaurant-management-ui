@@ -13,26 +13,17 @@ describe("getCalendarProps", () => {
     expect(props.dateLib).toBeDefined();
   });
 
-  test("formats the month dropdown with short localized months", () => {
-    const props = getCalendarProps("fa");
-
-    expect(props.formatters!.formatMonthDropdown!(new Date("2026-06-15"))).toBe(
-      "خرد",
-    );
-  });
-
-  test("formats weekdays with the Persian locale, not the dateLib default", () => {
-    const props = getCalendarProps("fa");
-
-    const saturday = new Date("2026-06-13T00:00:00");
-    expect(props.dateLib!.format!(saturday, "cccccc")).toBe("ش");
+  test("leaves locale-aware formatting to the Calendar component", () => {
+    expect(getCalendarProps("fa").formatters).toBeUndefined();
   });
 
   test("marks Fridays as a destructive modifier", () => {
     const props = getCalendarProps("fa");
 
     expect(props.modifiers!.friday).toEqual({ dayOfWeek: [5] });
-    expect(props.modifiersClassNames!.friday).toBe("text-destructive");
+    expect(props.modifiersClassNames!.friday).toBe(
+      "text-destructive bg-destructive/10",
+    );
   });
 
   test("returns empty props for gregory locales", () => {
