@@ -1,9 +1,9 @@
 import type { ReactElement, SVGProps } from "react";
 
 import {
-  AccessibilityIcon,
   EyeIcon,
   GlobeIcon,
+  KeyboardIcon,
   PaletteIcon,
   SlidersHorizontalIcon,
   UserIcon,
@@ -16,7 +16,7 @@ const SETTINGS_PANEL_ICONS: Record<SettingsPanel, LucideIcon> = {
   user: UserIcon,
   appearance: PaletteIcon,
   languageRegion: GlobeIcon,
-  accessibility: AccessibilityIcon,
+  accessibility: KeyboardIcon,
   privacyVisibility: EyeIcon,
   advanced: SlidersHorizontalIcon,
 };
