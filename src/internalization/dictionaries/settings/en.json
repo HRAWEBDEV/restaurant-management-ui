@@ -3,6 +3,7 @@
   "description": "Customize your settings here.",
   "panels": {
     "user": "Account",
+    "workspace": "Workspace",
     "appearance": "Appearance",
     "languageRegion": "Language and region",
     "accessibility": "Accessibility",

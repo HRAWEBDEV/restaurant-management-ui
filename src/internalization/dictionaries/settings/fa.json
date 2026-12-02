@@ -3,6 +3,7 @@
   "description": "اینجا تنظیمات خود را شخصی‌سازی کنید.",
   "panels": {
     "user": "حساب کاربری",
+    "workspace": "فضای کاری",
     "appearance": "ظاهر",
     "languageRegion": "زبان و منطقه",
     "accessibility": "دسترس‌پذیری",

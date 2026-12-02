@@ -4,6 +4,7 @@ import { OutOfContextError } from "@/utils/out-of-context";
 
 export const SETTINGS_PANELS = [
   "user",
+  "workspace",
   "appearance",
   "languageRegion",
   "accessibility",
