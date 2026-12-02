@@ -36,7 +36,7 @@ export function LocaleController({ labels }: LocaleControllerProps) {
           />
         }
       >
-        <FaGlobe className="text-muted-foreground size-5" />
+        <FaGlobe className="text-primary size-5" />
         <Badge
           variant="secondary"
           className="text-xs size-6 absolute top-0 -inset-e-1"

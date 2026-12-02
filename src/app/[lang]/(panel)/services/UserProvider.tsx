@@ -29,7 +29,13 @@ function UserProvider({ children }: UserProviderProps) {
     });
 
   const value = useMemo<UserContextValue>(
-    () => ({ user: data?.user ?? null, isLoading, isFetching, isError, isSuccess }),
+    () => ({
+      user: data?.user ?? null,
+      isLoading,
+      isFetching,
+      isError,
+      isSuccess,
+    }),
     [data, isLoading, isFetching, isError, isSuccess],
   );
 

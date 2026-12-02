@@ -11,13 +11,14 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { cn } from "cn";
 
 const emptySubscribe = () => () => {};
 
 const themeOptions = [
-  { value: "light", icon: SunIcon },
-  { value: "dark", icon: MoonIcon },
-  { value: "system", icon: MonitorIcon },
+  { value: "light", icon: SunIcon, iconClassName: "text-orange-500" },
+  { value: "dark", icon: MoonIcon, iconClassName: "text-purple-500" },
+  { value: "system", icon: MonitorIcon, iconClassName: "" },
 ] as const;
 
 export type ThemeOption = (typeof themeOptions)[number]["value"];
@@ -58,7 +59,9 @@ export function ThemeController({ labels }: ThemeControllerProps) {
         }
       >
         {ActiveIcon ? (
-          <ActiveIcon className="size-5" />
+          <ActiveIcon
+            className={cn("size-5 text-orange-500", activeOption.iconClassName)}
+          />
         ) : (
           <span className="size-5" />
         )}
