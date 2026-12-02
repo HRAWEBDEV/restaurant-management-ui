@@ -158,7 +158,9 @@ export function NavMain({
                 {getNavIcon(item.url, {
                   className: "size-5! group-data-[collapsible=icon]:size-4!",
                 })}
-                <HighlightedTitle title={item.title} query={trimmedQuery} />
+                <span className="truncate">
+                  <HighlightedTitle title={item.title} query={trimmedQuery} />
+                </span>
                 <ChevronRightIcon className="ms-auto transition-transform duration-200 group-data-open/collapsible:rotate-90 rtl:-scale-x-100 rtl:group-data-open/collapsible:-rotate-90" />
               </CollapsibleTrigger>
               <CollapsibleContent>
@@ -188,7 +190,10 @@ export function NavMain({
                     item.url === "new-order" ? "scale-130" : "",
                   ),
                 })}
-                <HighlightedTitle title={item.title} query={trimmedQuery} />
+                <span className="truncate">
+                  <HighlightedTitle title={item.title} query={trimmedQuery} />
+                </span>
+                <FaBookBookmark className="ms-auto size-4! shrink-0 text-neutral-500/60 group-data-[collapsible=icon]:size-3!" />
               </SidebarMenuButton>
             </SidebarMenuItem>
           ),
