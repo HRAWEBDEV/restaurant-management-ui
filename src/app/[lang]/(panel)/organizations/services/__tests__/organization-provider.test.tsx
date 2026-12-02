@@ -4,6 +4,7 @@ import { cleanup, fireEvent, render, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { AxiosError, type AxiosResponse } from "axios";
 import metaFa from "@/internalization/dictionaries/meta/fa.json";
+import settingsFa from "@/internalization/dictionaries/settings/fa.json";
 import sharedFa from "@/internalization/dictionaries/shared/fa.json";
 import { LocaleProvider } from "@/internalization/LocaleProvider";
 import { DictionaryProvider } from "@/services/DictionaryProvider";
@@ -126,7 +127,7 @@ function renderPanel(
   const { getByRole, queryByRole, queryByTestId, getByTestId, ...rest } =
     render(
       <LocaleProvider locale="fa">
-        <DictionaryProvider meta={metaFa} shared={sharedFa}>
+        <DictionaryProvider meta={metaFa} shared={sharedFa} settings={settingsFa}>
           <QueryClientProvider client={queryClient}>
             <UserContext.Provider value={userContextValue}>
               <OrganizationProvider>{children}</OrganizationProvider>

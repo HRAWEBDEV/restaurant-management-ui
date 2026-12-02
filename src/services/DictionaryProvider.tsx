@@ -13,11 +13,12 @@ type DictionaryProviderProps = DictionaryContextValue & {
 function DictionaryProvider({
   meta,
   shared,
+  settings,
   children,
 }: DictionaryProviderProps) {
   const value = useMemo<DictionaryContextValue>(
-    () => ({ meta, shared }),
-    [meta, shared],
+    () => ({ meta, shared, settings }),
+    [meta, shared, settings],
   );
 
   return (

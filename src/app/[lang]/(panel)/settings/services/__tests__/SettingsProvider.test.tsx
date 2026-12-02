@@ -1,5 +1,11 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import type { ReactNode } from "react";
+
+import metaFa from "@/internalization/dictionaries/meta/fa.json";
+import sharedFa from "@/internalization/dictionaries/shared/fa.json";
+import settingsFa from "@/internalization/dictionaries/settings/fa.json";
+import { DictionaryProvider } from "@/services/DictionaryProvider";
 
 import { SettingsProvider } from "../SettingsProvider";
 import { useSettings } from "../settings-context";
@@ -25,14 +31,24 @@ function Probe() {
   );
 }
 
+function Providers({ children }: { children: ReactNode }) {
+  return (
+    <DictionaryProvider meta={metaFa} shared={sharedFa} settings={settingsFa}>
+      {children}
+    </DictionaryProvider>
+  );
+}
+
 describe("SettingsProvider", () => {
   afterEach(cleanup);
 
   it("starts closed with no active panel", () => {
     render(
-      <SettingsProvider>
-        <Probe />
-      </SettingsProvider>
+      <Providers>
+        <SettingsProvider>
+          <Probe />
+        </SettingsProvider>
+      </Providers>
     );
 
     expect(JSON.parse(screen.getByTestId("state").textContent ?? "")).toEqual({
@@ -45,9 +61,11 @@ describe("SettingsProvider", () => {
     "opens with the requested panel active (%s)",
     (panel) => {
       render(
-        <SettingsProvider>
-          <Probe />
-        </SettingsProvider>
+        <Providers>
+          <SettingsProvider>
+            <Probe />
+          </SettingsProvider>
+        </Providers>
       );
 
       fireEvent.click(
@@ -67,13 +85,17 @@ describe("SettingsProvider", () => {
 
   it("closes while keeping the active panel", () => {
     render(
-      <SettingsProvider>
-        <Probe />
-      </SettingsProvider>
+      <Providers>
+        <SettingsProvider>
+          <Probe />
+        </SettingsProvider>
+      </Providers>
     );
 
     fireEvent.click(screen.getByRole("button", { name: "open-user" }));
-    fireEvent.click(screen.getByRole("button", { name: "close" }));
+    fireEvent.click(
+      screen.getByRole("button", { name: "close", hidden: true })
+    );
 
     expect(JSON.parse(screen.getByTestId("state").textContent ?? "")).toEqual({
       isOpen: false,
@@ -83,9 +105,11 @@ describe("SettingsProvider", () => {
 
   it("changes the active panel without opening", () => {
     render(
-      <SettingsProvider>
-        <Probe />
-      </SettingsProvider>
+      <Providers>
+        <SettingsProvider>
+          <Probe />
+        </SettingsProvider>
+      </Providers>
     );
 
     fireEvent.click(screen.getByRole("button", { name: "set-panel" }));

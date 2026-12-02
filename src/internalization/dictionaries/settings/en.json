@@ -1,0 +1,7 @@
+{
+  "title": "Settings",
+  "description": "Customize your settings here.",
+  "panels": {
+    "user": "Account"
+  }
+}

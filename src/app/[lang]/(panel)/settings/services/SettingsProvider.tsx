@@ -8,6 +8,8 @@ import {
   type SettingsPanel,
 } from "./settings-context";
 
+import { SettingsDialog } from "@/app/[lang]/(panel)/settings/components/SettingsDialog";
+
 type SettingsProviderProps = {
   children: ReactNode;
 };
@@ -39,6 +41,7 @@ function SettingsProvider({ children }: SettingsProviderProps) {
   return (
     <SettingsContext.Provider value={value}>
       {children}
+      <SettingsDialog />
     </SettingsContext.Provider>
   );
 }

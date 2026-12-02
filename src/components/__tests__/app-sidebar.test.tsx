@@ -26,6 +26,7 @@ import type { PanelOrganization } from "@/app/[lang]/(panel)/organizations/servi
 import type { GetWorkspacesResponse } from "@/app/[lang]/(panel)/workspaces/services/workspace-service";
 import type { PanelWorkspace } from "@/app/[lang]/(panel)/workspaces/services/workspace-service";
 import fa from "@/internalization/dictionaries/shared/fa.json";
+import settingsFa from "@/internalization/dictionaries/settings/fa.json";
 import metaFa from "@/internalization/dictionaries/meta/fa.json";
 import { DictionaryProvider } from "@/services/DictionaryProvider";
 import {
@@ -140,7 +141,7 @@ function TestProviders({
 
   return (
     <QueryClientProvider client={queryClient}>
-      <DictionaryProvider meta={metaFa} shared={fa}>
+      <DictionaryProvider meta={metaFa} shared={fa} settings={settingsFa}>
         <LocaleContext.Provider value={localeContextValue}>
           <UserContext.Provider value={{ ...emptyUserContextValue, user }}>
             <WorkspaceContext.Provider

@@ -13,6 +13,7 @@ import {
 import { LocaleProvider } from "@/internalization/LocaleProvider";
 import { getDictionary } from "@/internalization/dictionaries/meta/dictionary";
 import { getDictionary as getSharedDictionary } from "@/internalization/dictionaries/shared/dictionary";
+import { getDictionary as getSettingsDictionary } from "@/internalization/dictionaries/settings/dictionary";
 import { DictionaryProvider } from "@/services/DictionaryProvider";
 import { ReactQueryProvider } from "@/services/react-query-provider";
 import { AuthBroadcastProvider } from "@/services/AuthBroadcastProvider";
@@ -89,6 +90,7 @@ export default async function RootLayout({
 
   const metaDictionary = getDictionary(locale);
   const sharedDictionary = getSharedDictionary(locale);
+  const settingsDictionary = getSettingsDictionary(locale);
 
   return (
     <html
@@ -118,6 +120,7 @@ export default async function RootLayout({
                 <DictionaryProvider
                   meta={metaDictionary}
                   shared={sharedDictionary}
+                  settings={settingsDictionary}
                 >
                   <AuthBroadcastProvider>
                     {children}

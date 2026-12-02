@@ -6,6 +6,7 @@ import { DirectionProvider } from "@/components/ui/direction";
 import { LocaleProvider } from "@/internalization/LocaleProvider";
 import { DictionaryProvider } from "@/services/DictionaryProvider";
 import sharedFa from "@/internalization/dictionaries/shared/fa.json";
+import settingsFa from "@/internalization/dictionaries/settings/fa.json";
 import metaFa from "@/internalization/dictionaries/meta/fa.json";
 import type { PanelUser } from "../user/services/user-service";
 
@@ -121,7 +122,7 @@ test("renders panel layout with localized sidebar", async () => {
   render(
     <LocaleProvider locale="fa">
       <QueryClientProvider client={queryClient}>
-        <DictionaryProvider meta={metaFa} shared={sharedFa}>
+        <DictionaryProvider meta={metaFa} shared={sharedFa} settings={settingsFa}>
           <DirectionProvider direction="rtl">{layout}</DirectionProvider>
         </DictionaryProvider>
       </QueryClientProvider>

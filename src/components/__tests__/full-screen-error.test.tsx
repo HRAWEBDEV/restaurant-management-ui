@@ -2,6 +2,7 @@ import "@testing-library/jest-dom/vitest";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import metaFa from "@/internalization/dictionaries/meta/fa.json";
+import settingsFa from "@/internalization/dictionaries/settings/fa.json";
 import sharedFa from "@/internalization/dictionaries/shared/fa.json";
 import { DictionaryProvider } from "@/services/DictionaryProvider";
 
@@ -9,7 +10,7 @@ import { FullScreenError } from "../FullScreenError";
 
 function renderFullScreenError({ onRetry }: { onRetry?: () => void } = {}) {
   return render(
-    <DictionaryProvider meta={metaFa} shared={sharedFa}>
+    <DictionaryProvider meta={metaFa} shared={sharedFa} settings={settingsFa}>
       <FullScreenError onRetry={onRetry ?? vi.fn()} />
     </DictionaryProvider>,
   );

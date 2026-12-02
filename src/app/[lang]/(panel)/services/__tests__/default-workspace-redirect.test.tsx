@@ -2,6 +2,7 @@ import "@testing-library/jest-dom/vitest";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { cleanup, render } from "@testing-library/react";
 import metaFa from "@/internalization/dictionaries/meta/fa.json";
+import settingsFa from "@/internalization/dictionaries/settings/fa.json";
 import sharedFa from "@/internalization/dictionaries/shared/fa.json";
 import { LocaleProvider } from "@/internalization/LocaleProvider";
 import { DictionaryProvider } from "@/services/DictionaryProvider";
@@ -90,7 +91,7 @@ function renderRedirect(
 ) {
   return render(
     <LocaleProvider locale="fa">
-      <DictionaryProvider meta={metaFa} shared={sharedFa}>
+      <DictionaryProvider meta={metaFa} shared={sharedFa} settings={settingsFa}>
         <OrganizationContext.Provider
           value={{ ...organizationContextValue, ...overrides.organizationContextValue }}
         >
