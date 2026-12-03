@@ -111,5 +111,51 @@
       "imageInvalid": "The selected image is invalid. png, jpeg or webp up to 2 MB is allowed.",
       "generic": "Failed to update account details. Please try again."
     }
+  },
+  "organization": {
+    "title": "Organization details",
+    "fields": {
+      "name": {
+        "label": "Organization name",
+        "placeholder": "Your organization name"
+      },
+      "description": {
+        "label": "Description",
+        "placeholder": "A short description of the organization"
+      },
+      "slug": {
+        "label": "Slug",
+        "hint": "Changing the organization name regenerates the slug."
+      },
+      "role": {
+        "label": "Your role in the organization"
+      }
+    },
+    "roles": {
+      "owner": "Owner",
+      "admin": "Admin",
+      "member": "Member"
+    },
+    "logo": {
+      "alt": "Organization logo",
+      "upload": "Upload logo",
+      "remove": "Remove logo"
+    },
+    "memberHint": "You need the admin or owner role to edit the organization details.",
+    "messages": {
+      "nameRequired": "Enter the organization name.",
+      "nameTooLong": "The organization name can be at most 100 characters."
+    },
+    "submit": "Save changes",
+    "pending": "Saving…",
+    "success": "Organization details updated.",
+    "logoSuccess": "Organization logo updated.",
+    "errors": {
+      "invalid": "The submitted details are invalid.",
+      "forbidden": "You are not allowed to edit this organization.",
+      "notFound": "The organization was not found.",
+      "logoInvalid": "The selected logo is invalid. png, jpeg or webp up to 2 MB is allowed.",
+      "generic": "Failed to update organization details. Please try again."
+    }
   }
 }

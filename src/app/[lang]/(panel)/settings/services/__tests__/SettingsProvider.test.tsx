@@ -13,6 +13,7 @@ import shortcutsFa from "@/internalization/dictionaries/shortcuts/fa.json";
 import { DictionaryProvider } from "@/services/DictionaryProvider";
 
 import { UserContext } from "@/app/[lang]/(panel)/services/user-context";
+import { ActiveWorkspaceContext } from "@/app/[lang]/(panel)/services/active-workspace-context";
 import { AppearanceProvider } from "../AppearanceProvider";
 import { SettingsProvider } from "../SettingsProvider";
 import { SETTINGS_PANELS, useSettings } from "../settings-context";
@@ -63,7 +64,15 @@ function Providers({ children }: { children: ReactNode }) {
                 isSuccess: true,
               }}
             >
-              {children}
+              <ActiveWorkspaceContext.Provider
+                value={{
+                  activeOrganization: null,
+                  activeWorkspace: null,
+                  switchToWorkspace: () => {},
+                }}
+              >
+                {children}
+              </ActiveWorkspaceContext.Provider>
             </UserContext.Provider>
           </QueryClientProvider>
         </AppearanceProvider>

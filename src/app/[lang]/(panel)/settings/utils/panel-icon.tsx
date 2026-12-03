@@ -1,6 +1,7 @@
 import type { ReactElement, SVGProps } from "react";
 
 import {
+  Building2Icon,
   BuildingIcon,
   EyeIcon,
   GlobeIcon,
@@ -15,6 +16,7 @@ import type { SettingsPanel } from "../services/settings-context";
 
 const SETTINGS_PANEL_ICONS: Record<SettingsPanel, LucideIcon> = {
   user: UserIcon,
+  organization: Building2Icon,
   workspace: BuildingIcon,
   appearance: PaletteIcon,
   languageRegion: GlobeIcon,
