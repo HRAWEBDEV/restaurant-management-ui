@@ -57,6 +57,12 @@
       "light": "روشن",
       "dark": "تاریک",
       "system": "سیستم",
+      "accent": {
+        "label": "رنگ اصلی",
+        "sky": "آسمانی",
+        "purple": "بنفش",
+        "green": "سبز"
+      },
       "richHeader": {
         "label": "هدر رنگی",
         "on": "روشن",

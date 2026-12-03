@@ -5,6 +5,13 @@ import { OutOfContextError } from "@/utils/out-of-context";
 export const APPEARANCE_STORAGE_KEY = "appearance";
 
 export const APPEARANCE_OPTIONS = {
+  accent: {
+    values: ["sky", "purple", "green"],
+    default: "sky",
+    apply: (value: "sky" | "purple" | "green") => {
+      document.documentElement.dataset.accent = value;
+    },
+  },
   richHeader: {
     values: ["off", "on"],
     default: "off",

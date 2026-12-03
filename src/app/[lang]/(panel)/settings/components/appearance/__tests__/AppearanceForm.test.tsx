@@ -35,6 +35,11 @@ function resetStorage() {
   window.localStorage.removeItem(APPEARANCE_STORAGE_KEY);
   document.documentElement.classList.remove("light", "dark");
   delete document.documentElement.dataset.richHeader;
+  delete document.documentElement.dataset.accent;
+}
+
+function getStoredAppearanceSettings(): Record<string, string> {
+  return JSON.parse(window.localStorage.getItem(APPEARANCE_STORAGE_KEY) ?? "{}");
 }
 
 describe("AppearanceForm", () => {
@@ -91,6 +96,74 @@ describe("AppearanceForm", () => {
     unmount();
   });
 
+  it("renders the accent swatches with the default palette pressed", () => {
+    const { unmount } = renderForm();
+
+    for (const value of ["sky", "purple", "green"] as const) {
+      expect(
+        screen.getByRole("button", {
+          name: sharedFa.appearance.options.accent[value],
+        }),
+      ).toBeInTheDocument();
+    }
+
+    expect(
+      screen.getByRole("button", {
+        name: sharedFa.appearance.options.accent.sky,
+      }),
+    ).toHaveAttribute("aria-pressed", "true");
+    expect(
+      screen.getByRole("button", {
+        name: sharedFa.appearance.options.accent.purple,
+      }),
+    ).toHaveAttribute("aria-pressed", "false");
+    unmount();
+  });
+
+  it("marks the stored accent palette as pressed", () => {
+    window.localStorage.setItem(
+      APPEARANCE_STORAGE_KEY,
+      JSON.stringify({ accent: "green" }),
+    );
+
+    const { unmount } = renderForm();
+
+    expect(
+      screen.getByRole("button", {
+        name: sharedFa.appearance.options.accent.green,
+      }),
+    ).toHaveAttribute("aria-pressed", "true");
+    expect(document.documentElement.dataset.accent).toBe("green");
+    unmount();
+  });
+
+  it("stores the selected accent palette", () => {
+    const { unmount } = renderForm();
+
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: sharedFa.appearance.options.accent.purple,
+      }),
+    );
+
+    expect(document.documentElement.dataset.accent).toBe("purple");
+    expect(getStoredAppearanceSettings()).toEqual({
+      accent: "purple",
+      richHeader: "off",
+    });
+    expect(
+      screen.getByRole("button", {
+        name: sharedFa.appearance.options.accent.purple,
+      }),
+    ).toHaveAttribute("aria-pressed", "true");
+    expect(
+      screen.getByRole("button", {
+        name: sharedFa.appearance.options.accent.sky,
+      }),
+    ).toHaveAttribute("aria-pressed", "false");
+    unmount();
+  });
+
   it("stores rich header as on when the switch is turned on", () => {
     const { unmount } = renderForm();
 
@@ -106,9 +179,10 @@ describe("AppearanceForm", () => {
       }),
     ).toBeChecked();
     expect(document.documentElement.dataset.richHeader).toBe("on");
-    expect(window.localStorage.getItem(APPEARANCE_STORAGE_KEY)).toBe(
-      JSON.stringify({ richHeader: "on" }),
-    );
+    expect(getStoredAppearanceSettings()).toEqual({
+      accent: "sky",
+      richHeader: "on",
+    });
     unmount();
   });
 
@@ -139,9 +213,10 @@ describe("AppearanceForm", () => {
       }),
     ).not.toBeChecked();
     expect(document.documentElement.dataset.richHeader).toBe("off");
-    expect(window.localStorage.getItem(APPEARANCE_STORAGE_KEY)).toBe(
-      JSON.stringify({ richHeader: "off" }),
-    );
+    expect(getStoredAppearanceSettings()).toEqual({
+      accent: "sky",
+      richHeader: "off",
+    });
     unmount();
   });
 });

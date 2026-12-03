@@ -57,6 +57,12 @@
       "light": "Light",
       "dark": "Dark",
       "system": "System",
+      "accent": {
+        "label": "Primary color",
+        "sky": "Sky",
+        "purple": "Purple",
+        "green": "Green"
+      },
       "richHeader": {
         "label": "Rich header color",
         "on": "On",
