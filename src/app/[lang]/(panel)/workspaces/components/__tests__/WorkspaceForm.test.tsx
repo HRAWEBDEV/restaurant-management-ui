@@ -1,0 +1,352 @@
+import "@testing-library/jest-dom/vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import metaFa from "@/internalization/dictionaries/meta/fa.json";
+import sharedFa from "@/internalization/dictionaries/shared/fa.json";
+import settingsFa from "@/internalization/dictionaries/settings/fa.json";
+import shortcutsFa from "@/internalization/dictionaries/shortcuts/fa.json";
+import { DictionaryProvider } from "@/services/DictionaryProvider";
+
+import { ActiveWorkspaceContext } from "@/app/[lang]/(panel)/services/active-workspace-context";
+import type { PanelOrganization } from "@/app/[lang]/(panel)/organizations/services/organization-service";
+
+import type { PanelWorkspace } from "../../services/workspace-service";
+
+vi.mock("../../services/workspace-service", async (importOriginal) => {
+  const actual =
+    await importOriginal<typeof import("../../services/workspace-service")>();
+
+  return {
+    ...actual,
+    getWorkspace: vi.fn(),
+    updateWorkspace: vi.fn(),
+  };
+});
+
+import {
+  getWorkspace,
+  updateWorkspace,
+} from "../../services/workspace-service";
+import { WorkspaceForm } from "../WorkspaceForm";
+
+vi.mocked(getWorkspace).mockResolvedValue({
+  workspace: null,
+  organization: null,
+  membership: null,
+  workspaceMembership: null,
+});
+vi.mocked(updateWorkspace).mockResolvedValue({ workspace: null });
+
+const testWorkspace: PanelWorkspace = {
+  id: "workspace-1",
+  organizationId: "org-1",
+  name: "شعبه مرکزی",
+  slug: "central",
+  description: "فضای کاری شعبه مرکزی",
+  createdBy: null,
+  createdAt: "2026-01-01T00:00:00.000Z",
+  updatedAt: "2026-01-01T00:00:00.000Z",
+};
+
+const testOrganization: PanelOrganization = {
+  id: "org-1",
+  name: "رستوران مهر",
+  slug: "mehr",
+  logo: null,
+  description: null,
+  createdAt: "2026-01-01T00:00:00.000Z",
+  updatedAt: "2026-01-01T00:00:00.000Z",
+};
+
+const testMembership = {
+  id: "member-1",
+  organizationId: "org-1",
+  userId: "user-1",
+  role: "owner" as const,
+  joinedAt: "2026-01-01T00:00:00.000Z",
+  addedBy: null,
+};
+
+const testWorkspaceMembership = {
+  id: "workspace-member-1",
+  workspaceId: "workspace-1",
+  organizationMemberId: "member-1",
+  organizationId: "org-1",
+  role: "admin" as const,
+  joinedAt: "2026-01-01T00:00:00.000Z",
+  addedBy: null,
+};
+
+const dictionary = sharedFa.workspace;
+
+type ProvidersProps = {
+  workspace?: PanelWorkspace | null;
+  children: React.ReactNode;
+};
+
+function Providers({ workspace = testWorkspace, children }: ProvidersProps) {
+  const queryClient = new QueryClient({
+    defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
+  });
+
+  return (
+    <QueryClientProvider client={queryClient}>
+      <DictionaryProvider
+        meta={metaFa}
+        shared={sharedFa}
+        settings={settingsFa}
+        shortcuts={shortcutsFa}
+      >
+        <ActiveWorkspaceContext.Provider
+          value={{
+            activeOrganization: testOrganization,
+            activeWorkspace: workspace,
+            switchToWorkspace: vi.fn(),
+          }}
+        >
+          {children}
+        </ActiveWorkspaceContext.Provider>
+      </DictionaryProvider>
+    </QueryClientProvider>
+  );
+}
+
+function setupProviders(
+  membershipRole: "owner" | "admin" | "member",
+  workspaceMembershipRole: "admin" | "member" | null,
+) {
+  vi.mocked(getWorkspace).mockResolvedValue({
+    workspace: testWorkspace,
+    organization: testOrganization,
+    membership: { ...testMembership, role: membershipRole },
+    workspaceMembership:
+      workspaceMembershipRole === null
+        ? null
+        : { ...testWorkspaceMembership, role: workspaceMembershipRole },
+  });
+}
+
+function getInput(
+  container: HTMLElement,
+  name: string,
+  tag = "input",
+): HTMLInputElement {
+  const input = container.querySelector<HTMLInputElement>(
+    `${tag}[name="${name}"]`
+  );
+
+  if (!input) {
+    throw new Error(`${tag} ${name} not found`);
+  }
+
+  return input;
+}
+
+describe("WorkspaceForm", () => {
+  afterEach(cleanup);
+
+  it("renders the workspace fields prefilled with the active workspace", async () => {
+    setupProviders("owner", "admin");
+
+    const { container } = render(
+      <Providers>
+        <WorkspaceForm />
+      </Providers>
+    );
+
+    await waitFor(() => {
+      expect(getInput(container, "name")).toHaveValue(testWorkspace.name);
+    });
+
+    expect(getInput(container, "description", "textarea")).toHaveValue(
+      testWorkspace.description
+    );
+
+    const slugInput = screen.getByLabelText(dictionary.fields.slug.label);
+
+    expect(slugInput).toHaveValue(testWorkspace.slug);
+    expect(slugInput).toBeDisabled();
+
+    const roleInput = screen.getByLabelText(dictionary.fields.role.label);
+
+    expect(roleInput).toHaveValue(dictionary.roles.admin);
+    expect(roleInput).toBeDisabled();
+  });
+
+  it("shows the organization owner as an implicit admin without a workspace membership", async () => {
+    setupProviders("owner", null);
+
+    const { container } = render(
+      <Providers>
+        <WorkspaceForm />
+      </Providers>
+    );
+
+    await waitFor(() => {
+      expect(getInput(container, "name")).toHaveValue(testWorkspace.name);
+    });
+
+    const roleInput = screen.getByLabelText(dictionary.fields.role.label);
+
+    expect(roleInput).toHaveValue(dictionary.roles.admin);
+    expect(roleInput).toBeDisabled();
+
+    expect(getInput(container, "name")).toBeEnabled();
+    expect(getInput(container, "description", "textarea")).toBeEnabled();
+  });
+
+  it("keeps the save button disabled until the details are changed", async () => {
+    setupProviders("owner", "admin");
+
+    const { container } = render(
+      <Providers>
+        <WorkspaceForm />
+      </Providers>
+    );
+
+    await waitFor(() => {
+      expect(getInput(container, "name")).toHaveValue(testWorkspace.name);
+    });
+
+    const saveButton = screen.getByRole("button", { name: dictionary.submit });
+
+    expect(saveButton).toBeDisabled();
+
+    fireEvent.change(getInput(container, "name"), {
+      target: { value: "شعبه شمال" },
+    });
+
+    expect(saveButton).toBeEnabled();
+
+    fireEvent.click(saveButton);
+
+    await waitFor(() => {
+      expect(updateWorkspace).toHaveBeenCalledWith("workspace-1", {
+        name: "شعبه شمال",
+        description: testWorkspace.description,
+      });
+    });
+  });
+
+  it("sends a cleared description as null", async () => {
+    setupProviders("owner", "admin");
+
+    const { container } = render(
+      <Providers>
+        <WorkspaceForm />
+      </Providers>
+    );
+
+    await waitFor(() => {
+      expect(getInput(container, "name")).toHaveValue(testWorkspace.name);
+    });
+
+    fireEvent.change(getInput(container, "description", "textarea"), {
+      target: { value: "" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: dictionary.submit }));
+
+    await waitFor(() => {
+      expect(updateWorkspace).toHaveBeenCalledWith("workspace-1", {
+        name: testWorkspace.name,
+        description: null,
+      });
+    });
+  });
+
+  it("does not call the update action when the name is missing", async () => {
+    setupProviders("owner", "admin");
+
+    const { container } = render(
+      <Providers>
+        <WorkspaceForm />
+      </Providers>
+    );
+
+    await waitFor(() => {
+      expect(getInput(container, "name")).toHaveValue(testWorkspace.name);
+    });
+
+    fireEvent.change(getInput(container, "name"), {
+      target: { value: "" },
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: dictionary.submit }));
+
+    await waitFor(() => {
+      expect(
+        screen.getByText(dictionary.messages.nameRequired)
+      ).toBeInTheDocument();
+    });
+    expect(updateWorkspace).not.toHaveBeenCalled();
+  });
+
+  it("disables editing for workspace members", async () => {
+    setupProviders("member", "member");
+
+    const { container } = render(
+      <Providers>
+        <WorkspaceForm />
+      </Providers>
+    );
+
+    await waitFor(() => {
+      expect(getInput(container, "name")).toHaveValue(testWorkspace.name);
+    });
+
+    expect(getInput(container, "name")).toBeDisabled();
+    expect(getInput(container, "description", "textarea")).toBeDisabled();
+
+    const saveButton = screen.getByRole("button", { name: dictionary.submit });
+
+    expect(saveButton).toBeDisabled();
+
+    const roleInput = screen.getByLabelText(dictionary.fields.role.label);
+
+    expect(roleInput).toHaveValue(dictionary.roles.member);
+    expect(roleInput).toBeDisabled();
+    expect(screen.getByText(dictionary.memberHint)).toBeInTheDocument();
+  });
+
+  it("allows editing for workspace admins without an organization owner role", async () => {
+    setupProviders("admin", "admin");
+
+    const { container } = render(
+      <Providers>
+        <WorkspaceForm />
+      </Providers>
+    );
+
+    await waitFor(() => {
+      expect(getInput(container, "name")).toHaveValue(testWorkspace.name);
+    });
+
+    expect(getInput(container, "name")).toBeEnabled();
+    expect(getInput(container, "description", "textarea")).toBeEnabled();
+
+    fireEvent.change(getInput(container, "name"), {
+      target: { value: "شعبه شمال" },
+    });
+
+    expect(
+      screen.getByRole("button", { name: dictionary.submit })
+    ).toBeEnabled();
+  });
+
+  it("renders nothing without an active workspace", () => {
+    const { container } = render(
+      <Providers workspace={null}>
+        <WorkspaceForm />
+      </Providers>
+    );
+
+    expect(container).toBeEmptyDOMElement();
+  });
+});

@@ -28,6 +28,7 @@ import {
 import { getSettingsPanelIcon } from "@/app/[lang]/(panel)/settings/utils/panel-icon";
 import { OrganizationForm } from "@/app/[lang]/(panel)/organizations/components/OrganizationForm";
 import { UserForm } from "@/app/[lang]/(panel)/user/components/UserForm";
+import { WorkspaceForm } from "@/app/[lang]/(panel)/workspaces/components/WorkspaceForm";
 import { AppearanceForm } from "./appearance/AppearanceForm";
 import { ShortcutsForm } from "./accessibility/ShortcutsForm";
 
@@ -113,6 +114,11 @@ function SettingsDialog() {
               {activePanel === "organization" ? (
                 <div className="w-[min(25rem,100%)] mx-auto">
                   <OrganizationForm />
+                </div>
+              ) : null}
+              {activePanel === "workspace" ? (
+                <div className="w-[min(25rem,100%)] mx-auto">
+                  <WorkspaceForm />
                 </div>
               ) : null}
               {activePanel === "appearance" ? (

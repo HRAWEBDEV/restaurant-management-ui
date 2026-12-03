@@ -157,5 +157,43 @@
       "logoInvalid": "The selected logo is invalid. png, jpeg or webp up to 2 MB is allowed.",
       "generic": "Failed to update organization details. Please try again."
     }
+  },
+  "workspace": {
+    "title": "Workspace details",
+    "fields": {
+      "name": {
+        "label": "Workspace name",
+        "placeholder": "Your workspace name"
+      },
+      "description": {
+        "label": "Description",
+        "placeholder": "A short description of the workspace"
+      },
+      "slug": {
+        "label": "Slug",
+        "hint": "Changing the workspace name regenerates the slug."
+      },
+      "role": {
+        "label": "Your role in the workspace"
+      }
+    },
+    "roles": {
+      "admin": "Admin",
+      "member": "Member"
+    },
+    "memberHint": "You need the admin role to edit the workspace details.",
+    "messages": {
+      "nameRequired": "Enter the workspace name.",
+      "nameTooLong": "The workspace name can be at most 100 characters."
+    },
+    "submit": "Save changes",
+    "pending": "Saving…",
+    "success": "Workspace details updated.",
+    "errors": {
+      "invalid": "The submitted details are invalid.",
+      "forbidden": "You are not allowed to edit this workspace.",
+      "notFound": "The workspace was not found.",
+      "generic": "Failed to update workspace details. Please try again."
+    }
   }
 }

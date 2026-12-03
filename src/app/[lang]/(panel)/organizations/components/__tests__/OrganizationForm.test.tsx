@@ -160,7 +160,10 @@ describe("OrganizationForm", () => {
     expect(slugInput).toHaveValue(testOrganization.slug);
     expect(slugInput).toBeDisabled();
 
-    expect(screen.getByText(dictionary.roles.owner)).toBeInTheDocument();
+    const roleInput = screen.getByLabelText(dictionary.fields.role.label);
+
+    expect(roleInput).toHaveValue(dictionary.roles.owner);
+    expect(roleInput).toBeDisabled();
   });
 
   it("keeps the save button disabled until the details are changed", async () => {
@@ -348,7 +351,11 @@ describe("OrganizationForm", () => {
     expect(
       screen.getByRole("button", { name: dictionary.logo.remove })
     ).toBeDisabled();
-    expect(screen.getByText(dictionary.roles.member)).toBeInTheDocument();
+
+    const roleInput = screen.getByLabelText(dictionary.fields.role.label);
+
+    expect(roleInput).toHaveValue(dictionary.roles.member);
+    expect(roleInput).toBeDisabled();
     expect(screen.getByText(dictionary.memberHint)).toBeInTheDocument();
   });
 

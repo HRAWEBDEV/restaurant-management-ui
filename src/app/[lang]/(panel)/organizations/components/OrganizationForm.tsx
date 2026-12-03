@@ -12,7 +12,6 @@ import { cn } from "@/lib/utils";
 import { getStaticAssetUrl } from "@/lib/static-url";
 import { useDictionary } from "@/services/dictionary-context";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   Field,
@@ -63,7 +62,10 @@ function toUpdateOrganizationInfoBody(values: OrganizationInfoFormValues) {
   };
 }
 
-function OrganizationForm({ className, ...props }: React.ComponentProps<"div">) {
+function OrganizationForm({
+  className,
+  ...props
+}: React.ComponentProps<"div">) {
   const { shared } = useDictionary();
   const dictionary = shared.organization;
   const { activeOrganization } = useActiveWorkspace();
@@ -71,7 +73,11 @@ function OrganizationForm({ className, ...props }: React.ComponentProps<"div">) 
   const queryClient = useQueryClient();
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const { data: detail, isLoading, isError } = useQuery({
+  const {
+    data: detail,
+    isLoading,
+    isError,
+  } = useQuery({
     queryKey: [ORGANIZATIONS_PATH, organizationId],
     queryFn: () => getOrganization(organizationId!),
     enabled: organizationId !== null,
@@ -305,14 +311,23 @@ function OrganizationForm({ className, ...props }: React.ComponentProps<"div">) 
             <FieldLabel htmlFor="organization-form-slug">
               {dictionary.fields.slug.label}
             </FieldLabel>
-            <Input id="organization-form-slug" value={organization.slug} disabled />
-            <FieldDescription>
-              {dictionary.fields.slug.hint}
-            </FieldDescription>
+            <Input
+              id="organization-form-slug"
+              value={organization.slug}
+              disabled
+            />
+            <FieldDescription>{dictionary.fields.slug.hint}</FieldDescription>
           </Field>
           <Field>
-            <FieldLabel>{dictionary.fields.role.label}</FieldLabel>
-            {role ? <Badge variant="secondary">{dictionary.roles[role]}</Badge> : null}
+            <FieldLabel htmlFor="organization-form-role">
+              {dictionary.fields.role.label}
+            </FieldLabel>
+            <Input
+              id="organization-form-role"
+              value={role ? dictionary.roles[role] : ""}
+              disabled
+              readOnly
+            />
             {!canEdit && (
               <FieldDescription>{dictionary.memberHint}</FieldDescription>
             )}
