@@ -77,14 +77,14 @@ function SettingsDialog() {
       }}
     >
       <DialogContent
-        className="overflow-hidden p-0 md:max-h-[500px] md:max-w-[700px] lg:max-w-[800px]"
+        className="overflow-hidden p-0 max-md:w-full! max-md:max-w-none! max-md:rounded-none md:max-w-[700px] lg:max-w-[800px] flex flex-col overflow-hidden h-[100dvh] md:h-[min(35rem,95dvh)]"
         showCloseButton={false}
       >
         <DialogTitle className="sr-only">{settings.title}</DialogTitle>
         <DialogDescription className="sr-only">
           {settings.description}
         </DialogDescription>
-        <SidebarProvider className="min-h-0 items-start overflow-hidden">
+        <SidebarProvider className="min-h-0 overflow-hidden grow">
           <Sidebar collapsible="none" className="hidden md:flex" side={side}>
             <SidebarContent className="h-full">
               <SidebarGroup>
@@ -95,8 +95,8 @@ function SettingsDialog() {
             </SidebarContent>
           </Sidebar>
           <main className="flex flex-1 flex-col overflow-hidden">
-            <nav className="shrink-0 border-b p-2 md:hidden">
-              <SidebarMenu className="flex-row gap-1 overflow-x-auto overscroll-x-contain">
+            <nav className="shrink-0 border-b p-2 md:hidden overflow-x-auto overscroll-x-contain">
+              <SidebarMenu className="flex-row gap-1">
                 {renderNavItems()}
               </SidebarMenu>
             </nav>
