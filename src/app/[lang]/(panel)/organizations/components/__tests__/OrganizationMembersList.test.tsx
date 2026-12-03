@@ -16,6 +16,8 @@ import { DictionaryProvider } from "@/services/DictionaryProvider";
 import { LocaleProvider } from "@/internalization/LocaleProvider";
 
 import { ActiveWorkspaceContext } from "@/app/[lang]/(panel)/services/active-workspace-context";
+import { UserContext } from "@/app/[lang]/(panel)/services/user-context";
+import type { PanelUser } from "@/app/[lang]/(panel)/user/services/user-service";
 import type {
   GetOrganizationMembersResponse,
   PanelOrganization,
@@ -90,10 +92,15 @@ const limitedMember: GetOrganizationMembersResponse["members"][number] = {
 
 type ProvidersProps = {
   organization?: PanelOrganization | null;
+  currentUser?: PanelUser | null;
   children: React.ReactNode;
 };
 
-function Providers({ organization = testOrganization, children }: ProvidersProps) {
+function Providers({
+  organization = testOrganization,
+  currentUser = null,
+  children,
+}: ProvidersProps) {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
   });
@@ -107,15 +114,25 @@ function Providers({ organization = testOrganization, children }: ProvidersProps
         shortcuts={shortcutsFa}
       >
         <LocaleProvider locale="fa">
-          <ActiveWorkspaceContext.Provider
+          <UserContext.Provider
             value={{
-              activeOrganization: organization,
-              activeWorkspace: null,
-              switchToWorkspace: vi.fn(),
+              user: currentUser,
+              isLoading: false,
+              isFetching: false,
+              isError: false,
+              isSuccess: true,
             }}
           >
-            {children}
-          </ActiveWorkspaceContext.Provider>
+            <ActiveWorkspaceContext.Provider
+              value={{
+                activeOrganization: organization,
+                activeWorkspace: null,
+                switchToWorkspace: vi.fn(),
+              }}
+            >
+              {children}
+            </ActiveWorkspaceContext.Provider>
+          </UserContext.Provider>
         </LocaleProvider>
       </DictionaryProvider>
     </QueryClientProvider>
@@ -281,6 +298,46 @@ describe("OrganizationMembersList", () => {
         { role: "admin" },
       );
     });
+  });
+
+  it("highlights the signed-in user's card", async () => {
+    vi.mocked(getOrganizationMembers).mockResolvedValue({
+      members: [fullMember],
+    });
+
+    const { container } = render(
+      <Providers currentUser={testUser}>
+        <OrganizationMembersList />
+      </Providers>,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText("علی رضایی")).toBeInTheDocument();
+    });
+
+    const ownCard = container.querySelector("[data-own]");
+    expect(ownCard).not.toBeNull();
+  });
+
+  it("highlights the signed-in user's card in the limited view by email", async () => {
+    vi.mocked(getOrganizationMembers).mockResolvedValue({
+      members: [limitedMember],
+    });
+
+    const { container } = render(
+      <Providers
+        currentUser={{ ...testUser, id: "someone-else", email: "sara@example.com" }}
+      >
+        <OrganizationMembersList />
+      </Providers>,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText("سارا احمدی")).toBeInTheDocument();
+    });
+
+    const ownCard = container.querySelector("[data-own]");
+    expect(ownCard).not.toBeNull();
   });
 
   it("renders the empty state when there are no members", async () => {

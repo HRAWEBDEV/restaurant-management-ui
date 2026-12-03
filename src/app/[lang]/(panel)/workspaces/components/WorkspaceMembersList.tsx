@@ -9,6 +9,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 
 import { useActiveWorkspace } from "@/app/[lang]/(panel)/services/active-workspace-context";
+import { useUser } from "@/app/[lang]/(panel)/services/user-context";
 import { useDirection } from "@/components/ui/direction";
 import { useDateFns } from "@/hooks/use-date-fns";
 import { useDictionary } from "@/services/dictionary-context";
@@ -174,6 +175,7 @@ function WorkspaceMembersList({
   const dictionary = shared.workspace;
   const members = dictionary.members;
   const dateFns = useDateFns();
+  const { user: currentUser } = useUser();
   const { activeWorkspace } = useActiveWorkspace();
   const workspaceId = activeWorkspace?.id ?? null;
 
@@ -228,11 +230,18 @@ function WorkspaceMembersList({
         className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3"
         role="list"
       >
-        {entries.map((entry: WorkspaceMemberWithRelations) => (
+        {entries.map((entry: WorkspaceMemberWithRelations) => {
+          const isOwn = entry.user.id === currentUser?.id;
+
+          return (
           <div
             key={entry.member.id}
             role="listitem"
-            className="flex flex-col gap-3 rounded-lg border bg-card p-4"
+            data-own={isOwn || undefined}
+            className={cn(
+              "flex flex-col gap-3 rounded-lg border bg-card p-4",
+              isOwn && "border-primary/60 bg-primary/5",
+            )}
           >
             <div className="flex items-start justify-between gap-2">
               <Avatar className="size-12">
@@ -270,7 +279,8 @@ function WorkspaceMembersList({
               </span>
             </div>
           </div>
-        ))}
+          );
+        })}
       </div>
     </div>
   );

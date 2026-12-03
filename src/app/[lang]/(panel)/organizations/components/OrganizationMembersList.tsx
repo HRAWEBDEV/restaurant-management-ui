@@ -9,6 +9,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 
 import { useActiveWorkspace } from "@/app/[lang]/(panel)/services/active-workspace-context";
+import { useUser } from "@/app/[lang]/(panel)/services/user-context";
 import { useDirection } from "@/components/ui/direction";
 import { useDateFns } from "@/hooks/use-date-fns";
 import { useDictionary } from "@/services/dictionary-context";
@@ -190,6 +191,7 @@ function OrganizationMembersList({
   const dictionary = shared.organization;
   const members = dictionary.members;
   const dateFns = useDateFns();
+  const { user: currentUser } = useUser();
   const { activeOrganization } = useActiveWorkspace();
   const organizationId = activeOrganization?.id ?? null;
 
@@ -247,12 +249,21 @@ function OrganizationMembersList({
         {entries.map((entry, index) => {
           const full = isFullMember(entry) ? entry : null;
           const key = full?.member.id ?? `limited-${index}`;
+          const isOwn = currentUser
+            ? full
+              ? full.user.id === currentUser.id
+              : entry.user.email === currentUser.email
+            : false;
 
           return (
             <div
               key={key}
               role="listitem"
-              className="flex flex-col gap-3 rounded-lg border bg-card p-4"
+              data-own={isOwn || undefined}
+              className={cn(
+                "flex flex-col gap-3 rounded-lg border bg-card p-4",
+                isOwn && "border-primary/60 bg-primary/5",
+              )}
             >
               <div className="flex items-start justify-between gap-2">
                 <Avatar className="size-12">
