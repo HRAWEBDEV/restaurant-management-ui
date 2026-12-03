@@ -6,6 +6,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 
 import fa from "@/internalization/dictionaries/shared/fa.json";
 import settingsFa from "@/internalization/dictionaries/settings/fa.json";
+import shortcutsFa from "@/internalization/dictionaries/shortcuts/fa.json";
 import metaFa from "@/internalization/dictionaries/meta/fa.json";
 import { DictionaryProvider } from "@/services/DictionaryProvider";
 import {
@@ -42,7 +43,8 @@ function Providers({ children }: { children: ReactNode }) {
 
   return (
     <QueryClientProvider client={queryClient}>
-      <DictionaryProvider meta={metaFa} shared={fa} settings={settingsFa}>
+      <DictionaryProvider meta={metaFa} shared={fa} settings={settingsFa}
+  shortcuts={shortcutsFa}>
         <LocaleContext.Provider value={localeContextValue}>
           {children}
         </LocaleContext.Provider>

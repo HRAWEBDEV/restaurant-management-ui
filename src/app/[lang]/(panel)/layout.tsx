@@ -26,6 +26,7 @@ import { UserProvider } from "./services/UserProvider";
 import { SettingsProvider } from "./settings/services/SettingsProvider";
 import { WorkspaceProvider } from "./workspaces/services/WorkspaceProvider";
 import { HeaderTools } from "./components/HeaderTools";
+import { GlobalShortcuts } from "./components/GlobalShortcuts";
 
 export default async function PanelLayout({
   children,
@@ -49,6 +50,7 @@ export default async function PanelLayout({
               <BookmarksProvider>
                 <SettingsProvider>
                   <SidebarProvider>
+                    <GlobalShortcuts />
                     <AppSidebar
                       labels={{
                         workspace: {

@@ -3,6 +3,7 @@ import { afterEach, describe, expect, test, vi } from "vitest";
 import { cleanup, render } from "@testing-library/react";
 import metaFa from "@/internalization/dictionaries/meta/fa.json";
 import settingsFa from "@/internalization/dictionaries/settings/fa.json";
+import shortcutsFa from "@/internalization/dictionaries/shortcuts/fa.json";
 import sharedFa from "@/internalization/dictionaries/shared/fa.json";
 import { LocaleProvider } from "@/internalization/LocaleProvider";
 import { DictionaryProvider } from "@/services/DictionaryProvider";
@@ -91,7 +92,8 @@ function renderRedirect(
 ) {
   return render(
     <LocaleProvider locale="fa">
-      <DictionaryProvider meta={metaFa} shared={sharedFa} settings={settingsFa}>
+      <DictionaryProvider meta={metaFa} shared={sharedFa} settings={settingsFa}
+  shortcuts={shortcutsFa}>
         <OrganizationContext.Provider
           value={{ ...organizationContextValue, ...overrides.organizationContextValue }}
         >

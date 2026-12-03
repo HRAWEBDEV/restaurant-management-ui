@@ -2,10 +2,14 @@ import { afterEach, describe, expect, it } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { HotkeysProvider } from "@tanstack/react-hotkeys";
+
+import { APP_HOTKEYS } from "@/services/shortcuts/app-hotkeys";
 
 import metaFa from "@/internalization/dictionaries/meta/fa.json";
 import sharedFa from "@/internalization/dictionaries/shared/fa.json";
 import settingsFa from "@/internalization/dictionaries/settings/fa.json";
+import shortcutsFa from "@/internalization/dictionaries/shortcuts/fa.json";
 import { DictionaryProvider } from "@/services/DictionaryProvider";
 
 import { UserContext } from "@/app/[lang]/(panel)/services/user-context";
@@ -42,23 +46,29 @@ function Providers({ children }: { children: ReactNode }) {
   });
 
   return (
-    <DictionaryProvider meta={metaFa} shared={sharedFa} settings={settingsFa}>
-      <AppearanceProvider>
-        <QueryClientProvider client={queryClient}>
-        <UserContext.Provider
-          value={{
-            user: null,
-            isLoading: false,
-            isFetching: false,
-            isError: false,
-            isSuccess: true,
-          }}
-        >
-          {children}
-        </UserContext.Provider>
-      </QueryClientProvider>
-      </AppearanceProvider>
-    </DictionaryProvider>
+    <HotkeysProvider
+      appHotkeys={APP_HOTKEYS}
+      defaultOptions={{ platform: "mac" }}
+    >
+      <DictionaryProvider meta={metaFa} shared={sharedFa} settings={settingsFa}
+  shortcuts={shortcutsFa}>
+        <AppearanceProvider>
+          <QueryClientProvider client={queryClient}>
+            <UserContext.Provider
+              value={{
+                user: null,
+                isLoading: false,
+                isFetching: false,
+                isError: false,
+                isSuccess: true,
+              }}
+            >
+              {children}
+            </UserContext.Provider>
+          </QueryClientProvider>
+        </AppearanceProvider>
+      </DictionaryProvider>
+    </HotkeysProvider>
   );
 }
 

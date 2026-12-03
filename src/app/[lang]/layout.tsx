@@ -14,9 +14,11 @@ import { LocaleProvider } from "@/internalization/LocaleProvider";
 import { getDictionary } from "@/internalization/dictionaries/meta/dictionary";
 import { getDictionary as getSharedDictionary } from "@/internalization/dictionaries/shared/dictionary";
 import { getDictionary as getSettingsDictionary } from "@/internalization/dictionaries/settings/dictionary";
+import { getDictionary as getShortcutsDictionary } from "@/internalization/dictionaries/shortcuts/dictionary";
 import { DictionaryProvider } from "@/services/DictionaryProvider";
 import { ReactQueryProvider } from "@/services/react-query-provider";
 import { AuthBroadcastProvider } from "@/services/AuthBroadcastProvider";
+import { ShortcutsProvider } from "@/services/shortcuts/ShortcutsProvider";
 import { DirectionProvider } from "@/components/ui/direction";
 import { ThemeProvider } from "@/components/ui/theme-provider";
 import { Toaster } from "@/components/ui/sonner";
@@ -92,6 +94,7 @@ export default async function RootLayout({
   const metaDictionary = getDictionary(locale);
   const sharedDictionary = getSharedDictionary(locale);
   const settingsDictionary = getSettingsDictionary(locale);
+  const shortcutsDictionary = getShortcutsDictionary(locale);
 
   return (
     <html
@@ -117,19 +120,22 @@ export default async function RootLayout({
             disableTransitionOnChange
           >
             <AppearanceProvider>
-              <DirectionProvider direction={dir}>
-                <LocaleProvider locale={locale}>
-                  <DictionaryProvider
-                    meta={metaDictionary}
-                    shared={sharedDictionary}
-                    settings={settingsDictionary}
-                  >
-                    <AuthBroadcastProvider>
-                      {children}
-                    </AuthBroadcastProvider>
-                  </DictionaryProvider>
-                </LocaleProvider>
-              </DirectionProvider>
+              <ShortcutsProvider>
+                <DirectionProvider direction={dir}>
+                  <LocaleProvider locale={locale}>
+                    <DictionaryProvider
+                      meta={metaDictionary}
+                      shared={sharedDictionary}
+                      settings={settingsDictionary}
+                      shortcuts={shortcutsDictionary}
+                    >
+                      <AuthBroadcastProvider>
+                        {children}
+                      </AuthBroadcastProvider>
+                    </DictionaryProvider>
+                  </LocaleProvider>
+                </DirectionProvider>
+              </ShortcutsProvider>
             </AppearanceProvider>
             <Toaster richColors />
           </ThemeProvider>

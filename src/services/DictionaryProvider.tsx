@@ -14,11 +14,12 @@ function DictionaryProvider({
   meta,
   shared,
   settings,
+  shortcuts,
   children,
 }: DictionaryProviderProps) {
   const value = useMemo<DictionaryContextValue>(
-    () => ({ meta, shared, settings }),
-    [meta, shared, settings],
+    () => ({ meta, shared, settings, shortcuts }),
+    [meta, shared, settings, shortcuts],
   );
 
   return (

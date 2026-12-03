@@ -7,6 +7,7 @@ import { LocaleProvider } from "@/internalization/LocaleProvider";
 import { DictionaryProvider } from "@/services/DictionaryProvider";
 import sharedFa from "@/internalization/dictionaries/shared/fa.json";
 import settingsFa from "@/internalization/dictionaries/settings/fa.json";
+import shortcutsFa from "@/internalization/dictionaries/shortcuts/fa.json";
 import metaFa from "@/internalization/dictionaries/meta/fa.json";
 import type { PanelUser } from "../user/services/user-service";
 
@@ -122,7 +123,8 @@ test("renders panel layout with localized sidebar", async () => {
   render(
     <LocaleProvider locale="fa">
       <QueryClientProvider client={queryClient}>
-        <DictionaryProvider meta={metaFa} shared={sharedFa} settings={settingsFa}>
+        <DictionaryProvider meta={metaFa} shared={sharedFa} settings={settingsFa}
+  shortcuts={shortcutsFa}>
           <DirectionProvider direction="rtl">{layout}</DirectionProvider>
         </DictionaryProvider>
       </QueryClientProvider>

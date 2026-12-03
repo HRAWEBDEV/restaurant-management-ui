@@ -1,0 +1,29 @@
+{
+  "title": "Keyboard shortcuts",
+  "description": "Customize your keyboard shortcuts.",
+  "groups": {
+    "general": "General",
+    "navigation": "Navigation"
+  },
+  "actions": {
+    "nav.dining-view": "Go to dining view",
+    "nav.tables-rack": "Go to tables rack",
+    "nav.new-order": "Start new order",
+    "sidebar.toggle": "Toggle sidebar",
+    "settings.open": "Open settings"
+  },
+  "search": {
+    "group": "Search category",
+    "item": "Search shortcut",
+    "empty": "No results found"
+  },
+  "recorder": {
+    "change": "Change",
+    "recording": "Press keys…",
+    "cancel": "Cancel",
+    "reset": "Reset",
+    "resetAll": "Reset all",
+    "unassigned": "Unassigned",
+    "conflict": "This key is already used by \"{{name}}\""
+  }
+}

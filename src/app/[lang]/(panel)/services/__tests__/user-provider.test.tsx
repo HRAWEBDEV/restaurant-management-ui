@@ -5,6 +5,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { AxiosError, type AxiosResponse } from "axios";
 import metaFa from "@/internalization/dictionaries/meta/fa.json";
 import settingsFa from "@/internalization/dictionaries/settings/fa.json";
+import shortcutsFa from "@/internalization/dictionaries/shortcuts/fa.json";
 import sharedFa from "@/internalization/dictionaries/shared/fa.json";
 import { LocaleProvider } from "@/internalization/LocaleProvider";
 import { DictionaryProvider } from "@/services/DictionaryProvider";
@@ -86,7 +87,8 @@ function renderPanel(children: React.ReactNode) {
   const { getByRole, queryByRole, queryByTestId, getByTestId, ...rest } =
     render(
       <LocaleProvider locale="fa">
-        <DictionaryProvider meta={metaFa} shared={sharedFa} settings={settingsFa}>
+        <DictionaryProvider meta={metaFa} shared={sharedFa} settings={settingsFa}
+  shortcuts={shortcutsFa}>
           <QueryClientProvider client={queryClient}>
             <UserProvider>{children}</UserProvider>
           </QueryClientProvider>

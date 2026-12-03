@@ -5,6 +5,7 @@ import { ThemeProvider } from "@/components/ui/theme-provider";
 import metaFa from "@/internalization/dictionaries/meta/fa.json";
 import sharedFa from "@/internalization/dictionaries/shared/fa.json";
 import settingsFa from "@/internalization/dictionaries/settings/fa.json";
+import shortcutsFa from "@/internalization/dictionaries/shortcuts/fa.json";
 import { DictionaryProvider } from "@/services/DictionaryProvider";
 import { AppearanceProvider } from "../../../services/AppearanceProvider";
 import { APPEARANCE_STORAGE_KEY } from "../../../services/appearance-context";
@@ -15,7 +16,8 @@ const themeStorageKey = "theme";
 
 function renderForm(defaultTheme: "light" | "dark" | "system" = "light") {
   return render(
-    <DictionaryProvider meta={metaFa} shared={sharedFa} settings={settingsFa}>
+    <DictionaryProvider meta={metaFa} shared={sharedFa} settings={settingsFa}
+  shortcuts={shortcutsFa}>
       <AppearanceProvider>
         <ThemeProvider
           attribute="class"

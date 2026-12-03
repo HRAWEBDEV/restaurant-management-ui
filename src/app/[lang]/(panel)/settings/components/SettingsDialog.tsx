@@ -28,6 +28,7 @@ import {
 import { getSettingsPanelIcon } from "@/app/[lang]/(panel)/settings/utils/panel-icon";
 import { UserForm } from "@/app/[lang]/(panel)/user/components/UserForm";
 import { AppearanceForm } from "./appearance/AppearanceForm";
+import { ShortcutsForm } from "./accessibility/ShortcutsForm";
 
 type SettingsNavItem = {
   panel: SettingsPanel;
@@ -110,6 +111,11 @@ function SettingsDialog() {
               {activePanel === "appearance" ? (
                 <div className="w-[min(25rem,100%)] mx-auto">
                   <AppearanceForm />
+                </div>
+              ) : null}
+              {activePanel === "accessibility" ? (
+                <div className="w-[min(25rem,100%)] mx-auto">
+                  <ShortcutsForm />
                 </div>
               ) : null}
             </section>
