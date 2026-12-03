@@ -69,6 +69,7 @@ function AppearanceForm({ className, ...props }: React.ComponentProps<"div">) {
       <div className="flex items-center justify-between gap-4 border-t pt-4">
         <span className="text-sm">{appearance.options.richHeader.label}</span>
         <Switch
+          dir="ltr"
           checked={settings.richHeader === "on"}
           onCheckedChange={handleRichHeaderChange}
           aria-label={appearance.options.richHeader.label}
