@@ -12,6 +12,7 @@ import { useActiveWorkspace } from "@/app/[lang]/(panel)/services/active-workspa
 import { useUser } from "@/app/[lang]/(panel)/services/user-context";
 import { useDirection } from "@/components/ui/direction";
 import { useDateFns } from "@/hooks/use-date-fns";
+import { useLocale } from "@/internalization/locale-context";
 import { useDictionary } from "@/services/dictionary-context";
 import { getStaticAssetUrl } from "@/lib/static-url";
 import { cn } from "@/lib/utils";
@@ -31,6 +32,8 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Spinner } from "@/components/ui/spinner";
+
+import { InviteUsersDialog } from "./InviteUsersDialog";
 
 import {
   ORGANIZATION_MEMBER_ROLES,
@@ -191,6 +194,7 @@ function OrganizationMembersList({
   const dictionary = shared.organization;
   const members = dictionary.members;
   const dateFns = useDateFns();
+  const { tag: localeTag } = useLocale();
   const { user: currentUser } = useUser();
   const { activeOrganization } = useActiveWorkspace();
   const organizationId = activeOrganization?.id ?? null;
@@ -241,7 +245,15 @@ function OrganizationMembersList({
 
   return (
     <div className={cn("flex flex-col gap-4", className)} {...props}>
-      <h2 className="text-lg font-semibold">{members.title}</h2>
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex items-center gap-2">
+          <h2 className="text-lg font-semibold">{members.title}</h2>
+          <Badge variant="secondary" className="tabular-nums">
+            {new Intl.NumberFormat(localeTag).format(entries.length)}
+          </Badge>
+        </div>
+        <InviteUsersDialog organizationId={organizationId} />
+      </div>
       <div
         className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3"
         role="list"

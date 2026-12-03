@@ -129,6 +129,29 @@
       },
       "roleChangeSuccess": "The member's role was updated.",
       "removeSuccess": "The member was removed.",
+      "invite": {
+        "button": "Invite user",
+        "dialogTitle": "Invite to organization",
+        "dialogDescription": "Enter the person's email to send them an invitation to join this organization.",
+        "emailLabel": "Email",
+        "emailPlaceholder": "name@example.com",
+        "send": "Send invite",
+        "pendingTitle": "Pending invitations",
+        "pendingEmpty": "There are no pending invitations.",
+        "pendingError": "Failed to load the pending invitations. Please try again.",
+        "invitedByLabel": "Invited by",
+        "expiresLabel": "Expires",
+        "cancelButton": "Cancel invitation",
+        "inviteSuccess": "The invitation was sent.",
+        "cancelSuccess": "The invitation was canceled.",
+        "errors": {
+          "invalid": "The submitted information is invalid.",
+          "forbidden": "You are not allowed to invite or manage this organization's invitations.",
+          "conflict": "This email is already a member or has a pending invitation.",
+          "notFound": "The invitation was not found.",
+          "generic": "Failed to send or cancel the invitation. Please try again."
+        }
+      },
       "errors": {
         "forbidden": "You are not allowed to view or manage this organization's members.",
         "notFound": "The organization was not found.",
