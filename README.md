@@ -20,7 +20,7 @@ npm run test:run     # vitest one-shot (npm run test = watch mode)
 npx tsc --noEmit     # typecheck (no dedicated script)
 ```
 
-The backend ("engine") is a separate repo. API requests go through the axios instance in `src/utils/axios.ts`, whose base URL comes from `NEXT_PUBLIC_API_URL` in `.env.development` (gitignored — create it locally; the dev default is `http://localhost:8080/api`, engine routes are mounted at `/api/v1`).
+The backend ("engine") is a separate repo. API requests go through the axios instance in `src/utils/axios.ts`, whose base URL comes from `NEXT_PUBLIC_API_URL` in `.env.development` (gitignored — create it locally; the dev default is `http://localhost:8080/api`, engine routes are mounted at `/api/v1`). Static assets served by the engine (e.g. user profile images under `static/`) resolve against `NEXT_PUBLIC_STATIC_URL` (dev default `http://localhost:8080/static`), falling back to the API origin + `/static`.
 
 The project uses local fonts (`IRANSansWebFaNum` for `fa`, variable `Roboto` for `en`, in `public/fonts`). The default is set per locale in `src/app/[lang]/layout.tsx` via the `--font-sans` CSS variable; `font-iran-sans` and `font-roboto` utilities come from `src/app/globals.css`.
 

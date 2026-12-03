@@ -9,6 +9,7 @@ import { toast } from "sonner";
 
 import { useUser } from "@/app/[lang]/(panel)/services/user-context";
 import { cn } from "@/lib/utils";
+import { getStaticAssetUrl } from "@/lib/static-url";
 import { useDictionary } from "@/services/dictionary-context";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
@@ -32,20 +33,6 @@ import {
   updateUserInfo,
 } from "../services/user-service";
 import type { PanelUser, UpdateUserInfoBody } from "../services/user-service";
-
-/**
- * Builds the browser URL for a stored user image. The engine stores images
- * under `static/users/images/...` and serves them from its own origin, so a
- * relative path is resolved against the API origin; external URLs pass
- * through unchanged.
- */
-function getUserImageUrl(image: string): string {
-  if (/^https?:\/\//.test(image)) return image;
-
-  const base = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8080/api";
-
-  return `${new URL(base).origin}/${image.replace(/^\/+/, "")}`;
-}
 
 function getInitials(user: PanelUser | null): string {
   const name = `${user?.firstName ?? ""} ${user?.lastName ?? ""}`.trim();
@@ -166,7 +153,7 @@ function UserForm({ className, ...props }: React.ComponentProps<"div">) {
         <Avatar className="size-32">
           {user?.image ? (
             <AvatarImage
-              src={getUserImageUrl(user.image)}
+              src={getStaticAssetUrl(user.image)}
               alt={dictionary.image.alt}
             />
           ) : null}

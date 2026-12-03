@@ -47,6 +47,7 @@ Full reference: `docs/design-system.md`. The `ui-guidelines` skill (`.opencode/s
 ## API layer
 
 - Backend ("engine") is a separate repo; dev address `http://localhost:8080/api` (engine `.env` `PORT=8080`, routes mounted at `/api/v1`), configured via `NEXT_PUBLIC_API_URL` in `.env.development` (gitignored) with a matching fallback in `src/utils/axios.ts`. Service paths are relative to the base, so they start with `/v1/...`.
+- Engine-served static assets (stored paths relative to `static/`, e.g. user images `users/images/x.png`) resolve against `NEXT_PUBLIC_STATIC_URL` (dev default `http://localhost:8080/static`), falling back to the API origin + `/static`; use `getStaticAssetUrl` from `src/lib/static-url.ts`.
 - Axios instance lives in `src/utils/axios.ts` (logging interceptors); shared API types in `src/utils/apiTypes.ts` (e.g. `ApiErrorPayload`).
 - Feature-scoped zod schemas and API services are co-located inside the route group they serve: `src/app/<route-group>/schemas/` and `src/app/<route-group>/services/` (see `(auth)`); cross-feature providers stay in `src/services`.
 - Forms use React Hook Form + `zodResolver` with the shadcn `<Field />` pattern (`Controller` + `data-invalid`/`aria-invalid`/`FieldError`); mutations via `@tanstack/react-query`. Toast feedback via `sonner` (Toaster defaults: top-center, `text-base`, `size-5` icons — sonner's injected CSS sets 13px, so size overrides need the `!` modifier).
