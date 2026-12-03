@@ -20,6 +20,7 @@ import { AuthBroadcastProvider } from "@/services/AuthBroadcastProvider";
 import { DirectionProvider } from "@/components/ui/direction";
 import { ThemeProvider } from "@/components/ui/theme-provider";
 import { Toaster } from "@/components/ui/sonner";
+import { AppearanceProvider } from "@/app/[lang]/(panel)/settings/services/AppearanceProvider";
 
 const iranSans = localFont({
   src: [
@@ -115,19 +116,21 @@ export default async function RootLayout({
             enableSystem
             disableTransitionOnChange
           >
-            <DirectionProvider direction={dir}>
-              <LocaleProvider locale={locale}>
-                <DictionaryProvider
-                  meta={metaDictionary}
-                  shared={sharedDictionary}
-                  settings={settingsDictionary}
-                >
-                  <AuthBroadcastProvider>
-                    {children}
-                  </AuthBroadcastProvider>
-                </DictionaryProvider>
-              </LocaleProvider>
-            </DirectionProvider>
+            <AppearanceProvider>
+              <DirectionProvider direction={dir}>
+                <LocaleProvider locale={locale}>
+                  <DictionaryProvider
+                    meta={metaDictionary}
+                    shared={sharedDictionary}
+                    settings={settingsDictionary}
+                  >
+                    <AuthBroadcastProvider>
+                      {children}
+                    </AuthBroadcastProvider>
+                  </DictionaryProvider>
+                </LocaleProvider>
+              </DirectionProvider>
+            </AppearanceProvider>
             <Toaster richColors />
           </ThemeProvider>
         </ReactQueryProvider>
