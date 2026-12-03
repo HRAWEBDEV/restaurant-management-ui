@@ -15,7 +15,11 @@ import type { ShortcutsDictionary } from "@/services/dictionary-context";
 import { NoResults } from "@/app/[lang]/(panel)/components/NoResults";
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
-import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupInput,
+} from "@/components/ui/input-group";
 import { Kbd } from "@/components/ui/kbd";
 import { IoIosSearch } from "react-icons/io";
 import Highlighter from "react-highlight-words";
@@ -81,7 +85,7 @@ function ShortcutRow({
   const isRecording = recorder.isRecording;
 
   return (
-    <div className="flex flex-col gap-2 p-2 border border-border rounded-md">
+    <div className="ms-2 flex flex-col gap-2 p-1 border border-border rounded-md bg-neutral-100 dark:bg-neutral-900">
       <div className="flex items-center justify-between gap-4">
         <span className="text-sm">
           <HighlightedText text={labels.actions[id]} query={searchQuery} />

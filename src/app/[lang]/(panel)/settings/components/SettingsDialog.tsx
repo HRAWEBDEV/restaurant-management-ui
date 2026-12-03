@@ -78,16 +78,17 @@ function SettingsDialog() {
         }
       }}
     >
-      <DialogContent
-        className="overflow-hidden p-0 max-md:w-full! max-md:max-w-none! max-md:rounded-none md:max-w-[700px] lg:max-w-[800px] flex flex-col overflow-hidden h-[100dvh] md:h-[min(35rem,95dvh)]"
-        showCloseButton={false}
-      >
+      <DialogContent className="overflow-hidden p-0 max-md:w-full! max-md:max-w-none! max-md:rounded-none md:max-w-[700px] lg:max-w-[800px] flex flex-col overflow-hidden h-[100dvh] md:h-[min(35rem,95dvh)]">
         <DialogTitle className="sr-only">{settings.title}</DialogTitle>
         <DialogDescription className="sr-only">
           {settings.description}
         </DialogDescription>
         <SidebarProvider className="min-h-0 overflow-hidden grow">
-          <Sidebar collapsible="none" className="hidden md:flex" side={side}>
+          <Sidebar
+            collapsible="none"
+            className="hidden md:flex dark:bg-neutral-800"
+            side={side}
+          >
             <SidebarContent className="h-full">
               <SidebarGroup>
                 <SidebarGroupContent>
