@@ -158,8 +158,10 @@ describe("SettingsDialog", () => {
     fireEvent.click(screen.getByRole("button", { name: "open" }));
 
     expect(
-      screen.getByRole("heading", { name: settingsFa.user.title })
+      screen.getByRole("heading", { name: sharedFa.user.title })
     ).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: settingsFa.user.submit })).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: sharedFa.user.submit })
+    ).toBeInTheDocument();
   });
 });

@@ -50,5 +50,47 @@
         "system": "System"
       }
     }
+  },
+  "user": {
+    "title": "Account details",
+    "fields": {
+      "firstName": {
+        "label": "First name",
+        "placeholder": "Your first name"
+      },
+      "lastName": {
+        "label": "Last name",
+        "placeholder": "Your last name"
+      },
+      "username": {
+        "label": "Username",
+        "placeholder": "e.g. ali.rezaei"
+      },
+      "email": {
+        "label": "Email",
+        "hint": "Your email cannot be changed through this form."
+      }
+    },
+    "image": {
+      "alt": "Profile image",
+      "fallback": "?",
+      "upload": "Upload image",
+      "remove": "Remove image"
+    },
+    "messages": {
+      "firstNameRequired": "Enter your first name.",
+      "lastNameRequired": "Enter your last name.",
+      "usernameInvalid": "Username must be 3 to 30 characters and contain only letters, numbers, dots or underscores."
+    },
+    "submit": "Save changes",
+    "pending": "Saving…",
+    "success": "Account details updated.",
+    "imageSuccess": "Profile image updated.",
+    "errors": {
+      "usernameTaken": "This username is already taken.",
+      "invalid": "The submitted details are invalid.",
+      "imageInvalid": "The selected image is invalid. png, jpeg or webp up to 2 MB is allowed.",
+      "generic": "Failed to update account details. Please try again."
+    }
   }
 }

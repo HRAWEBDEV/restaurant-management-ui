@@ -1,14 +1,16 @@
 "use client";
 
-import { useMemo } from "react";
+import { useMemo, useRef } from "react";
+import { TrashIcon, UploadIcon } from "lucide-react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Controller, useForm } from "react-hook-form";
 import { toast } from "sonner";
 
 import { useUser } from "@/app/[lang]/(panel)/services/user-context";
-import type { SettingsDictionary } from "@/services/dictionary-context";
 import { cn } from "@/lib/utils";
+import { useDictionary } from "@/services/dictionary-context";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import {
   Field,
@@ -22,47 +24,65 @@ import { Input } from "@/components/ui/input";
 import { createUserInfoFormSchema } from "../schemas/user-info-schema";
 import type { UserInfoFormValues } from "../schemas/user-info-schema";
 import {
+  USER_IMAGE_FILE_TYPES,
   USER_INFO_PATH,
+  getUpdateUserImageErrorStatus,
   getUpdateUserInfoErrorStatus,
+  updateUserImage,
   updateUserInfo,
 } from "../services/user-service";
 import type { PanelUser, UpdateUserInfoBody } from "../services/user-service";
 
-type UserFormDictionary = SettingsDictionary["user"];
+/**
+ * Builds the browser URL for a stored user image. The engine stores images
+ * under `static/users/images/...` and serves them from its own origin, so a
+ * relative path is resolved against the API origin; external URLs pass
+ * through unchanged.
+ */
+function getUserImageUrl(image: string): string {
+  if (/^https?:\/\//.test(image)) return image;
+
+  const base = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8080/api";
+
+  return `${new URL(base).origin}/${image.replace(/^\/+/, "")}`;
+}
+
+function getInitials(user: PanelUser | null): string {
+  const name = `${user?.firstName ?? ""} ${user?.lastName ?? ""}`.trim();
+
+  return name.slice(0, 2) || "؟";
+}
 
 function toFormValues(user: PanelUser | null): UserInfoFormValues {
   return {
-    name: user?.name ?? "",
     firstName: user?.firstName ?? "",
     lastName: user?.lastName ?? "",
     username: user?.username ?? "",
   };
 }
 
-/** Empty username is omitted so the engine keeps the current one. */
+/** The display name is derived; empty username is omitted so the engine keeps the current one. */
 function toUpdateUserInfoBody(
-  values: UserInfoFormValues,
+  values: UserInfoFormValues
 ): UpdateUserInfoBody {
   return {
-    name: values.name,
+    name: `${values.firstName} ${values.lastName}`.trim(),
     firstName: values.firstName,
     lastName: values.lastName,
     ...(values.username ? { username: values.username } : {}),
   };
 }
 
-function UserForm({
-  dictionary,
-  className,
-  ...props
-}: React.ComponentProps<"div"> & { dictionary: UserFormDictionary }) {
+function UserForm({ className, ...props }: React.ComponentProps<"div">) {
+  const { shared } = useDictionary();
+  const dictionary = shared.user;
   const { user } = useUser();
   const queryClient = useQueryClient();
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const schema = useMemo(
     () =>
       createUserInfoFormSchema({
-        nameRequired: dictionary.messages.nameRequired,
         firstNameRequired: dictionary.messages.firstNameRequired,
         lastNameRequired: dictionary.messages.lastNameRequired,
         usernameInvalid: dictionary.messages.usernameInvalid,
@@ -76,10 +96,14 @@ function UserForm({
     resetOptions: { keepDirtyValues: true },
   });
 
+  const setUser = (data: { user: PanelUser | null }) => {
+    queryClient.setQueryData([USER_INFO_PATH], data);
+  };
+
   const mutation = useMutation({
     mutationFn: updateUserInfo,
     onSuccess: (data) => {
-      queryClient.setQueryData([USER_INFO_PATH], data);
+      setUser(data);
       toast.success(dictionary.success);
     },
     onError: (error) => {
@@ -96,15 +120,87 @@ function UserForm({
     },
   });
 
+  const imageMutation = useMutation({
+    mutationFn: updateUserImage,
+    onSuccess: (data) => {
+      setUser(data);
+      toast.success(dictionary.imageSuccess);
+    },
+    onError: (error) => {
+      const message =
+        getUpdateUserImageErrorStatus(error) === 400
+          ? dictionary.errors.imageInvalid
+          : dictionary.errors.generic;
+
+      toast.error(message);
+    },
+  });
+
+  const removeImageMutation = useMutation({
+    mutationFn: () => updateUserInfo({ image: null }),
+    onSuccess: (data) => {
+      setUser(data);
+      toast.success(dictionary.imageSuccess);
+    },
+    onError: () => {
+      toast.error(dictionary.errors.generic);
+    },
+  });
+
   const isSubmitting = form.formState.isSubmitting || mutation.isPending;
+  const isImagePending = imageMutation.isPending || removeImageMutation.isPending;
+
+  function handleFileChange(event: React.ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+
+    event.target.value = "";
+
+    if (file) {
+      imageMutation.mutate({ image: file });
+    }
+  }
 
   return (
     <div className={cn("flex flex-col gap-4", className)} {...props}>
-      <div className="flex flex-col gap-1">
-        <h2 className="text-lg font-semibold">{dictionary.title}</h2>
-        <p className="text-sm text-muted-foreground">
-          {dictionary.description}
-        </p>
+      <h2 className="text-lg font-semibold">{dictionary.title}</h2>
+      <div className="flex items-center gap-4">
+        <Avatar size="lg" className="size-14">
+          {user?.image ? (
+            <AvatarImage src={getUserImageUrl(user.image)} alt={dictionary.image.alt} />
+          ) : null}
+          <AvatarFallback className="text-xl">
+            {getInitials(user)}
+          </AvatarFallback>
+        </Avatar>
+        <div className="flex flex-col gap-2">
+          <input
+            ref={fileInputRef}
+            type="file"
+            className="hidden"
+            accept={USER_IMAGE_FILE_TYPES.join(",")}
+            onChange={handleFileChange}
+          />
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            disabled={isImagePending}
+            onClick={() => fileInputRef.current?.click()}
+          >
+            <UploadIcon />
+            {dictionary.image.upload}
+          </Button>
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            disabled={isImagePending || !user?.image}
+            onClick={() => removeImageMutation.mutate()}
+          >
+            <TrashIcon />
+            {dictionary.image.remove}
+          </Button>
+        </div>
       </div>
       <form
         noValidate
@@ -113,26 +209,6 @@ function UserForm({
         )}
       >
         <FieldGroup className="max-w-md gap-4">
-          <Controller
-            name="name"
-            control={form.control}
-            render={({ field, fieldState }) => (
-              <Field data-invalid={fieldState.invalid}>
-                <FieldLabel htmlFor={field.name}>
-                  {dictionary.fields.name.label}
-                </FieldLabel>
-                <Input
-                  {...field}
-                  id={field.name}
-                  placeholder={dictionary.fields.name.placeholder}
-                  aria-invalid={fieldState.invalid}
-                />
-                {fieldState.invalid && (
-                  <FieldError errors={[fieldState.error]} />
-                )}
-              </Field>
-            )}
-          />
           <div className="grid grid-cols-2 gap-4">
             <Controller
               name="firstName"
@@ -212,11 +288,15 @@ function UserForm({
               {dictionary.fields.email.hint}
             </FieldDescription>
           </Field>
-          <Field>
-            <Button type="submit" disabled={isSubmitting}>
+          <div className="flex flex-col gap-2 md:flex-row md:justify-end">
+            <Button
+              type="submit"
+              className="w-full md:w-auto"
+              disabled={isSubmitting || !form.formState.isDirty}
+            >
               {isSubmitting ? dictionary.pending : dictionary.submit}
             </Button>
-          </Field>
+          </div>
         </FieldGroup>
       </form>
     </div>
@@ -224,4 +304,3 @@ function UserForm({
 }
 
 export { UserForm };
-export type { UserFormDictionary };

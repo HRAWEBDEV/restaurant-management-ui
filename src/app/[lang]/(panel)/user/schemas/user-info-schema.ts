@@ -9,18 +9,17 @@ const USERNAME_PATTERN = /^[a-zA-Z0-9_.]+$/;
 /**
  * The user info form. Fields match the engine's `PATCH /users/info` body
  * (`updateUserInfoSchema`); email is intentionally absent because it is not
- * mutable through that endpoint. An empty username means "not provided" and
- * is omitted from the API payload by the form.
+ * mutable through that endpoint. The display name is derived from the first
+ * and last name, and an empty username means "not provided" and is omitted
+ * from the API payload by the form.
  */
 const userInfoFormSchema = z.object({
-  name: z.string().min(1).max(100),
   firstName: z.string().min(1).max(100),
   lastName: z.string().min(1).max(100),
   username: z.string().min(3).max(30).regex(USERNAME_PATTERN).or(z.literal("")),
 });
 
 type UserInfoFormMessages = {
-  nameRequired: string;
   firstNameRequired: string;
   lastNameRequired: string;
   usernameInvalid: string;
@@ -28,7 +27,6 @@ type UserInfoFormMessages = {
 
 function createUserInfoFormSchema(messages: UserInfoFormMessages) {
   return z.object({
-    name: z.string().min(1, messages.nameRequired).max(100),
     firstName: z
       .string()
       .min(1, messages.firstNameRequired)

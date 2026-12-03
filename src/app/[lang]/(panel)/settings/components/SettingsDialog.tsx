@@ -101,9 +101,7 @@ function SettingsDialog() {
               </SidebarMenu>
             </nav>
             <section className="flex flex-1 flex-col gap-4 overflow-y-auto p-4">
-              {activePanel === "user" ? (
-                <UserForm dictionary={settings.user} />
-              ) : null}
+              {activePanel === "user" ? <UserForm /> : null}
             </section>
           </main>
         </SidebarProvider>
