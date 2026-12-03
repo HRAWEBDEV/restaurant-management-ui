@@ -4,7 +4,15 @@ import { OutOfContextError } from "@/utils/out-of-context";
 
 export const APPEARANCE_STORAGE_KEY = "appearance";
 
-export const APPEARANCE_OPTIONS = {} as const;
+export const APPEARANCE_OPTIONS = {
+  richHeader: {
+    values: ["off", "on"],
+    default: "off",
+    apply: (value: "off" | "on") => {
+      document.documentElement.dataset.richHeader = value;
+    },
+  },
+} as const;
 
 export type AppearanceOptions = typeof APPEARANCE_OPTIONS;
 

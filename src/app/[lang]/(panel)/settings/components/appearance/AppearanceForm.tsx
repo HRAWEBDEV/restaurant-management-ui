@@ -4,7 +4,9 @@ import * as React from "react";
 import { useTheme } from "next-themes";
 import { MonitorIcon, MoonIcon, SunIcon } from "lucide-react";
 
+import { useAppearance } from "../../services/appearance-context";
 import { useDictionary } from "@/services/dictionary-context";
+import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { cn } from "@/lib/utils";
 
@@ -24,6 +26,7 @@ function AppearanceForm({ className, ...props }: React.ComponentProps<"div">) {
   const { shared } = useDictionary();
   const { appearance } = shared;
   const { theme, setTheme } = useTheme();
+  const { settings, setPreference } = useAppearance();
 
   const mounted = React.useSyncExternalStore(
     emptySubscribe,
@@ -40,6 +43,10 @@ function AppearanceForm({ className, ...props }: React.ComponentProps<"div">) {
     if (typeof nextValue === "string") {
       setTheme(nextValue);
     }
+  };
+
+  const handleRichHeaderChange = (checked: boolean) => {
+    setPreference("richHeader", checked ? "on" : "off");
   };
 
   return (
@@ -59,6 +66,14 @@ function AppearanceForm({ className, ...props }: React.ComponentProps<"div">) {
           })}
         </TabsList>
       </Tabs>
+      <div className="flex items-center justify-between gap-4 border-t pt-4">
+        <span className="text-sm">{appearance.options.richHeader.label}</span>
+        <Switch
+          checked={settings.richHeader === "on"}
+          onCheckedChange={handleRichHeaderChange}
+          aria-label={appearance.options.richHeader.label}
+        />
+      </div>
     </div>
   );
 }

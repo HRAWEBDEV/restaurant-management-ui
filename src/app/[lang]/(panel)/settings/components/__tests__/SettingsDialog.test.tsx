@@ -10,6 +10,7 @@ import settingsFa from "@/internalization/dictionaries/settings/fa.json";
 import { DictionaryProvider } from "@/services/DictionaryProvider";
 
 import { UserContext } from "@/app/[lang]/(panel)/services/user-context";
+import { AppearanceProvider } from "../../services/AppearanceProvider";
 import { SettingsProvider } from "../../services/SettingsProvider";
 import {
   SETTINGS_PANELS,
@@ -33,31 +34,33 @@ function Providers({ children }: { children: ReactNode }) {
 
   return (
     <DictionaryProvider meta={metaFa} shared={sharedFa} settings={settingsFa}>
-      <QueryClientProvider client={queryClient}>
-        <UserContext.Provider
-          value={{
-            user: {
-              id: "user-1",
-              name: "علی رضایی",
-              email: "ali@example.com",
-              emailVerified: true,
-              image: null,
-              createdAt: "2026-01-01T00:00:00.000Z",
-              updatedAt: "2026-01-01T00:00:00.000Z",
-              username: "ali.rezaei",
-              displayUsername: "ali.rezaei",
-              firstName: "علی",
-              lastName: "رضایی",
-            },
-            isLoading: false,
-            isFetching: false,
-            isError: false,
-            isSuccess: true,
-          }}
-        >
-          <SettingsProvider>{children}</SettingsProvider>
-        </UserContext.Provider>
-      </QueryClientProvider>
+      <AppearanceProvider>
+        <QueryClientProvider client={queryClient}>
+          <UserContext.Provider
+            value={{
+              user: {
+                id: "user-1",
+                name: "علی رضایی",
+                email: "ali@example.com",
+                emailVerified: true,
+                image: null,
+                createdAt: "2026-01-01T00:00:00.000Z",
+                updatedAt: "2026-01-01T00:00:00.000Z",
+                username: "ali.rezaei",
+                displayUsername: "ali.rezaei",
+                firstName: "علی",
+                lastName: "رضایی",
+              },
+              isLoading: false,
+              isFetching: false,
+              isError: false,
+              isSuccess: true,
+            }}
+          >
+            <SettingsProvider>{children}</SettingsProvider>
+          </UserContext.Provider>
+        </QueryClientProvider>
+      </AppearanceProvider>
     </DictionaryProvider>
   );
 }

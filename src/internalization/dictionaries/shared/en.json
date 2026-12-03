@@ -56,7 +56,12 @@
     "options": {
       "light": "Light",
       "dark": "Dark",
-      "system": "System"
+      "system": "System",
+      "richHeader": {
+        "label": "Rich header color",
+        "on": "On",
+        "off": "Off"
+      }
     }
   },
   "user": {

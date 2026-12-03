@@ -6,38 +6,44 @@ import metaFa from "@/internalization/dictionaries/meta/fa.json";
 import sharedFa from "@/internalization/dictionaries/shared/fa.json";
 import settingsFa from "@/internalization/dictionaries/settings/fa.json";
 import { DictionaryProvider } from "@/services/DictionaryProvider";
+import { AppearanceProvider } from "../../../services/AppearanceProvider";
+import { APPEARANCE_STORAGE_KEY } from "../../../services/appearance-context";
 
 import { AppearanceForm } from "../AppearanceForm";
 
-const storageKey = "theme";
+const themeStorageKey = "theme";
 
 function renderForm(defaultTheme: "light" | "dark" | "system" = "light") {
   return render(
     <DictionaryProvider meta={metaFa} shared={sharedFa} settings={settingsFa}>
-      <ThemeProvider
-        attribute="class"
-        defaultTheme={defaultTheme}
-        enableSystem
-        disableTransitionOnChange
-      >
-        <AppearanceForm />
-      </ThemeProvider>
+      <AppearanceProvider>
+        <ThemeProvider
+          attribute="class"
+          defaultTheme={defaultTheme}
+          enableSystem
+          disableTransitionOnChange
+        >
+          <AppearanceForm />
+        </ThemeProvider>
+      </AppearanceProvider>
     </DictionaryProvider>,
   );
 }
 
-function resetThemeState() {
-  window.localStorage.removeItem(storageKey);
+function resetStorage() {
+  window.localStorage.removeItem(themeStorageKey);
+  window.localStorage.removeItem(APPEARANCE_STORAGE_KEY);
   document.documentElement.classList.remove("light", "dark");
+  delete document.documentElement.dataset.richHeader;
 }
 
 describe("AppearanceForm", () => {
   afterEach(() => {
-    resetThemeState();
+    resetStorage();
     cleanup();
   });
 
-  it("renders a title, description and a tab for every theme option", () => {
+  it("renders a title, a tab for every theme option and the rich header switch", () => {
     const { unmount } = renderForm();
 
     expect(
@@ -49,6 +55,12 @@ describe("AppearanceForm", () => {
     expect(tabs[0].textContent).toContain(sharedFa.appearance.options.light);
     expect(tabs[1].textContent).toContain(sharedFa.appearance.options.dark);
     expect(tabs[2].textContent).toContain(sharedFa.appearance.options.system);
+
+    expect(
+      screen.getByRole("switch", {
+        name: sharedFa.appearance.options.richHeader.label,
+      }),
+    ).not.toBeChecked();
     unmount();
   });
 
@@ -72,10 +84,64 @@ describe("AppearanceForm", () => {
     );
 
     expect(document.documentElement.classList.contains("dark")).toBe(true);
-    expect(window.localStorage.getItem(storageKey)).toBe("dark");
+    expect(window.localStorage.getItem(themeStorageKey)).toBe("dark");
     expect(
       screen.getByRole("tab", { name: sharedFa.appearance.options.dark }),
     ).toHaveAttribute("data-active");
+    unmount();
+  });
+
+  it("stores rich header as on when the switch is turned on", () => {
+    const { unmount } = renderForm();
+
+    fireEvent.click(
+      screen.getByRole("switch", {
+        name: sharedFa.appearance.options.richHeader.label,
+      }),
+    );
+
+    expect(
+      screen.getByRole("switch", {
+        name: sharedFa.appearance.options.richHeader.label,
+      }),
+    ).toBeChecked();
+    expect(document.documentElement.dataset.richHeader).toBe("on");
+    expect(window.localStorage.getItem(APPEARANCE_STORAGE_KEY)).toBe(
+      JSON.stringify({ richHeader: "on" }),
+    );
+    unmount();
+  });
+
+  it("stores rich header as off when the switch is turned off", () => {
+    window.localStorage.setItem(
+      APPEARANCE_STORAGE_KEY,
+      JSON.stringify({ richHeader: "on" }),
+    );
+
+    const { unmount } = renderForm();
+
+    expect(
+      screen.getByRole("switch", {
+        name: sharedFa.appearance.options.richHeader.label,
+      }),
+    ).toBeChecked();
+    expect(document.documentElement.dataset.richHeader).toBe("on");
+
+    fireEvent.click(
+      screen.getByRole("switch", {
+        name: sharedFa.appearance.options.richHeader.label,
+      }),
+    );
+
+    expect(
+      screen.getByRole("switch", {
+        name: sharedFa.appearance.options.richHeader.label,
+      }),
+    ).not.toBeChecked();
+    expect(document.documentElement.dataset.richHeader).toBe("off");
+    expect(window.localStorage.getItem(APPEARANCE_STORAGE_KEY)).toBe(
+      JSON.stringify({ richHeader: "off" }),
+    );
     unmount();
   });
 });

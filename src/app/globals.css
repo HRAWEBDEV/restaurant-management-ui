@@ -141,3 +141,29 @@
     @apply font-sans;
   }
 }
+
+html[data-rich-header="on"] [data-slot="panel-header"] {
+  background-color: var(--primary);
+  color: var(--primary-foreground);
+  border-bottom-color: transparent;
+}
+
+html[data-rich-header="on"] [data-slot="panel-header"] button,
+html[data-rich-header="on"] [data-slot="panel-header"] button svg {
+  color: var(--primary-foreground);
+}
+
+html[data-rich-header="on"] [data-slot="panel-header"] button:hover,
+html[data-rich-header="on"] [data-slot="panel-header"] button[aria-expanded="true"] {
+  background-color: color-mix(in oklab, var(--primary-foreground) 15%, transparent);
+  color: var(--primary-foreground);
+}
+
+html[data-rich-header="on"] [data-slot="panel-header"] [data-slot="separator"] {
+  background-color: color-mix(in oklab, var(--primary-foreground) 30%, transparent);
+}
+
+html[data-rich-header="on"] [data-slot="panel-header"] [data-slot="breadcrumb-list"],
+html[data-rich-header="on"] [data-slot="panel-header"] [data-slot="breadcrumb-page"] {
+  color: var(--primary-foreground);
+}

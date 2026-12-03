@@ -56,7 +56,12 @@
     "options": {
       "light": "روشن",
       "dark": "تاریک",
-      "system": "سیستم"
+      "system": "سیستم",
+      "richHeader": {
+        "label": "هدر رنگی",
+        "on": "روشن",
+        "off": "خاموش"
+      }
     }
   },
   "user": {
