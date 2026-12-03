@@ -2,12 +2,14 @@ import "@testing-library/jest-dom/vitest";
 import { afterEach, describe, expect, it } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import type { ReactNode } from "react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 
 import metaFa from "@/internalization/dictionaries/meta/fa.json";
 import sharedFa from "@/internalization/dictionaries/shared/fa.json";
 import settingsFa from "@/internalization/dictionaries/settings/fa.json";
 import { DictionaryProvider } from "@/services/DictionaryProvider";
 
+import { UserContext } from "@/app/[lang]/(panel)/services/user-context";
 import { SettingsProvider } from "../../services/SettingsProvider";
 import {
   SETTINGS_PANELS,
@@ -25,9 +27,37 @@ function OpenButton() {
 }
 
 function Providers({ children }: { children: ReactNode }) {
+  const queryClient = new QueryClient({
+    defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
+  });
+
   return (
     <DictionaryProvider meta={metaFa} shared={sharedFa} settings={settingsFa}>
-      <SettingsProvider>{children}</SettingsProvider>
+      <QueryClientProvider client={queryClient}>
+        <UserContext.Provider
+          value={{
+            user: {
+              id: "user-1",
+              name: "علی رضایی",
+              email: "ali@example.com",
+              emailVerified: true,
+              image: null,
+              createdAt: "2026-01-01T00:00:00.000Z",
+              updatedAt: "2026-01-01T00:00:00.000Z",
+              username: "ali.rezaei",
+              displayUsername: "ali.rezaei",
+              firstName: "علی",
+              lastName: "رضایی",
+            },
+            isLoading: false,
+            isFetching: false,
+            isError: false,
+            isSuccess: true,
+          }}
+        >
+          <SettingsProvider>{children}</SettingsProvider>
+        </UserContext.Provider>
+      </QueryClientProvider>
     </DictionaryProvider>
   );
 }
@@ -116,5 +146,20 @@ describe("SettingsDialog", () => {
     fireEvent.keyDown(document, { key: "Escape" });
 
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+
+  it("renders the user form inside the user panel", () => {
+    render(
+      <Providers>
+        <OpenButton />
+      </Providers>
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "open" }));
+
+    expect(
+      screen.getByRole("heading", { name: settingsFa.user.title })
+    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: settingsFa.user.submit })).toBeInTheDocument();
   });
 });

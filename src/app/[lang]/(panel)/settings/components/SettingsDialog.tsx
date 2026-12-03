@@ -26,6 +26,7 @@ import {
   type SettingsPanel,
 } from "@/app/[lang]/(panel)/settings/services/settings-context";
 import { getSettingsPanelIcon } from "@/app/[lang]/(panel)/settings/utils/panel-icon";
+import { UserForm } from "@/app/[lang]/(panel)/user/components/UserForm";
 
 type SettingsNavItem = {
   panel: SettingsPanel;
@@ -48,9 +49,7 @@ function useSettingsNavItems(): SettingsNavItem[] {
 function SettingsDialog() {
   const { isOpen, activePanel, close, setActivePanel } = useSettings();
   const navItems = useSettingsNavItems();
-  const {
-    settings: { title, description },
-  } = useDictionary();
+  const { settings } = useDictionary();
   const direction = useDirection();
   const side = direction === "rtl" ? "right" : "left";
 
@@ -81,8 +80,10 @@ function SettingsDialog() {
         className="overflow-hidden p-0 md:max-h-[500px] md:max-w-[700px] lg:max-w-[800px]"
         showCloseButton={false}
       >
-        <DialogTitle className="sr-only">{title}</DialogTitle>
-        <DialogDescription className="sr-only">{description}</DialogDescription>
+        <DialogTitle className="sr-only">{settings.title}</DialogTitle>
+        <DialogDescription className="sr-only">
+          {settings.description}
+        </DialogDescription>
         <SidebarProvider className="min-h-0 items-start md:h-[480px] overflow-hidden">
           <Sidebar collapsible="none" className="hidden md:flex" side={side}>
             <SidebarContent className="h-full">
@@ -99,7 +100,11 @@ function SettingsDialog() {
                 {renderNavItems()}
               </SidebarMenu>
             </nav>
-            <section className="flex flex-1 flex-col gap-4 overflow-y-auto p-4"></section>
+            <section className="flex flex-1 flex-col gap-4 overflow-y-auto p-4">
+              {activePanel === "user" ? (
+                <UserForm dictionary={settings.user} />
+              ) : null}
+            </section>
           </main>
         </SidebarProvider>
       </DialogContent>

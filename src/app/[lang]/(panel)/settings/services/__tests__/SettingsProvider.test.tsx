@@ -1,12 +1,14 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import type { ReactNode } from "react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 
 import metaFa from "@/internalization/dictionaries/meta/fa.json";
 import sharedFa from "@/internalization/dictionaries/shared/fa.json";
 import settingsFa from "@/internalization/dictionaries/settings/fa.json";
 import { DictionaryProvider } from "@/services/DictionaryProvider";
 
+import { UserContext } from "@/app/[lang]/(panel)/services/user-context";
 import { SettingsProvider } from "../SettingsProvider";
 import { SETTINGS_PANELS, useSettings } from "../settings-context";
 
@@ -34,9 +36,25 @@ function Probe() {
 }
 
 function Providers({ children }: { children: ReactNode }) {
+  const queryClient = new QueryClient({
+    defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
+  });
+
   return (
     <DictionaryProvider meta={metaFa} shared={sharedFa} settings={settingsFa}>
-      {children}
+      <QueryClientProvider client={queryClient}>
+        <UserContext.Provider
+          value={{
+            user: null,
+            isLoading: false,
+            isFetching: false,
+            isError: false,
+            isSuccess: true,
+          }}
+        >
+          {children}
+        </UserContext.Provider>
+      </QueryClientProvider>
     </DictionaryProvider>
   );
 }

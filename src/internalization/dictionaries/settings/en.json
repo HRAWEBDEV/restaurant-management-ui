@@ -9,5 +9,45 @@
     "accessibility": "Accessibility",
     "privacyVisibility": "Privacy and visibility",
     "advanced": "Advanced"
+  },
+  "user": {
+    "title": "Account details",
+    "description": "Update your profile information.",
+    "fields": {
+      "name": {
+        "label": "Display name",
+        "placeholder": "Your display name"
+      },
+      "firstName": {
+        "label": "First name",
+        "placeholder": "Your first name"
+      },
+      "lastName": {
+        "label": "Last name",
+        "placeholder": "Your last name"
+      },
+      "username": {
+        "label": "Username",
+        "placeholder": "e.g. ali.rezaei"
+      },
+      "email": {
+        "label": "Email",
+        "hint": "Your email cannot be changed through this form."
+      }
+    },
+    "messages": {
+      "nameRequired": "Enter a display name.",
+      "firstNameRequired": "Enter your first name.",
+      "lastNameRequired": "Enter your last name.",
+      "usernameInvalid": "Username must be 3 to 30 characters and contain only letters, numbers, dots or underscores."
+    },
+    "submit": "Save changes",
+    "pending": "Saving…",
+    "success": "Account details updated.",
+    "errors": {
+      "usernameTaken": "This username is already taken.",
+      "invalid": "The submitted details are invalid.",
+      "generic": "Failed to update account details. Please try again."
+    }
   }
 }
