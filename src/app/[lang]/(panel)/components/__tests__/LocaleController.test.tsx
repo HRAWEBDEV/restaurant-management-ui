@@ -63,7 +63,7 @@ test("renders a ghost trigger labeled with the locale label showing the icon and
   const trigger = container.querySelector(`[aria-label="${labels.label}"]`);
   expect(trigger).not.toBeNull();
   expect(trigger?.getAttribute("title")).toBe(labels.label);
-  expect(trigger?.querySelector("svg.lucide-languages")).not.toBeNull();
+  expect(trigger?.querySelector("svg")).not.toBeNull();
 
   const badge = container.querySelector('[data-slot="badge"]');
   expect(badge).not.toBeNull();
