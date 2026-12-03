@@ -21,6 +21,7 @@ import {
   useSidebar,
 } from "@/components/ui/sidebar";
 import { ChevronsUpDownIcon, LogOutIcon, UserIcon } from "lucide-react";
+import { getStaticAssetUrl } from "@/lib/static-url";
 
 export type NavUserLabels = {
   account: string;
@@ -60,7 +61,10 @@ export function NavUser({ user, labels }: NavUserProps) {
           >
             <Avatar className="size-10 group-data-[collapsible=icon]:size-8">
               {user.avatar ? (
-                <AvatarImage src={user.avatar} alt={user.name} />
+                <AvatarImage
+                  src={getStaticAssetUrl(user.avatar)}
+                  alt={user.name}
+                />
               ) : null}
               <AvatarFallback>{initials}</AvatarFallback>
             </Avatar>
@@ -85,7 +89,10 @@ export function NavUser({ user, labels }: NavUserProps) {
                 <div className="flex items-center gap-2 px-1 py-1.5 text-start text-sm">
                   <Avatar className="size-10">
                     {user.avatar ? (
-                      <AvatarImage src={user.avatar} alt={user.name} />
+                      <AvatarImage
+                        src={getStaticAssetUrl(user.avatar)}
+                        alt={user.name}
+                      />
                     ) : null}
                     <AvatarFallback>{initials}</AvatarFallback>
                   </Avatar>
