@@ -9,6 +9,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 
 import { useActiveWorkspace } from "@/app/[lang]/(panel)/services/active-workspace-context";
+import { useDirection } from "@/components/ui/direction";
 import { useDateFns } from "@/hooks/use-date-fns";
 import { useDictionary } from "@/services/dictionary-context";
 import { getStaticAssetUrl } from "@/lib/static-url";
@@ -75,6 +76,8 @@ function MemberMenu({
   const { shared } = useDictionary();
   const members = shared.workspace.members;
   const roles = shared.workspace.roles;
+  const direction = useDirection();
+  const menuAlign = direction === "rtl" ? "start" : "end";
   const queryClient = useQueryClient();
   const { activeWorkspace } = useActiveWorkspace();
   const workspaceId = activeWorkspace?.id ?? null;
@@ -128,7 +131,7 @@ function MemberMenu({
       >
         <EllipsisIcon />
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-40">
+      <DropdownMenuContent align={menuAlign} className="w-40">
         <DropdownMenuSub>
           <DropdownMenuSubTrigger>
             <UserPenIcon />
