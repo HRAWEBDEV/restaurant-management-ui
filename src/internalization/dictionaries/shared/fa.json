@@ -46,9 +46,17 @@
       "theme": {
         "label": "پوسته",
         "light": "روشن",
-        "dark": "تیره",
+        "dark": "تاریک",
         "system": "سیستم"
       }
+    }
+  },
+  "appearance": {
+    "title": "پوسته",
+    "options": {
+      "light": "روشن",
+      "dark": "تاریک",
+      "system": "سیستم"
     }
   },
   "user": {

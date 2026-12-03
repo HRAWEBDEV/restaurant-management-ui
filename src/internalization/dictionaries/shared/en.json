@@ -51,6 +51,14 @@
       }
     }
   },
+  "appearance": {
+    "title": "Theme",
+    "options": {
+      "light": "Light",
+      "dark": "Dark",
+      "system": "System"
+    }
+  },
   "user": {
     "title": "Account details",
     "fields": {

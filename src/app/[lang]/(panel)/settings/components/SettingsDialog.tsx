@@ -27,6 +27,7 @@ import {
 } from "@/app/[lang]/(panel)/settings/services/settings-context";
 import { getSettingsPanelIcon } from "@/app/[lang]/(panel)/settings/utils/panel-icon";
 import { UserForm } from "@/app/[lang]/(panel)/user/components/UserForm";
+import { AppearanceForm } from "./appearance/AppearanceForm";
 
 type SettingsNavItem = {
   panel: SettingsPanel;
@@ -104,6 +105,11 @@ function SettingsDialog() {
               {activePanel === "user" ? (
                 <div className="w-[min(25rem,100%)] mx-auto">
                   <UserForm />
+                </div>
+              ) : null}
+              {activePanel === "appearance" ? (
+                <div className="w-[min(25rem,100%)] mx-auto">
+                  <AppearanceForm />
                 </div>
               ) : null}
             </section>
