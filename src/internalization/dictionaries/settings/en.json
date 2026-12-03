@@ -4,7 +4,9 @@
   "panels": {
     "user": "Account",
     "organization": "Organization",
+    "organizationMembers": "Organization members",
     "workspace": "Workspace",
+    "workspaceMembers": "Workspace members",
     "appearance": "Appearance",
     "languageRegion": "Language and region",
     "accessibility": "Accessibility",

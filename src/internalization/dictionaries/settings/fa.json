@@ -4,7 +4,9 @@
   "panels": {
     "user": "حساب کاربری",
     "organization": "سازمان",
+    "organizationMembers": "اعضای سازمان",
     "workspace": "فضای کاری",
+    "workspaceMembers": "اعضای فضای کاری",
     "appearance": "ظاهر",
     "languageRegion": "زبان و منطقه",
     "accessibility": "دسترس‌پذیری",

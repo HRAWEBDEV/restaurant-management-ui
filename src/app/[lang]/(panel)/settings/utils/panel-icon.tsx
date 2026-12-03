@@ -9,6 +9,8 @@ import {
   PaletteIcon,
   SlidersHorizontalIcon,
   UserIcon,
+  UsersIcon,
+  UsersRoundIcon,
   type LucideIcon,
 } from "lucide-react";
 
@@ -17,7 +19,9 @@ import type { SettingsPanel } from "../services/settings-context";
 const SETTINGS_PANEL_ICONS: Record<SettingsPanel, LucideIcon> = {
   user: UserIcon,
   organization: Building2Icon,
+  organizationMembers: UsersIcon,
   workspace: BuildingIcon,
+  workspaceMembers: UsersRoundIcon,
   appearance: PaletteIcon,
   languageRegion: GlobeIcon,
   accessibility: KeyboardIcon,

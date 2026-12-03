@@ -1,0 +1,277 @@
+"use client";
+
+import {
+  EllipsisIcon,
+  TrashIcon,
+  UserPenIcon,
+} from "lucide-react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
+
+import { useActiveWorkspace } from "@/app/[lang]/(panel)/services/active-workspace-context";
+import { useDateFns } from "@/hooks/use-date-fns";
+import { useDictionary } from "@/services/dictionary-context";
+import { getStaticAssetUrl } from "@/lib/static-url";
+import { cn } from "@/lib/utils";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuSeparator,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { Spinner } from "@/components/ui/spinner";
+
+import {
+  WORKSPACES_PATH,
+  WORKSPACE_MEMBER_ROLES,
+  getWorkspaceMembers,
+  getWorkspaceMembersErrorStatus,
+  removeWorkspaceMember,
+  updateWorkspaceMemberRole,
+} from "../services/workspace-service";
+import type { WorkspaceMemberWithRelations } from "../services/workspace-service";
+
+type WorkspaceMembersListProps = React.ComponentProps<"div">;
+type WorkspaceMemberRole = (typeof WORKSPACE_MEMBER_ROLES)[number];
+
+function getUserInitials(user: {
+  firstName: string;
+  lastName: string;
+}): string {
+  const initials = `${user.firstName.trim().charAt(0)}${user.lastName
+    .trim()
+    .charAt(0)}`;
+
+  return initials || "؟";
+}
+
+function getActionMessage(
+  status: number | null,
+  errors: Record<"invalid" | "forbidden" | "notFound" | "generic", string>,
+): string {
+  if (status === 400) return errors.invalid;
+  if (status === 403) return errors.forbidden;
+  if (status === 404) return errors.notFound;
+
+  return errors.generic;
+}
+
+function MemberMenu({
+  memberId,
+  role,
+}: {
+  memberId: string;
+  role: WorkspaceMemberRole;
+}) {
+  const { shared } = useDictionary();
+  const members = shared.workspace.members;
+  const roles = shared.workspace.roles;
+  const queryClient = useQueryClient();
+  const { activeWorkspace } = useActiveWorkspace();
+  const workspaceId = activeWorkspace?.id ?? null;
+
+  const invalidateMembers = () => {
+    queryClient.invalidateQueries({
+      queryKey: [WORKSPACES_PATH, workspaceId, "members"],
+    });
+  };
+
+  const changeRoleMutation = useMutation({
+    mutationFn: (role: WorkspaceMemberRole) =>
+      updateWorkspaceMemberRole(workspaceId!, memberId, { role }),
+    onSuccess: () => {
+      invalidateMembers();
+      toast.success(members.roleChangeSuccess);
+    },
+    onError: (error) => {
+      toast.error(
+        getActionMessage(getWorkspaceMembersErrorStatus(error), members.errors),
+      );
+    },
+  });
+
+  const removeMutation = useMutation({
+    mutationFn: () => removeWorkspaceMember(workspaceId!, memberId),
+    onSuccess: () => {
+      invalidateMembers();
+      toast.success(members.removeSuccess);
+    },
+    onError: (error) => {
+      toast.error(
+        getActionMessage(getWorkspaceMembersErrorStatus(error), members.errors),
+      );
+    },
+  });
+
+  const isPending = changeRoleMutation.isPending || removeMutation.isPending;
+
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger
+        render={
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            aria-label={members.menu.label}
+            disabled={isPending}
+          />
+        }
+      >
+        <EllipsisIcon />
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="w-40">
+        <DropdownMenuSub>
+          <DropdownMenuSubTrigger>
+            <UserPenIcon />
+            {members.menu.changeRole}
+          </DropdownMenuSubTrigger>
+          <DropdownMenuSubContent>
+            <DropdownMenuRadioGroup
+              value={role}
+              onValueChange={(value) =>
+                changeRoleMutation.mutate(value as WorkspaceMemberRole)
+              }
+            >
+              {WORKSPACE_MEMBER_ROLES.map((memberRole) => (
+                <DropdownMenuRadioItem key={memberRole} value={memberRole}>
+                  {roles[memberRole]}
+                </DropdownMenuRadioItem>
+              ))}
+            </DropdownMenuRadioGroup>
+          </DropdownMenuSubContent>
+        </DropdownMenuSub>
+        <DropdownMenuSeparator />
+        <DropdownMenuItem
+          variant="destructive"
+          disabled={removeMutation.isPending}
+          onClick={() => removeMutation.mutate()}
+        >
+          <TrashIcon />
+          {members.menu.delete}
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}
+
+function WorkspaceMembersList({
+  className,
+  ...props
+}: WorkspaceMembersListProps) {
+  const { shared } = useDictionary();
+  const dictionary = shared.workspace;
+  const members = dictionary.members;
+  const dateFns = useDateFns();
+  const { activeWorkspace } = useActiveWorkspace();
+  const workspaceId = activeWorkspace?.id ?? null;
+
+  const { data, isLoading, isError, error } = useQuery({
+    queryKey: [WORKSPACES_PATH, workspaceId, "members"],
+    queryFn: () => getWorkspaceMembers(workspaceId!),
+    enabled: workspaceId !== null,
+  });
+
+  if (!workspaceId) {
+    return null;
+  }
+
+  if (isLoading) {
+    return (
+      <div className={cn("flex justify-center py-8", className)} {...props}>
+        <Spinner className="size-6" />
+      </div>
+    );
+  }
+
+  if (isError) {
+    const status = getWorkspaceMembersErrorStatus(error);
+    const message =
+      status === 404
+        ? members.errors.notFound
+        : status === 401
+          ? members.errors.forbidden
+          : members.errors.generic;
+
+    return (
+      <div className={cn("flex justify-center py-8", className)} {...props}>
+        <p className="text-sm text-muted-foreground">{message}</p>
+      </div>
+    );
+  }
+
+  const entries = data?.members ?? [];
+
+  if (entries.length === 0) {
+    return (
+      <div className={cn("flex justify-center py-8", className)} {...props}>
+        <p className="text-sm text-muted-foreground">{members.empty}</p>
+      </div>
+    );
+  }
+
+  return (
+    <div className={cn("flex flex-col gap-4", className)} {...props}>
+      <h2 className="text-lg font-semibold">{members.title}</h2>
+      <div
+        className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3"
+        role="list"
+      >
+        {entries.map((entry: WorkspaceMemberWithRelations) => (
+          <div
+            key={entry.member.id}
+            role="listitem"
+            className="flex flex-col gap-3 rounded-lg border bg-card p-4"
+          >
+            <div className="flex items-start justify-between gap-2">
+              <Avatar className="size-12">
+                {entry.user.image ? (
+                  <AvatarImage
+                    src={getStaticAssetUrl(entry.user.image)}
+                    alt={entry.user.firstName}
+                  />
+                ) : null}
+                <AvatarFallback>{getUserInitials(entry.user)}</AvatarFallback>
+              </Avatar>
+              <MemberMenu memberId={entry.member.id} role={entry.member.role} />
+            </div>
+            <div className="flex min-w-0 flex-col">
+              <span className="truncate text-sm font-medium">
+                {entry.user.firstName} {entry.user.lastName}
+              </span>
+              <span
+                className="truncate text-xs text-muted-foreground"
+                dir="ltr"
+              >
+                {entry.user.email}
+              </span>
+            </div>
+            <div className="flex items-center justify-between gap-2">
+              <Badge variant="outline">
+                {dictionary.roles[entry.member.role]}
+              </Badge>
+              <span className="whitespace-nowrap text-xs text-muted-foreground">
+                {dateFns.format(
+                  dateFns.parseISO(entry.member.joinedAt),
+                  "d MMMM yyyy",
+                  { locale: dateFns.locale },
+                )}
+              </span>
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+export { WorkspaceMembersList };
+export type { WorkspaceMembersListProps };

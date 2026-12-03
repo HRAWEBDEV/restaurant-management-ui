@@ -11,6 +11,7 @@ import sharedFa from "@/internalization/dictionaries/shared/fa.json";
 import settingsFa from "@/internalization/dictionaries/settings/fa.json";
 import shortcutsFa from "@/internalization/dictionaries/shortcuts/fa.json";
 import { DictionaryProvider } from "@/services/DictionaryProvider";
+import { LocaleProvider } from "@/internalization/LocaleProvider";
 
 import { UserContext } from "@/app/[lang]/(panel)/services/user-context";
 import { ActiveWorkspaceContext } from "@/app/[lang]/(panel)/services/active-workspace-context";
@@ -53,6 +54,7 @@ function Providers({ children }: { children: ReactNode }) {
     >
       <DictionaryProvider meta={metaFa} shared={sharedFa} settings={settingsFa}
   shortcuts={shortcutsFa}>
+        <LocaleProvider locale="fa">
         <AppearanceProvider>
           <QueryClientProvider client={queryClient}>
             <UserContext.Provider
@@ -76,6 +78,7 @@ function Providers({ children }: { children: ReactNode }) {
             </UserContext.Provider>
           </QueryClientProvider>
         </AppearanceProvider>
+        </LocaleProvider>
       </DictionaryProvider>
     </HotkeysProvider>
   );

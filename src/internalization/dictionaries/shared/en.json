@@ -114,6 +114,28 @@
   },
   "organization": {
     "title": "Organization details",
+    "members": {
+      "title": "Organization members",
+      "columns": {
+        "user": "User",
+        "role": "Role",
+        "joinedAt": "Joined at"
+      },
+      "empty": "There are no members in this organization yet.",
+      "menu": {
+        "label": "Member menu",
+        "changeRole": "Change role",
+        "delete": "Remove member"
+      },
+      "roleChangeSuccess": "The member's role was updated.",
+      "removeSuccess": "The member was removed.",
+      "errors": {
+        "forbidden": "You are not allowed to view or manage this organization's members.",
+        "notFound": "The organization was not found.",
+        "invalid": "The submitted role is invalid.",
+        "generic": "Failed to load the organization members. Please try again."
+      }
+    },
     "fields": {
       "name": {
         "label": "Organization name",
@@ -160,6 +182,28 @@
   },
   "workspace": {
     "title": "Workspace details",
+    "members": {
+      "title": "Workspace members",
+      "columns": {
+        "user": "User",
+        "role": "Role",
+        "joinedAt": "Joined at"
+      },
+      "empty": "There are no members in this workspace yet.",
+      "menu": {
+        "label": "Member menu",
+        "changeRole": "Change role",
+        "delete": "Remove member"
+      },
+      "roleChangeSuccess": "The member's role was updated.",
+      "removeSuccess": "The member was removed.",
+      "errors": {
+        "forbidden": "You are not allowed to view or manage this workspace's members.",
+        "notFound": "The workspace was not found.",
+        "invalid": "The submitted role is invalid.",
+        "generic": "Failed to load the workspace members. Please try again."
+      }
+    },
     "fields": {
       "name": {
         "label": "Workspace name",

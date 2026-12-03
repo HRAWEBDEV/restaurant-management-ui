@@ -1,0 +1,338 @@
+import "@testing-library/jest-dom/vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import metaFa from "@/internalization/dictionaries/meta/fa.json";
+import sharedFa from "@/internalization/dictionaries/shared/fa.json";
+import settingsFa from "@/internalization/dictionaries/settings/fa.json";
+import shortcutsFa from "@/internalization/dictionaries/shortcuts/fa.json";
+import { DictionaryProvider } from "@/services/DictionaryProvider";
+import { LocaleProvider } from "@/internalization/LocaleProvider";
+
+import { ActiveWorkspaceContext } from "@/app/[lang]/(panel)/services/active-workspace-context";
+import type {
+  GetOrganizationMembersResponse,
+  PanelOrganization,
+} from "../../services/organization-service";
+
+vi.mock("../../services/organization-service", async (importOriginal) => {
+  const actual =
+    await importOriginal<
+      typeof import("../../services/organization-service")
+    >();
+
+  return {
+    ...actual,
+    getOrganizationMembers: vi.fn(),
+    removeOrganizationMember: vi.fn(),
+    updateOrganizationMemberRole: vi.fn(),
+  };
+});
+
+import {
+  getOrganizationMembers,
+  removeOrganizationMember,
+  updateOrganizationMemberRole,
+} from "../../services/organization-service";
+import { OrganizationMembersList } from "../OrganizationMembersList";
+
+const testOrganization: PanelOrganization = {
+  id: "org-1",
+  name: "رستوران مهر",
+  slug: "mehr",
+  logo: null,
+  description: null,
+  createdAt: "2026-01-01T00:00:00.000Z",
+  updatedAt: "2026-01-01T00:00:00.000Z",
+};
+
+const testUser = {
+  id: "user-1",
+  name: "علی رضایی",
+  email: "ali@example.com",
+  emailVerified: true,
+  image: null,
+  createdAt: "2026-01-01T00:00:00.000Z",
+  updatedAt: "2026-01-01T00:00:00.000Z",
+  username: "ali.rezaei",
+  displayUsername: "ali.rezaei",
+  firstName: "علی",
+  lastName: "رضایی",
+};
+
+const fullMember: GetOrganizationMembersResponse["members"][number] = {
+  member: {
+    id: "member-1",
+    organizationId: "org-1",
+    userId: "user-1",
+    role: "owner",
+    joinedAt: "2026-01-01T00:00:00.000Z",
+    addedBy: null,
+  },
+  organization: testOrganization,
+  user: testUser,
+  addedByUser: null,
+};
+
+const limitedMember: GetOrganizationMembersResponse["members"][number] = {
+  user: {
+    firstName: "سارا",
+    lastName: "احمدی",
+    email: "sara@example.com",
+  },
+};
+
+type ProvidersProps = {
+  organization?: PanelOrganization | null;
+  children: React.ReactNode;
+};
+
+function Providers({ organization = testOrganization, children }: ProvidersProps) {
+  const queryClient = new QueryClient({
+    defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
+  });
+
+  return (
+    <QueryClientProvider client={queryClient}>
+      <DictionaryProvider
+        meta={metaFa}
+        shared={sharedFa}
+        settings={settingsFa}
+        shortcuts={shortcutsFa}
+      >
+        <LocaleProvider locale="fa">
+          <ActiveWorkspaceContext.Provider
+            value={{
+              activeOrganization: organization,
+              activeWorkspace: null,
+              switchToWorkspace: vi.fn(),
+            }}
+          >
+            {children}
+          </ActiveWorkspaceContext.Provider>
+        </LocaleProvider>
+      </DictionaryProvider>
+    </QueryClientProvider>
+  );
+}
+
+describe("OrganizationMembersList", () => {
+  afterEach(() => {
+    cleanup();
+    vi.clearAllMocks();
+  });
+
+  it("renders nothing without an active organization", () => {
+    const { container } = render(
+      <Providers organization={null}>
+        <OrganizationMembersList />
+      </Providers>,
+    );
+
+    expect(container).toBeEmptyDOMElement();
+    expect(getOrganizationMembers).not.toHaveBeenCalled();
+  });
+
+  it("renders full member cards with user, role, and joined date", async () => {
+    vi.mocked(getOrganizationMembers).mockResolvedValue({
+      members: [fullMember],
+    });
+
+    const { container } = render(
+      <Providers>
+        <OrganizationMembersList />
+      </Providers>,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText("علی رضایی")).toBeInTheDocument();
+    });
+
+    expect(screen.getByText("ali@example.com")).toBeInTheDocument();
+    expect(
+      screen.getByText(sharedFa.organization.roles.owner),
+    ).toBeInTheDocument();
+
+    const cards = container.querySelectorAll("[role='listitem']");
+    expect(cards).toHaveLength(1);
+
+    expect(
+      screen.getByRole("button", {
+        name: sharedFa.organization.members.menu.label,
+      }),
+    ).toBeInTheDocument();
+  });
+
+  it("renders limited member cards without a menu", async () => {
+    vi.mocked(getOrganizationMembers).mockResolvedValue({
+      members: [limitedMember],
+    });
+
+    render(
+      <Providers>
+        <OrganizationMembersList />
+      </Providers>,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText("سارا احمدی")).toBeInTheDocument();
+    });
+
+    expect(screen.getByText("sara@example.com")).toBeInTheDocument();
+    expect(
+      screen.queryByText(sharedFa.organization.roles.owner),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", {
+        name: sharedFa.organization.members.menu.label,
+      }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("removes the member through the menu delete item", async () => {
+    vi.mocked(getOrganizationMembers).mockResolvedValue({
+      members: [fullMember],
+    });
+    vi.mocked(removeOrganizationMember).mockResolvedValue({
+      member: fullMember.member,
+    });
+
+    render(
+      <Providers>
+        <OrganizationMembersList />
+      </Providers>,
+    );
+
+    await waitFor(() => {
+      expect(
+        screen.getByRole("button", {
+          name: sharedFa.organization.members.menu.label,
+        }),
+      ).toBeInTheDocument();
+    });
+
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: sharedFa.organization.members.menu.label,
+      }),
+    );
+
+    const deleteItem = await screen.findByText(
+      sharedFa.organization.members.menu.delete,
+    );
+    fireEvent.click(deleteItem);
+
+    await waitFor(() => {
+      expect(removeOrganizationMember).toHaveBeenCalledWith(
+        "org-1",
+        "member-1",
+      );
+    });
+  });
+
+  it("changes the member role through the menu role submenu", async () => {
+    vi.mocked(getOrganizationMembers).mockResolvedValue({
+      members: [fullMember],
+    });
+    vi.mocked(updateOrganizationMemberRole).mockResolvedValue({
+      member: fullMember.member,
+    });
+
+    render(
+      <Providers>
+        <OrganizationMembersList />
+      </Providers>,
+    );
+
+    await waitFor(() => {
+      expect(
+        screen.getByRole("button", {
+          name: sharedFa.organization.members.menu.label,
+        }),
+      ).toBeInTheDocument();
+    });
+
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: sharedFa.organization.members.menu.label,
+      }),
+    );
+
+    const changeRoleTrigger = await screen.findByText(
+      sharedFa.organization.members.menu.changeRole,
+    );
+    fireEvent.click(changeRoleTrigger);
+
+    const adminRole = await screen.findByText(
+      sharedFa.organization.roles.admin,
+    );
+    fireEvent.click(adminRole);
+
+    await waitFor(() => {
+      expect(updateOrganizationMemberRole).toHaveBeenCalledWith(
+        "org-1",
+        "member-1",
+        { role: "admin" },
+      );
+    });
+  });
+
+  it("renders the empty state when there are no members", async () => {
+    vi.mocked(getOrganizationMembers).mockResolvedValue({ members: [] });
+
+    render(
+      <Providers>
+        <OrganizationMembersList />
+      </Providers>,
+    );
+
+    await waitFor(() => {
+      expect(
+        screen.getByText(sharedFa.organization.members.empty),
+      ).toBeInTheDocument();
+    });
+  });
+
+  it("renders the not-found message when the organization is missing", async () => {
+    vi.mocked(getOrganizationMembers).mockRejectedValue(
+      Object.assign(new Error("boom"), {
+        isAxiosError: true,
+        response: { status: 404 },
+      }),
+    );
+
+    render(
+      <Providers>
+        <OrganizationMembersList />
+      </Providers>,
+    );
+
+    await waitFor(() => {
+      expect(
+        screen.getByText(sharedFa.organization.members.errors.notFound),
+      ).toBeInTheDocument();
+    });
+  });
+
+  it("renders the generic error message when the request fails", async () => {
+    vi.mocked(getOrganizationMembers).mockRejectedValue(new Error("boom"));
+
+    render(
+      <Providers>
+        <OrganizationMembersList />
+      </Providers>,
+    );
+
+    await waitFor(() => {
+      expect(
+        screen.getByText(sharedFa.organization.members.errors.generic),
+      ).toBeInTheDocument();
+    });
+  });
+});
