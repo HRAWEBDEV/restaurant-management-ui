@@ -148,7 +148,7 @@ function UserForm({ className, ...props }: React.ComponentProps<"div">) {
 
   return (
     <div className={cn("flex flex-col gap-4", className)} {...props}>
-      <h2 className="text-lg font-semibold hidden">{dictionary.title}</h2>
+      <h2 className="text-lg font-semibold">{dictionary.title}</h2>
       <div className="flex flex-col items-center gap-4 mb-4">
         <Avatar className="size-32">
           {user?.image ? (
