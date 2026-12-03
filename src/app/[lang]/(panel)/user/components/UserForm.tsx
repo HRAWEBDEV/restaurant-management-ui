@@ -62,9 +62,7 @@ function toFormValues(user: PanelUser | null): UserInfoFormValues {
 }
 
 /** The display name is derived; empty username is omitted so the engine keeps the current one. */
-function toUpdateUserInfoBody(
-  values: UserInfoFormValues
-): UpdateUserInfoBody {
+function toUpdateUserInfoBody(values: UserInfoFormValues): UpdateUserInfoBody {
   return {
     name: `${values.firstName} ${values.lastName}`.trim(),
     firstName: values.firstName,
@@ -87,7 +85,7 @@ function UserForm({ className, ...props }: React.ComponentProps<"div">) {
         lastNameRequired: dictionary.messages.lastNameRequired,
         usernameInvalid: dictionary.messages.usernameInvalid,
       }),
-    [dictionary]
+    [dictionary],
   );
 
   const form = useForm<UserInfoFormValues>({
@@ -148,7 +146,8 @@ function UserForm({ className, ...props }: React.ComponentProps<"div">) {
   });
 
   const isSubmitting = form.formState.isSubmitting || mutation.isPending;
-  const isImagePending = imageMutation.isPending || removeImageMutation.isPending;
+  const isImagePending =
+    imageMutation.isPending || removeImageMutation.isPending;
 
   function handleFileChange(event: React.ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
@@ -162,17 +161,20 @@ function UserForm({ className, ...props }: React.ComponentProps<"div">) {
 
   return (
     <div className={cn("flex flex-col gap-4", className)} {...props}>
-      <h2 className="text-lg font-semibold">{dictionary.title}</h2>
-      <div className="flex items-center gap-4">
-        <Avatar size="lg" className="size-14">
+      <h2 className="text-lg font-semibold hidden">{dictionary.title}</h2>
+      <div className="flex flex-col items-center gap-4 mb-4">
+        <Avatar className="size-32">
           {user?.image ? (
-            <AvatarImage src={getUserImageUrl(user.image)} alt={dictionary.image.alt} />
+            <AvatarImage
+              src={getUserImageUrl(user.image)}
+              alt={dictionary.image.alt}
+            />
           ) : null}
           <AvatarFallback className="text-xl">
             {getInitials(user)}
           </AvatarFallback>
         </Avatar>
-        <div className="flex flex-col gap-2">
+        <div className="flex flex-wrap gap-2">
           <input
             ref={fileInputRef}
             type="file"
@@ -181,18 +183,9 @@ function UserForm({ className, ...props }: React.ComponentProps<"div">) {
             onChange={handleFileChange}
           />
           <Button
+            className="w-32"
             type="button"
-            variant="outline"
-            size="sm"
-            disabled={isImagePending}
-            onClick={() => fileInputRef.current?.click()}
-          >
-            <UploadIcon />
-            {dictionary.image.upload}
-          </Button>
-          <Button
-            type="button"
-            variant="ghost"
+            variant="destructive"
             size="sm"
             disabled={isImagePending || !user?.image}
             onClick={() => removeImageMutation.mutate()}
@@ -200,15 +193,25 @@ function UserForm({ className, ...props }: React.ComponentProps<"div">) {
             <TrashIcon />
             {dictionary.image.remove}
           </Button>
+          <Button
+            className="w-32"
+            type="button"
+            size="sm"
+            disabled={isImagePending}
+            onClick={() => fileInputRef.current?.click()}
+          >
+            <UploadIcon />
+            {dictionary.image.upload}
+          </Button>
         </div>
       </div>
       <form
         noValidate
         onSubmit={form.handleSubmit((values) =>
-          mutation.mutate(toUpdateUserInfoBody(values))
+          mutation.mutate(toUpdateUserInfoBody(values)),
         )}
       >
-        <FieldGroup className="max-w-md gap-4">
+        <FieldGroup className="gap-4">
           <div className="grid grid-cols-2 gap-4">
             <Controller
               name="firstName"
@@ -284,14 +287,14 @@ function UserForm({ className, ...props }: React.ComponentProps<"div">) {
               disabled
               autoComplete="email"
             />
-            <FieldDescription>
+            <FieldDescription className="hidden">
               {dictionary.fields.email.hint}
             </FieldDescription>
           </Field>
           <div className="flex flex-col gap-2 md:flex-row md:justify-end">
             <Button
               type="submit"
-              className="w-full md:w-auto"
+              className="w-full md:w-32"
               disabled={isSubmitting || !form.formState.isDirty}
             >
               {isSubmitting ? dictionary.pending : dictionary.submit}
