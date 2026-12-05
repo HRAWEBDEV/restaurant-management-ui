@@ -238,6 +238,12 @@
       },
       "roleChangeSuccess": "The member's role was updated.",
       "removeSuccess": "The member was removed.",
+      "removeConfirm": {
+        "title": "Remove workspace member",
+        "description": "Are you sure you want to remove this member from the workspace? This action cannot be undone.",
+        "confirm": "Remove",
+        "cancel": "Cancel"
+      },
       "errors": {
         "forbidden": "You are not allowed to view or manage this workspace's members.",
         "notFound": "The workspace was not found.",

@@ -1,7 +1,9 @@
 "use client";
 
+import * as React from "react";
 import {
   EllipsisIcon,
+  Loader2Icon,
   TrashIcon,
   UserPenIcon,
 } from "lucide-react";
@@ -31,6 +33,17 @@ import {
   DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogMedia,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { Spinner } from "@/components/ui/spinner";
 
 import {
@@ -78,11 +91,13 @@ function MemberMenu({
   const { shared } = useDictionary();
   const members = shared.workspace.members;
   const roles = shared.workspace.roles;
+  const removeConfirm = members.removeConfirm;
   const direction = useDirection();
   const menuAlign = direction === "rtl" ? "start" : "end";
   const queryClient = useQueryClient();
   const { activeWorkspace } = useActiveWorkspace();
   const workspaceId = activeWorkspace?.id ?? null;
+  const [removeOpen, setRemoveOpen] = React.useState(false);
 
   const invalidateMembers = () => {
     queryClient.invalidateQueries({
@@ -157,13 +172,46 @@ function MemberMenu({
         <DropdownMenuSeparator />
         <DropdownMenuItem
           variant="destructive"
-          disabled={removeMutation.isPending}
-          onClick={() => removeMutation.mutate()}
+          onClick={() => setRemoveOpen(true)}
         >
           <TrashIcon />
           {members.menu.delete}
         </DropdownMenuItem>
       </DropdownMenuContent>
+      <AlertDialog open={removeOpen} onOpenChange={setRemoveOpen}>
+        <AlertDialogContent size="sm">
+          <AlertDialogHeader>
+            <AlertDialogMedia className="text-destructive">
+              <TrashIcon />
+            </AlertDialogMedia>
+            <AlertDialogTitle>{removeConfirm.title}</AlertDialogTitle>
+            <AlertDialogDescription>
+              {removeConfirm.description}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={removeMutation.isPending}>
+              {removeConfirm.cancel}
+            </AlertDialogCancel>
+            <AlertDialogAction
+              variant="destructive"
+              disabled={removeMutation.isPending}
+              onClick={() =>
+                removeMutation.mutate(undefined, {
+                  onSuccess: () => setRemoveOpen(false),
+                })
+              }
+            >
+              {removeMutation.isPending ? (
+                <Loader2Icon className="animate-spin" />
+              ) : (
+                <TrashIcon />
+              )}
+              {removeConfirm.confirm}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </DropdownMenu>
   );
 }

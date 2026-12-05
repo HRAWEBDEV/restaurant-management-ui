@@ -220,11 +220,72 @@ describe("WorkspaceMembersList", () => {
     fireEvent.click(deleteItem);
 
     await waitFor(() => {
+      expect(
+        screen.getByText(
+          sharedFa.workspace.members.removeConfirm.description,
+        ),
+      ).toBeInTheDocument();
+    });
+
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: sharedFa.workspace.members.removeConfirm.confirm,
+      }),
+    );
+
+    await waitFor(() => {
       expect(removeWorkspaceMember).toHaveBeenCalledWith(
         "workspace-1",
         "workspace-member-1",
       );
     });
+  });
+
+  it("does not remove the member when the confirmation is canceled", async () => {
+    vi.mocked(getWorkspaceMembers).mockResolvedValue({
+      members: [testMember],
+    });
+
+    render(
+      <Providers>
+        <WorkspaceMembersList />
+      </Providers>,
+    );
+
+    await waitFor(() => {
+      expect(
+        screen.getByRole("button", {
+          name: sharedFa.workspace.members.menu.label,
+        }),
+      ).toBeInTheDocument();
+    });
+
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: sharedFa.workspace.members.menu.label,
+      }),
+    );
+
+    const deleteItem = await screen.findByText(
+      sharedFa.workspace.members.menu.delete,
+    );
+    fireEvent.click(deleteItem);
+
+    fireEvent.click(
+      await screen.findByRole("button", {
+        name: sharedFa.workspace.members.removeConfirm.cancel,
+      }),
+    );
+
+    await waitFor(() => {
+      expect(
+        screen.queryByText(
+          sharedFa.workspace.members.removeConfirm.description,
+        ),
+      ).not.toBeInTheDocument();
+    });
+
+    expect(removeWorkspaceMember).not.toHaveBeenCalled();
   });
 
   it("changes the member role through the menu role submenu", async () => {
