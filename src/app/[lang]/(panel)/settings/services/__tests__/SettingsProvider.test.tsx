@@ -15,6 +15,7 @@ import { LocaleProvider } from "@/internalization/LocaleProvider";
 
 import { UserContext } from "@/app/[lang]/(panel)/services/user-context";
 import { ActiveWorkspaceContext } from "@/app/[lang]/(panel)/services/active-workspace-context";
+import { WorkspaceContext } from "@/app/[lang]/(panel)/workspaces/services/workspace-context";
 import { AppearanceProvider } from "../AppearanceProvider";
 import { SettingsProvider } from "../SettingsProvider";
 import { SETTINGS_PANELS, useSettings } from "../settings-context";
@@ -73,7 +74,17 @@ function Providers({ children }: { children: ReactNode }) {
                   switchToWorkspace: () => {},
                 }}
               >
-                {children}
+                <WorkspaceContext.Provider
+                  value={{
+                    workspaces: null,
+                    isLoading: false,
+                    isFetching: false,
+                    isError: false,
+                    isSuccess: true,
+                  }}
+                >
+                  {children}
+                </WorkspaceContext.Provider>
               </ActiveWorkspaceContext.Provider>
             </UserContext.Provider>
           </QueryClientProvider>

@@ -248,12 +248,23 @@
       "admin": "Admin",
       "member": "Member"
     },
-    "memberHint": "You need the admin role to edit the workspace details.",
-    "messages": {
-      "nameRequired": "Enter the workspace name.",
-      "nameTooLong": "The workspace name can be at most 100 characters."
-    },
-    "submit": "Save changes",
+  "memberHint": "You need the admin role to edit the workspace details.",
+  "messages": {
+    "nameRequired": "Enter the workspace name.",
+    "nameTooLong": "The workspace name can be at most 100 characters."
+  },
+  "createTitle": "Add workspace",
+  "createDescription": "Enter a name and description for the new workspace. You will be switched to it after creation.",
+  "createSubmit": "Create",
+  "createPending": "Creating…",
+  "createSuccess": "The new workspace was created.",
+  "createErrors": {
+    "invalid": "The submitted details are invalid.",
+    "forbidden": "You are not allowed to create a workspace in this organization.",
+    "notFound": "The organization was not found.",
+    "generic": "Failed to create the workspace. Please try again."
+  },
+  "submit": "Save changes",
     "pending": "Saving…",
     "success": "Workspace details updated.",
     "errors": {

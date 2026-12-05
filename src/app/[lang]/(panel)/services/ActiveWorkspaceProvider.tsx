@@ -16,6 +16,7 @@ import { parseActiveSlugs } from "../utils/parse-active-slugs";
 import {
   ActiveWorkspaceContext,
   type ActiveWorkspaceContextValue,
+  type ActiveWorkspaceFallback,
 } from "./active-workspace-context";
 import { ActiveWorkspaceGate } from "./ActiveWorkspaceGate";
 
@@ -36,23 +37,33 @@ function ActiveWorkspaceProvider({ children }: ActiveWorkspaceProviderProps) {
   );
 
   const switchToWorkspace = useCallback(
-    (targetOrganizationId: string, targetWorkspaceId: string) => {
-      const targetOrganization = organizations?.find(
-        (organization) => organization.id === targetOrganizationId,
-      );
-      const targetWorkspaceItem = workspaces?.find(
-        (item) =>
-          item.workspace.id === targetWorkspaceId &&
-          item.workspace.organizationId === targetOrganizationId,
-      );
+    (
+      targetOrganizationId: string,
+      targetWorkspaceId: string,
+      fallback?: ActiveWorkspaceFallback,
+    ) => {
+      const targetOrganization =
+        organizations?.find(
+          (organization) => organization.id === targetOrganizationId,
+        ) ??
+        fallback?.organization ??
+        null;
+      const targetWorkspace =
+        workspaces?.find(
+          (item) =>
+            item.workspace.id === targetWorkspaceId &&
+            item.workspace.organizationId === targetOrganizationId,
+        )?.workspace ??
+        fallback?.workspace ??
+        null;
 
-      if (!targetOrganization || !targetWorkspaceItem) return;
+      if (!targetOrganization || !targetWorkspace) return;
 
       setActiveOrganization(targetOrganization);
-      setActiveWorkspace(targetWorkspaceItem.workspace);
+      setActiveWorkspace(targetWorkspace);
 
       router.push(
-        `/${locale}/${targetOrganization.slug}/${targetWorkspaceItem.workspace.slug}`,
+        `/${locale}/${targetOrganization.slug}/${targetWorkspace.slug}`,
       );
     },
     [organizations, workspaces, locale, router],

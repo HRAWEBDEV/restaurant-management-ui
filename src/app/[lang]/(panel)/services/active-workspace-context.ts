@@ -5,10 +5,19 @@ import type { PanelWorkspace } from "../workspaces/services/workspace-service";
 
 import { OutOfContextError } from "@/utils/out-of-context";
 
+type ActiveWorkspaceFallback = {
+  organization: PanelOrganization;
+  workspace: PanelWorkspace;
+};
+
 type ActiveWorkspaceContextValue = {
   activeOrganization: PanelOrganization | null;
   activeWorkspace: PanelWorkspace | null;
-  switchToWorkspace: (organizationId: string, workspaceId: string) => void;
+  switchToWorkspace: (
+    organizationId: string,
+    workspaceId: string,
+    fallback?: ActiveWorkspaceFallback,
+  ) => void;
 };
 
 const ActiveWorkspaceContext =
@@ -27,5 +36,5 @@ function useActiveWorkspace(): ActiveWorkspaceContextValue {
   return context;
 }
 
-export type { ActiveWorkspaceContextValue };
+export type { ActiveWorkspaceContextValue, ActiveWorkspaceFallback };
 export { ActiveWorkspaceContext, useActiveWorkspace };

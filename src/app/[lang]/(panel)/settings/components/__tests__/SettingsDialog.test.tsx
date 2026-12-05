@@ -11,6 +11,10 @@ import shortcutsFa from "@/internalization/dictionaries/shortcuts/fa.json";
 import { DictionaryProvider } from "@/services/DictionaryProvider";
 
 import { UserContext } from "@/app/[lang]/(panel)/services/user-context";
+import { ActiveWorkspaceContext } from "@/app/[lang]/(panel)/services/active-workspace-context";
+import type { PanelOrganization } from "@/app/[lang]/(panel)/organizations/services/organization-service";
+import type { PanelWorkspace } from "@/app/[lang]/(panel)/workspaces/services/workspace-service";
+import { WorkspaceContext } from "@/app/[lang]/(panel)/workspaces/services/workspace-context";
 import { AppearanceProvider } from "../../services/AppearanceProvider";
 import { SettingsProvider } from "../../services/SettingsProvider";
 import {
@@ -27,6 +31,27 @@ function OpenButton() {
     </button>
   );
 }
+
+const testOrganization: PanelOrganization = {
+  id: "0b14d782-51e7-4a0e-9e0a-2a2f6b6f1f01",
+  name: "Restaurant",
+  slug: "restaurant",
+  logo: null,
+  description: null,
+  createdAt: "2026-01-01T00:00:00.000Z",
+  updatedAt: "2026-01-01T00:00:00.000Z",
+};
+
+const testWorkspace: PanelWorkspace = {
+  id: "8f3c1a4e-6b7d-4c2a-9e1f-0d5b7a3c2e01",
+  organizationId: testOrganization.id,
+  name: "Main Branch",
+  slug: "main-branch",
+  description: null,
+  createdBy: null,
+  createdAt: "2026-01-01T00:00:00.000Z",
+  updatedAt: "2026-01-01T00:00:00.000Z",
+};
 
 function Providers({ children }: { children: ReactNode }) {
   const queryClient = new QueryClient({
@@ -59,7 +84,38 @@ function Providers({ children }: { children: ReactNode }) {
               isSuccess: true,
             }}
           >
-            <SettingsProvider>{children}</SettingsProvider>
+            <ActiveWorkspaceContext.Provider
+              value={{
+                activeOrganization: testOrganization,
+                activeWorkspace: testWorkspace,
+                switchToWorkspace: () => {},
+              }}
+            >
+              <WorkspaceContext.Provider
+                value={{
+                  workspaces: [
+                    {
+                      workspace: testWorkspace,
+                      organization: testOrganization,
+                      member: {
+                        id: "c2a5e8f0-1d3b-4a6c-8e9f-2b4d6a8c0e02",
+                        organizationId: testOrganization.id,
+                        userId: "user-1",
+                        role: "owner",
+                        joinedAt: "2026-01-01T00:00:00.000Z",
+                        addedBy: null,
+                      },
+                    },
+                  ],
+                  isLoading: false,
+                  isFetching: false,
+                  isError: false,
+                  isSuccess: true,
+                }}
+              >
+                <SettingsProvider>{children}</SettingsProvider>
+              </WorkspaceContext.Provider>
+            </ActiveWorkspaceContext.Provider>
           </UserContext.Provider>
         </QueryClientProvider>
       </AppearanceProvider>

@@ -7,6 +7,7 @@ import { Controller, useForm } from "react-hook-form";
 import { toast } from "sonner";
 
 import { useActiveWorkspace } from "@/app/[lang]/(panel)/services/active-workspace-context";
+import { useWorkspaces } from "@/app/[lang]/(panel)/workspaces/services/workspace-context";
 import { cn } from "@/lib/utils";
 import { useDictionary } from "@/services/dictionary-context";
 import { Button } from "@/components/ui/button";
@@ -25,6 +26,8 @@ import { createWorkspaceInfoFormSchema } from "../schemas/workspace-info-schema"
 import type { WorkspaceInfoFormValues } from "../schemas/workspace-info-schema";
 import {
   WORKSPACES_PATH,
+  createWorkspace,
+  getCreateWorkspaceErrorStatus,
   getUpdateWorkspaceErrorStatus,
   getWorkspace,
   updateWorkspace,
@@ -35,6 +38,13 @@ import type {
   PanelWorkspace,
 } from "../services/workspace-service";
 
+type WorkspaceFormProps = {
+  /** The workspace to edit, or `null` to create a new workspace. */
+  workspaceId: string | null;
+  /** Called after a new workspace was created and the switch started. */
+  onCreated?: () => void;
+} & React.ComponentProps<"div">;
+
 function toFormValues(
   workspace: PanelWorkspace | null,
 ): WorkspaceInfoFormValues {
@@ -44,19 +54,29 @@ function toFormValues(
   };
 }
 
-/** An empty description means "cleared" and is sent as `null` to the engine. */
-function toUpdateWorkspaceInfoBody(values: WorkspaceInfoFormValues) {
+/**
+ * An empty description means "cleared" and is sent as `null` to the engine.
+ * Shared by both modes — the create and update bodies accept the same shape.
+ */
+function toWorkspaceInfoBody(values: WorkspaceInfoFormValues) {
   return {
     name: values.name,
     description: values.description ? values.description : null,
   };
 }
 
-function WorkspaceForm({ className, ...props }: React.ComponentProps<"div">) {
+function WorkspaceForm({
+  workspaceId,
+  onCreated,
+  className,
+  ...props
+}: WorkspaceFormProps) {
   const { shared } = useDictionary();
   const dictionary = shared.workspace;
-  const { activeWorkspace } = useActiveWorkspace();
-  const workspaceId = activeWorkspace?.id ?? null;
+  const { activeOrganization, switchToWorkspace } = useActiveWorkspace();
+  const { workspaces } = useWorkspaces();
+  const isCreateMode = workspaceId === null;
+  const organizationId = activeOrganization?.id ?? null;
   const queryClient = useQueryClient();
 
   const { data: detail, isLoading, isError } = useQuery({
@@ -65,7 +85,7 @@ function WorkspaceForm({ className, ...props }: React.ComponentProps<"div">) {
     enabled: workspaceId !== null,
   });
 
-  const workspace = detail?.workspace ?? activeWorkspace;
+  const workspace = detail?.workspace ?? null;
 
   // Mirrors the engine's `effectiveWorkspaceRole`: organization owners hold
   // the workspace admin role implicitly on every workspace of their
@@ -74,6 +94,16 @@ function WorkspaceForm({ className, ...props }: React.ComponentProps<"div">) {
   const workspaceRole = detail?.workspaceMembership?.role ?? null;
   const effectiveRole = workspaceRole ?? (isOrganizationOwner ? "admin" : null);
   const canEdit = workspaceRole === "admin" || isOrganizationOwner;
+
+  // Create permission mirrors the engine's `workspace:create` rule: only
+  // organization owners and admins may create workspaces. The role comes
+  // from the cached workspaces list — every membership row of the active
+  // organization carries it.
+  const activeOrganizationRole = workspaces?.find(
+    (item) => item.organization.id === organizationId,
+  )?.member.role;
+  const canCreate =
+    activeOrganizationRole === "owner" || activeOrganizationRole === "admin";
 
   const schema = useMemo(
     () =>
@@ -86,7 +116,7 @@ function WorkspaceForm({ className, ...props }: React.ComponentProps<"div">) {
 
   const form = useForm<WorkspaceInfoFormValues>({
     resolver: zodResolver(schema),
-    values: toFormValues(workspace ?? null),
+    values: toFormValues(isCreateMode ? null : workspace),
     resetOptions: { keepDirtyValues: true },
   });
 
@@ -112,8 +142,32 @@ function WorkspaceForm({ className, ...props }: React.ComponentProps<"div">) {
 
   const mutation = useMutation({
     mutationFn: (values: WorkspaceInfoFormValues) =>
-      updateWorkspace(workspaceId!, toUpdateWorkspaceInfoBody(values)),
-    onSuccess: (data) => {
+      isCreateMode
+        ? createWorkspace({
+            organizationId: organizationId!,
+            ...toWorkspaceInfoBody(values),
+          })
+        : updateWorkspace(workspaceId!, toWorkspaceInfoBody(values)),
+    onSuccess: async (data) => {
+      if (isCreateMode) {
+        toast.success(dictionary.createSuccess);
+
+        // Refresh the list first so the new workspace shows up in the
+        // switcher; the switch itself falls back to the created workspace
+        // in case the refetched list has not propagated yet.
+        await queryClient.invalidateQueries({ queryKey: [WORKSPACES_PATH] });
+
+        if (data.workspace && activeOrganization) {
+          switchToWorkspace(activeOrganization.id, data.workspace.id, {
+            organization: activeOrganization,
+            workspace: data.workspace,
+          });
+        }
+
+        onCreated?.();
+        return;
+      }
+
       setWorkspaceData(workspaceId!, {
         workspace: data.workspace,
         organization: detail?.organization ?? null,
@@ -123,16 +177,21 @@ function WorkspaceForm({ className, ...props }: React.ComponentProps<"div">) {
       toast.success(dictionary.success);
     },
     onError: (error) => {
-      const status = getUpdateWorkspaceErrorStatus(error);
+      const status = isCreateMode
+        ? getCreateWorkspaceErrorStatus(error)
+        : getUpdateWorkspaceErrorStatus(error);
+      const messages = isCreateMode
+        ? dictionary.createErrors
+        : dictionary.errors;
 
       const message =
         status === 400
-          ? dictionary.errors.invalid
+          ? messages.invalid
           : status === 403
-            ? dictionary.errors.forbidden
+            ? messages.forbidden
             : status === 404
-              ? dictionary.errors.notFound
-              : dictionary.errors.generic;
+              ? messages.notFound
+              : messages.generic;
 
       toast.error(message);
     },
@@ -140,31 +199,35 @@ function WorkspaceForm({ className, ...props }: React.ComponentProps<"div">) {
 
   const isSubmitting = form.formState.isSubmitting || mutation.isPending;
 
-  if (!workspaceId) {
-    return null;
-  }
+  if (isCreateMode) {
+    if (!organizationId || !canCreate) {
+      return null;
+    }
+  } else {
+    if (isLoading) {
+      return (
+        <div className={cn("flex justify-center py-8", className)} {...props}>
+          <Spinner className="size-6" />
+        </div>
+      );
+    }
 
-  if (isLoading) {
-    return (
-      <div className={cn("flex justify-center py-8", className)} {...props}>
-        <Spinner className="size-6" />
-      </div>
-    );
-  }
-
-  if (isError || !workspace) {
-    return (
-      <div className={cn("flex justify-center py-8", className)} {...props}>
-        <p className="text-sm text-muted-foreground">
-          {dictionary.errors.generic}
-        </p>
-      </div>
-    );
+    if (isError || !workspace) {
+      return (
+        <div className={cn("flex justify-center py-8", className)} {...props}>
+          <p className="text-sm text-muted-foreground">
+            {dictionary.errors.generic}
+          </p>
+        </div>
+      );
+    }
   }
 
   return (
     <div className={cn("flex flex-col gap-4", className)} {...props}>
-      <h2 className="text-lg font-semibold">{dictionary.title}</h2>
+      <h2 className="text-lg font-semibold">
+        {isCreateMode ? dictionary.createTitle : dictionary.title}
+      </h2>
       <form
         noValidate
         onSubmit={form.handleSubmit((values) => mutation.mutate(values))}
@@ -183,7 +246,7 @@ function WorkspaceForm({ className, ...props }: React.ComponentProps<"div">) {
                   id={field.name}
                   placeholder={dictionary.fields.name.placeholder}
                   aria-invalid={fieldState.invalid}
-                  disabled={!canEdit}
+                  disabled={!isCreateMode && !canEdit}
                 />
                 {fieldState.invalid && (
                   <FieldError errors={[fieldState.error]} />
@@ -204,44 +267,61 @@ function WorkspaceForm({ className, ...props }: React.ComponentProps<"div">) {
                   id={field.name}
                   placeholder={dictionary.fields.description.placeholder}
                   className="min-h-20"
-                  disabled={!canEdit}
+                  disabled={!isCreateMode && !canEdit}
                 />
               </Field>
             )}
           />
-          <Field>
-            <FieldLabel htmlFor="workspace-form-slug">
-              {dictionary.fields.slug.label}
-            </FieldLabel>
-            <Input
-              id="workspace-form-slug"
-              value={workspace.slug}
-              disabled
-              readOnly
-            />
-            <FieldDescription>{dictionary.fields.slug.hint}</FieldDescription>
-          </Field>
-          <Field>
-            <FieldLabel htmlFor="workspace-form-role">
-              {dictionary.fields.role.label}
-            </FieldLabel>
-            <Input
-              id="workspace-form-role"
-              value={effectiveRole ? dictionary.roles[effectiveRole] : ""}
-              disabled
-              readOnly
-            />
-            {!canEdit && (
-              <FieldDescription>{dictionary.memberHint}</FieldDescription>
-            )}
-          </Field>
+          {!isCreateMode && workspace && (
+            <>
+              <Field>
+                <FieldLabel htmlFor="workspace-form-slug">
+                  {dictionary.fields.slug.label}
+                </FieldLabel>
+                <Input
+                  id="workspace-form-slug"
+                  value={workspace.slug}
+                  disabled
+                  readOnly
+                />
+                <FieldDescription>
+                  {dictionary.fields.slug.hint}
+                </FieldDescription>
+              </Field>
+              <Field>
+                <FieldLabel htmlFor="workspace-form-role">
+                  {dictionary.fields.role.label}
+                </FieldLabel>
+                <Input
+                  id="workspace-form-role"
+                  value={effectiveRole ? dictionary.roles[effectiveRole] : ""}
+                  disabled
+                  readOnly
+                />
+                {!canEdit && (
+                  <FieldDescription>
+                    {dictionary.memberHint}
+                  </FieldDescription>
+                )}
+              </Field>
+            </>
+          )}
           <div className="flex flex-col gap-2 md:flex-row md:justify-end">
             <Button
               type="submit"
               className="w-full md:w-32"
-              disabled={isSubmitting || !canEdit || !form.formState.isDirty}
+              disabled={
+                isSubmitting ||
+                (!isCreateMode && (!canEdit || !form.formState.isDirty))
+              }
             >
-              {isSubmitting ? dictionary.pending : dictionary.submit}
+              {isSubmitting
+                ? isCreateMode
+                  ? dictionary.createPending
+                  : dictionary.pending
+                : isCreateMode
+                  ? dictionary.createSubmit
+                  : dictionary.submit}
             </Button>
           </div>
         </FieldGroup>
@@ -251,3 +331,4 @@ function WorkspaceForm({ className, ...props }: React.ComponentProps<"div">) {
 }
 
 export { WorkspaceForm };
+export type { WorkspaceFormProps };

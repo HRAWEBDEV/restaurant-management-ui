@@ -9,6 +9,7 @@ import {
   DialogDescription,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { useActiveWorkspace } from "@/app/[lang]/(panel)/services/active-workspace-context";
 import {
   Sidebar,
   SidebarContent,
@@ -56,6 +57,7 @@ function SettingsDialog() {
   const { isOpen, activePanel, close, setActivePanel } = useSettings();
   const navItems = useSettingsNavItems();
   const { settings } = useDictionary();
+  const { activeWorkspace } = useActiveWorkspace();
   const direction = useDirection();
   const side = direction === "rtl" ? "right" : "left";
 
@@ -123,7 +125,7 @@ function SettingsDialog() {
               ) : null}
               {activePanel === "workspace" ? (
                 <div className="w-[min(25rem,100%)] mx-auto">
-                  <WorkspaceForm />
+                  <WorkspaceForm workspaceId={activeWorkspace?.id ?? null} />
                 </div>
               ) : null}
               {activePanel === "workspaceMembers" ? (

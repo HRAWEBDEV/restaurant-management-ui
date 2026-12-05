@@ -15,6 +15,10 @@ import shortcutsFa from "@/internalization/dictionaries/shortcuts/fa.json";
 import { DictionaryProvider } from "@/services/DictionaryProvider";
 
 import { ActiveWorkspaceContext } from "@/app/[lang]/(panel)/services/active-workspace-context";
+import {
+  WorkspaceContext,
+  type WorkspaceContextValue,
+} from "../../services/workspace-context";
 import type { PanelOrganization } from "@/app/[lang]/(panel)/organizations/services/organization-service";
 
 import type { PanelWorkspace } from "../../services/workspace-service";
@@ -27,10 +31,12 @@ vi.mock("../../services/workspace-service", async (importOriginal) => {
     ...actual,
     getWorkspace: vi.fn(),
     updateWorkspace: vi.fn(),
+    createWorkspace: vi.fn(),
   };
 });
 
 import {
+  createWorkspace,
   getWorkspace,
   updateWorkspace,
 } from "../../services/workspace-service";
@@ -43,6 +49,7 @@ vi.mocked(getWorkspace).mockResolvedValue({
   workspaceMembership: null,
 });
 vi.mocked(updateWorkspace).mockResolvedValue({ workspace: null });
+vi.mocked(createWorkspace).mockResolvedValue({ workspace: null });
 
 const testWorkspace: PanelWorkspace = {
   id: "workspace-1",
@@ -85,16 +92,34 @@ const testWorkspaceMembership = {
 };
 
 const dictionary = sharedFa.workspace;
+const switchToWorkspace = vi.fn();
 
 type ProvidersProps = {
-  workspace?: PanelWorkspace | null;
+  organizationMemberRole?: "owner" | "admin" | "member";
   children: React.ReactNode;
 };
 
-function Providers({ workspace = testWorkspace, children }: ProvidersProps) {
+function Providers({
+  organizationMemberRole = "owner",
+  children,
+}: ProvidersProps) {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
   });
+
+  const workspaceContextValue: WorkspaceContextValue = {
+    workspaces: [
+      {
+        workspace: testWorkspace,
+        organization: testOrganization,
+        member: { ...testMembership, role: organizationMemberRole },
+      },
+    ],
+    isLoading: false,
+    isFetching: false,
+    isError: false,
+    isSuccess: true,
+  };
 
   return (
     <QueryClientProvider client={queryClient}>
@@ -107,11 +132,13 @@ function Providers({ workspace = testWorkspace, children }: ProvidersProps) {
         <ActiveWorkspaceContext.Provider
           value={{
             activeOrganization: testOrganization,
-            activeWorkspace: workspace,
-            switchToWorkspace: vi.fn(),
+            activeWorkspace: testWorkspace,
+            switchToWorkspace,
           }}
         >
-          {children}
+          <WorkspaceContext.Provider value={workspaceContextValue}>
+            {children}
+          </WorkspaceContext.Provider>
         </ActiveWorkspaceContext.Provider>
       </DictionaryProvider>
     </QueryClientProvider>
@@ -150,203 +177,339 @@ function getInput(
 }
 
 describe("WorkspaceForm", () => {
-  afterEach(cleanup);
-
-  it("renders the workspace fields prefilled with the active workspace", async () => {
-    setupProviders("owner", "admin");
-
-    const { container } = render(
-      <Providers>
-        <WorkspaceForm />
-      </Providers>
-    );
-
-    await waitFor(() => {
-      expect(getInput(container, "name")).toHaveValue(testWorkspace.name);
-    });
-
-    expect(getInput(container, "description", "textarea")).toHaveValue(
-      testWorkspace.description
-    );
-
-    const slugInput = screen.getByLabelText(dictionary.fields.slug.label);
-
-    expect(slugInput).toHaveValue(testWorkspace.slug);
-    expect(slugInput).toBeDisabled();
-
-    const roleInput = screen.getByLabelText(dictionary.fields.role.label);
-
-    expect(roleInput).toHaveValue(dictionary.roles.admin);
-    expect(roleInput).toBeDisabled();
+  afterEach(() => {
+    cleanup();
+    switchToWorkspace.mockClear();
   });
 
-  it("shows the organization owner as an implicit admin without a workspace membership", async () => {
-    setupProviders("owner", null);
+  describe("update mode", () => {
+    it("renders the workspace fields prefilled with the active workspace", async () => {
+      setupProviders("owner", "admin");
 
-    const { container } = render(
-      <Providers>
-        <WorkspaceForm />
-      </Providers>
-    );
+      const { container } = render(
+        <Providers>
+          <WorkspaceForm workspaceId="workspace-1" />
+        </Providers>
+      );
 
-    await waitFor(() => {
-      expect(getInput(container, "name")).toHaveValue(testWorkspace.name);
+      await waitFor(() => {
+        expect(getInput(container, "name")).toHaveValue(testWorkspace.name);
+      });
+
+      expect(getInput(container, "description", "textarea")).toHaveValue(
+        testWorkspace.description
+      );
+
+      const slugInput = screen.getByLabelText(dictionary.fields.slug.label);
+
+      expect(slugInput).toHaveValue(testWorkspace.slug);
+      expect(slugInput).toBeDisabled();
+
+      const roleInput = screen.getByLabelText(dictionary.fields.role.label);
+
+      expect(roleInput).toHaveValue(dictionary.roles.admin);
+      expect(roleInput).toBeDisabled();
     });
 
-    const roleInput = screen.getByLabelText(dictionary.fields.role.label);
+    it("shows the organization owner as an implicit admin without a workspace membership", async () => {
+      setupProviders("owner", null);
 
-    expect(roleInput).toHaveValue(dictionary.roles.admin);
-    expect(roleInput).toBeDisabled();
+      const { container } = render(
+        <Providers>
+          <WorkspaceForm workspaceId="workspace-1" />
+        </Providers>
+      );
 
-    expect(getInput(container, "name")).toBeEnabled();
-    expect(getInput(container, "description", "textarea")).toBeEnabled();
-  });
+      await waitFor(() => {
+        expect(getInput(container, "name")).toHaveValue(testWorkspace.name);
+      });
 
-  it("keeps the save button disabled until the details are changed", async () => {
-    setupProviders("owner", "admin");
+      const roleInput = screen.getByLabelText(dictionary.fields.role.label);
 
-    const { container } = render(
-      <Providers>
-        <WorkspaceForm />
-      </Providers>
-    );
+      expect(roleInput).toHaveValue(dictionary.roles.admin);
+      expect(roleInput).toBeDisabled();
 
-    await waitFor(() => {
-      expect(getInput(container, "name")).toHaveValue(testWorkspace.name);
+      expect(getInput(container, "name")).toBeEnabled();
+      expect(getInput(container, "description", "textarea")).toBeEnabled();
     });
 
-    const saveButton = screen.getByRole("button", { name: dictionary.submit });
+    it("keeps the save button disabled until the details are changed", async () => {
+      setupProviders("owner", "admin");
 
-    expect(saveButton).toBeDisabled();
+      const { container } = render(
+        <Providers>
+          <WorkspaceForm workspaceId="workspace-1" />
+        </Providers>
+      );
 
-    fireEvent.change(getInput(container, "name"), {
-      target: { value: "شعبه شمال" },
-    });
+      await waitFor(() => {
+        expect(getInput(container, "name")).toHaveValue(testWorkspace.name);
+      });
 
-    expect(saveButton).toBeEnabled();
+      const saveButton = screen.getByRole("button", { name: dictionary.submit });
 
-    fireEvent.click(saveButton);
+      expect(saveButton).toBeDisabled();
 
-    await waitFor(() => {
-      expect(updateWorkspace).toHaveBeenCalledWith("workspace-1", {
-        name: "شعبه شمال",
-        description: testWorkspace.description,
+      fireEvent.change(getInput(container, "name"), {
+        target: { value: "شعبه شمال" },
+      });
+
+      expect(saveButton).toBeEnabled();
+
+      fireEvent.click(saveButton);
+
+      await waitFor(() => {
+        expect(updateWorkspace).toHaveBeenCalledWith("workspace-1", {
+          name: "شعبه شمال",
+          description: testWorkspace.description,
+        });
       });
     });
-  });
 
-  it("sends a cleared description as null", async () => {
-    setupProviders("owner", "admin");
+    it("sends a cleared description as null", async () => {
+      setupProviders("owner", "admin");
 
-    const { container } = render(
-      <Providers>
-        <WorkspaceForm />
-      </Providers>
-    );
+      const { container } = render(
+        <Providers>
+          <WorkspaceForm workspaceId="workspace-1" />
+        </Providers>
+      );
 
-    await waitFor(() => {
-      expect(getInput(container, "name")).toHaveValue(testWorkspace.name);
-    });
+      await waitFor(() => {
+        expect(getInput(container, "name")).toHaveValue(testWorkspace.name);
+      });
 
-    fireEvent.change(getInput(container, "description", "textarea"), {
-      target: { value: "" },
-    });
-    fireEvent.click(screen.getByRole("button", { name: dictionary.submit }));
+      fireEvent.change(getInput(container, "description", "textarea"), {
+        target: { value: "" },
+      });
+      fireEvent.click(screen.getByRole("button", { name: dictionary.submit }));
 
-    await waitFor(() => {
-      expect(updateWorkspace).toHaveBeenCalledWith("workspace-1", {
-        name: testWorkspace.name,
-        description: null,
+      await waitFor(() => {
+        expect(updateWorkspace).toHaveBeenCalledWith("workspace-1", {
+          name: testWorkspace.name,
+          description: null,
+        });
       });
     });
-  });
 
-  it("does not call the update action when the name is missing", async () => {
-    setupProviders("owner", "admin");
+    it("does not call the update action when the name is missing", async () => {
+      setupProviders("owner", "admin");
 
-    const { container } = render(
-      <Providers>
-        <WorkspaceForm />
-      </Providers>
-    );
+      const { container } = render(
+        <Providers>
+          <WorkspaceForm workspaceId="workspace-1" />
+        </Providers>
+      );
 
-    await waitFor(() => {
-      expect(getInput(container, "name")).toHaveValue(testWorkspace.name);
+      await waitFor(() => {
+        expect(getInput(container, "name")).toHaveValue(testWorkspace.name);
+      });
+
+      fireEvent.change(getInput(container, "name"), {
+        target: { value: "" },
+      });
+
+      fireEvent.click(screen.getByRole("button", { name: dictionary.submit }));
+
+      await waitFor(() => {
+        expect(
+          screen.getByText(dictionary.messages.nameRequired)
+        ).toBeInTheDocument();
+      });
+      expect(updateWorkspace).not.toHaveBeenCalled();
     });
 
-    fireEvent.change(getInput(container, "name"), {
-      target: { value: "" },
+    it("disables editing for workspace members", async () => {
+      setupProviders("member", "member");
+
+      const { container } = render(
+        <Providers>
+          <WorkspaceForm workspaceId="workspace-1" />
+        </Providers>
+      );
+
+      await waitFor(() => {
+        expect(getInput(container, "name")).toHaveValue(testWorkspace.name);
+      });
+
+      expect(getInput(container, "name")).toBeDisabled();
+      expect(getInput(container, "description", "textarea")).toBeDisabled();
+
+      const saveButton = screen.getByRole("button", { name: dictionary.submit });
+
+      expect(saveButton).toBeDisabled();
+
+      const roleInput = screen.getByLabelText(dictionary.fields.role.label);
+
+      expect(roleInput).toHaveValue(dictionary.roles.member);
+      expect(roleInput).toBeDisabled();
+      expect(screen.getByText(dictionary.memberHint)).toBeInTheDocument();
     });
 
-    fireEvent.click(screen.getByRole("button", { name: dictionary.submit }));
+    it("allows editing for workspace admins without an organization owner role", async () => {
+      setupProviders("admin", "admin");
 
-    await waitFor(() => {
+      const { container } = render(
+        <Providers>
+          <WorkspaceForm workspaceId="workspace-1" />
+        </Providers>
+      );
+
+      await waitFor(() => {
+        expect(getInput(container, "name")).toHaveValue(testWorkspace.name);
+      });
+
+      expect(getInput(container, "name")).toBeEnabled();
+      expect(getInput(container, "description", "textarea")).toBeEnabled();
+
+      fireEvent.change(getInput(container, "name"), {
+        target: { value: "شعبه شمال" },
+      });
+
       expect(
-        screen.getByText(dictionary.messages.nameRequired)
+        screen.getByRole("button", { name: dictionary.submit })
+      ).toBeEnabled();
+    });
+  });
+
+  describe("create mode", () => {
+    it("renders only the name and description fields for creation", async () => {
+      const { container } = render(
+        <Providers>
+          <WorkspaceForm workspaceId={null} />
+        </Providers>
+      );
+
+      await waitFor(() => {
+        expect(getInput(container, "name")).toHaveValue("");
+      });
+
+      expect(getInput(container, "description", "textarea")).toHaveValue("");
+      expect(
+        screen.getByRole("heading", { name: dictionary.createTitle })
       ).toBeInTheDocument();
-    });
-    expect(updateWorkspace).not.toHaveBeenCalled();
-  });
+      expect(
+        screen.queryByLabelText(dictionary.fields.slug.label)
+      ).not.toBeInTheDocument();
+      expect(
+        screen.queryByLabelText(dictionary.fields.role.label)
+      ).not.toBeInTheDocument();
 
-  it("disables editing for workspace members", async () => {
-    setupProviders("member", "member");
-
-    const { container } = render(
-      <Providers>
-        <WorkspaceForm />
-      </Providers>
-    );
-
-    await waitFor(() => {
-      expect(getInput(container, "name")).toHaveValue(testWorkspace.name);
+      expect(
+        screen.getByRole("button", { name: dictionary.createSubmit })
+      ).toBeEnabled();
     });
 
-    expect(getInput(container, "name")).toBeDisabled();
-    expect(getInput(container, "description", "textarea")).toBeDisabled();
+    it("creates the workspace in the active organization and switches to it", async () => {
+      const createdWorkspace: PanelWorkspace = {
+        ...testWorkspace,
+        id: "workspace-2",
+        name: "شعبه شمال",
+        slug: "north",
+      };
+      vi.mocked(createWorkspace).mockResolvedValue({
+        workspace: createdWorkspace,
+      });
 
-    const saveButton = screen.getByRole("button", { name: dictionary.submit });
+      const { container } = render(
+        <Providers>
+          <WorkspaceForm workspaceId={null} />
+        </Providers>
+      );
 
-    expect(saveButton).toBeDisabled();
+      await waitFor(() => {
+        expect(getInput(container, "name")).toHaveValue("");
+      });
 
-    const roleInput = screen.getByLabelText(dictionary.fields.role.label);
+      fireEvent.change(getInput(container, "name"), {
+        target: { value: "شعبه شمال" },
+      });
+      fireEvent.click(
+        screen.getByRole("button", { name: dictionary.createSubmit })
+      );
 
-    expect(roleInput).toHaveValue(dictionary.roles.member);
-    expect(roleInput).toBeDisabled();
-    expect(screen.getByText(dictionary.memberHint)).toBeInTheDocument();
-  });
+      await waitFor(() => {
+        expect(createWorkspace).toHaveBeenCalledWith({
+          organizationId: "org-1",
+          name: "شعبه شمال",
+          description: null,
+        });
+      });
 
-  it("allows editing for workspace admins without an organization owner role", async () => {
-    setupProviders("admin", "admin");
-
-    const { container } = render(
-      <Providers>
-        <WorkspaceForm />
-      </Providers>
-    );
-
-    await waitFor(() => {
-      expect(getInput(container, "name")).toHaveValue(testWorkspace.name);
+      await waitFor(() => {
+        expect(switchToWorkspace).toHaveBeenCalledWith("org-1", "workspace-2", {
+          organization: testOrganization,
+          workspace: createdWorkspace,
+        });
+      });
     });
 
-    expect(getInput(container, "name")).toBeEnabled();
-    expect(getInput(container, "description", "textarea")).toBeEnabled();
+    it("does not create when the name is missing", async () => {
+      const { container } = render(
+        <Providers>
+          <WorkspaceForm workspaceId={null} />
+        </Providers>
+      );
 
-    fireEvent.change(getInput(container, "name"), {
-      target: { value: "شعبه شمال" },
+      await waitFor(() => {
+        expect(getInput(container, "name")).toHaveValue("");
+      });
+
+      fireEvent.click(
+        screen.getByRole("button", { name: dictionary.createSubmit })
+      );
+
+      await waitFor(() => {
+        expect(
+          screen.getByText(dictionary.messages.nameRequired)
+        ).toBeInTheDocument();
+      });
+      expect(createWorkspace).not.toHaveBeenCalled();
     });
 
-    expect(
-      screen.getByRole("button", { name: dictionary.submit })
-    ).toBeEnabled();
-  });
+    it("renders nothing for plain organization members", () => {
+      const { container } = render(
+        <Providers organizationMemberRole="member">
+          <WorkspaceForm workspaceId={null} />
+        </Providers>
+      );
 
-  it("renders nothing without an active workspace", () => {
-    const { container } = render(
-      <Providers workspace={null}>
-        <WorkspaceForm />
-      </Providers>
-    );
+      expect(container).toBeEmptyDOMElement();
+    });
 
-    expect(container).toBeEmptyDOMElement();
+    it("renders nothing without an active organization", () => {
+      const { container } = render(
+        <QueryClientProvider client={new QueryClient()}>
+          <DictionaryProvider
+            meta={metaFa}
+            shared={sharedFa}
+            settings={settingsFa}
+            shortcuts={shortcutsFa}
+          >
+            <ActiveWorkspaceContext.Provider
+              value={{
+                activeOrganization: null,
+                activeWorkspace: null,
+                switchToWorkspace,
+              }}
+            >
+              <WorkspaceContext.Provider
+                value={{
+                  workspaces: null,
+                  isLoading: false,
+                  isFetching: false,
+                  isError: false,
+                  isSuccess: true,
+                }}
+              >
+                <WorkspaceForm workspaceId={null} />
+              </WorkspaceContext.Provider>
+            </ActiveWorkspaceContext.Provider>
+          </DictionaryProvider>
+        </QueryClientProvider>
+      );
+
+      expect(container).toBeEmptyDOMElement();
+    });
   });
 });
