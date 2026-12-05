@@ -129,7 +129,25 @@
       },
       "roleChangeSuccess": "The member's role was updated.",
       "removeSuccess": "The member was removed.",
-      "invite": {
+      "removeConfirm": {
+        "title": "Remove organization member",
+        "description": "Are you sure you want to remove this member from the organization? This action cannot be undone.",
+    "confirm": "Remove",
+    "cancel": "Cancel"
+  },
+  "workspace": {
+    "addToWorkspace": "Add to active workspace",
+    "isMember": "Workspace member",
+    "addSuccess": "The member was added to the workspace.",
+    "errors": {
+      "invalid": "The submitted information is invalid.",
+      "forbidden": "You are not allowed to add members to this workspace.",
+      "conflict": "This user is already a member of this workspace.",
+      "notFound": "The workspace or user was not found.",
+      "generic": "Failed to add the member to the workspace. Please try again."
+    }
+  },
+  "invite": {
         "button": "Invite user",
         "dialogTitle": "Invite to organization",
         "dialogDescription": "Enter the person's email to send them an invitation to join this organization.",

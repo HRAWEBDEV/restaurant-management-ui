@@ -1,5 +1,5 @@
 import "@testing-library/jest-dom/vitest";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   cleanup,
   fireEvent,
@@ -22,6 +22,10 @@ import type {
   GetOrganizationMembersResponse,
   PanelOrganization,
 } from "../../services/organization-service";
+import type {
+  GetWorkspaceMembersResponse,
+  PanelWorkspace,
+} from "@/app/[lang]/(panel)/workspaces/services/workspace-service";
 
 vi.mock("../../services/organization-service", async (importOriginal) => {
   const actual =
@@ -37,11 +41,31 @@ vi.mock("../../services/organization-service", async (importOriginal) => {
   };
 });
 
+vi.mock(
+  "@/app/[lang]/(panel)/workspaces/services/workspace-service",
+  async (importOriginal) => {
+    const actual =
+      await importOriginal<
+        typeof import("@/app/[lang]/(panel)/workspaces/services/workspace-service")
+      >();
+
+    return {
+      ...actual,
+      getWorkspaceMembers: vi.fn(),
+      addWorkspaceMember: vi.fn(),
+    };
+  },
+);
+
 import {
   getOrganizationMembers,
   removeOrganizationMember,
   updateOrganizationMemberRole,
 } from "../../services/organization-service";
+import {
+  addWorkspaceMember,
+  getWorkspaceMembers,
+} from "@/app/[lang]/(panel)/workspaces/services/workspace-service";
 import { OrganizationMembersList } from "../OrganizationMembersList";
 
 const testOrganization: PanelOrganization = {
@@ -90,14 +114,43 @@ const limitedMember: GetOrganizationMembersResponse["members"][number] = {
   },
 };
 
+const testWorkspace: PanelWorkspace = {
+  id: "ws-1",
+  organizationId: "org-1",
+  name: "فضای کاری اصلی",
+  slug: "main",
+  description: null,
+  createdBy: null,
+  createdAt: "2026-01-01T00:00:00.000Z",
+  updatedAt: "2026-01-01T00:00:00.000Z",
+};
+
+const workspaceMemberEntry: GetWorkspaceMembersResponse["members"][number] = {
+  member: {
+    id: "ws-member-1",
+    workspaceId: "ws-1",
+    organizationMemberId: "member-1",
+    organizationId: "org-1",
+    role: "member",
+    joinedAt: "2026-01-02T00:00:00.000Z",
+    addedBy: null,
+  },
+  workspace: testWorkspace,
+  organization: testOrganization,
+  user: testUser,
+  addedByUser: null,
+};
+
 type ProvidersProps = {
   organization?: PanelOrganization | null;
+  activeWorkspace?: PanelWorkspace | null;
   currentUser?: PanelUser | null;
   children: React.ReactNode;
 };
 
 function Providers({
   organization = testOrganization,
+  activeWorkspace = testWorkspace,
   currentUser = null,
   children,
 }: ProvidersProps) {
@@ -126,7 +179,7 @@ function Providers({
             <ActiveWorkspaceContext.Provider
               value={{
                 activeOrganization: organization,
-                activeWorkspace: null,
+                activeWorkspace,
                 switchToWorkspace: vi.fn(),
               }}
             >
@@ -140,6 +193,13 @@ function Providers({
 }
 
 describe("OrganizationMembersList", () => {
+  beforeEach(() => {
+    vi.mocked(getWorkspaceMembers).mockResolvedValue({ members: [] });
+    vi.mocked(addWorkspaceMember).mockResolvedValue({
+      member: workspaceMemberEntry.member,
+    });
+  });
+
   afterEach(() => {
     cleanup();
     vi.clearAllMocks();
@@ -246,11 +306,72 @@ describe("OrganizationMembersList", () => {
     fireEvent.click(deleteItem);
 
     await waitFor(() => {
+      expect(
+        screen.getByText(
+          sharedFa.organization.members.removeConfirm.description,
+        ),
+      ).toBeInTheDocument();
+    });
+
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: sharedFa.organization.members.removeConfirm.confirm,
+      }),
+    );
+
+    await waitFor(() => {
       expect(removeOrganizationMember).toHaveBeenCalledWith(
         "org-1",
         "member-1",
       );
     });
+  });
+
+  it("does not remove the member when the confirmation is canceled", async () => {
+    vi.mocked(getOrganizationMembers).mockResolvedValue({
+      members: [fullMember],
+    });
+
+    render(
+      <Providers>
+        <OrganizationMembersList />
+      </Providers>,
+    );
+
+    await waitFor(() => {
+      expect(
+        screen.getByRole("button", {
+          name: sharedFa.organization.members.menu.label,
+        }),
+      ).toBeInTheDocument();
+    });
+
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: sharedFa.organization.members.menu.label,
+      }),
+    );
+
+    const deleteItem = await screen.findByText(
+      sharedFa.organization.members.menu.delete,
+    );
+    fireEvent.click(deleteItem);
+
+    fireEvent.click(
+      await screen.findByRole("button", {
+        name: sharedFa.organization.members.removeConfirm.cancel,
+      }),
+    );
+
+    await waitFor(() => {
+      expect(
+        screen.queryByText(
+          sharedFa.organization.members.removeConfirm.description,
+        ),
+      ).not.toBeInTheDocument();
+    });
+
+    expect(removeOrganizationMember).not.toHaveBeenCalled();
   });
 
   it("changes the member role through the menu role submenu", async () => {
@@ -391,5 +512,105 @@ describe("OrganizationMembersList", () => {
         screen.getByText(sharedFa.organization.members.errors.generic),
       ).toBeInTheDocument();
     });
+  });
+
+  it("adds a full member to the active workspace from the card menu", async () => {
+    vi.mocked(getOrganizationMembers).mockResolvedValue({
+      members: [fullMember],
+    });
+
+    render(
+      <Providers>
+        <OrganizationMembersList />
+      </Providers>,
+    );
+
+    fireEvent.click(
+      await screen.findByRole("button", {
+        name: sharedFa.organization.members.menu.label,
+      }),
+    );
+
+    fireEvent.click(
+      await screen.findByRole("menuitem", {
+        name: sharedFa.organization.members.workspace.addToWorkspace,
+      }),
+    );
+
+    await waitFor(() => {
+      expect(addWorkspaceMember).toHaveBeenCalledWith("ws-1", {
+        userId: "user-1",
+      });
+    });
+  });
+
+  it("shows the disabled workspace-member item for members already in the active workspace", async () => {
+    vi.mocked(getOrganizationMembers).mockResolvedValue({
+      members: [fullMember],
+    });
+    vi.mocked(getWorkspaceMembers).mockResolvedValue({
+      members: [workspaceMemberEntry],
+    });
+
+    render(
+      <Providers>
+        <OrganizationMembersList />
+      </Providers>,
+    );
+
+    fireEvent.click(
+      await screen.findByRole("button", {
+        name: sharedFa.organization.members.menu.label,
+      }),
+    );
+
+    const memberItem = await screen.findByRole("menuitem", {
+      name: sharedFa.organization.members.workspace.isMember,
+    });
+
+    expect(memberItem).toHaveAttribute("aria-disabled", "true");
+    expect(
+      screen.queryByRole("menuitem", {
+        name: sharedFa.organization.members.workspace.addToWorkspace,
+      }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("does not render the workspace item when the active workspace members are unknown", async () => {
+    vi.mocked(getOrganizationMembers).mockResolvedValue({
+      members: [fullMember],
+    });
+    vi.mocked(getWorkspaceMembers).mockRejectedValue(new Error("boom"));
+
+    render(
+      <Providers>
+        <OrganizationMembersList />
+      </Providers>,
+    );
+
+    fireEvent.click(
+      await screen.findByRole("button", {
+        name: sharedFa.organization.members.menu.label,
+      }),
+    );
+
+    await waitFor(() => {
+      expect(
+        screen.getByRole("menuitem", {
+          name: sharedFa.organization.members.menu.delete,
+        }),
+      ).toBeInTheDocument();
+    });
+
+    expect(
+      screen.queryByRole("menuitem", {
+        name: sharedFa.organization.members.workspace.addToWorkspace,
+      }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("menuitem", {
+        name: sharedFa.organization.members.workspace.isMember,
+      }),
+    ).not.toBeInTheDocument();
   });
 });

@@ -57,6 +57,13 @@ type UpdateWorkspaceMemberRoleBody = z.infer<
   typeof updateWorkspaceMemberRoleBodySchema
 >;
 
+const addWorkspaceMemberBodySchema = z.object({
+  userId: z.string().min(1),
+  role: z.enum(WORKSPACE_MEMBER_ROLES).optional(),
+});
+
+type AddWorkspaceMemberBody = z.infer<typeof addWorkspaceMemberBodySchema>;
+
 const WORKSPACES_PATH = "/v1/workspaces";
 
 const workspacesResponseSchema = z.object({
@@ -208,6 +215,28 @@ async function updateWorkspace(
   return workspaceResponseSchema.parse(data);
 }
 
+type AddWorkspaceMemberErrorStatus = 400 | 403 | 404 | 409 | 401;
+
+function getAddWorkspaceMemberErrorStatus(
+  error: unknown
+): AddWorkspaceMemberErrorStatus | null {
+  if (!isAxiosError(error)) return null;
+
+  const status = error.response?.status;
+
+  if (
+    status === 400 ||
+    status === 403 ||
+    status === 404 ||
+    status === 409 ||
+    status === 401
+  ) {
+    return status;
+  }
+
+  return null;
+}
+
 type GetWorkspaceMembersErrorStatus = 404 | 401;
 
 function getWorkspaceMembersErrorStatus(
@@ -220,6 +249,17 @@ function getWorkspaceMembersErrorStatus(
   if (status === 404 || status === 401) return status;
 
   return null;
+}
+
+async function addWorkspaceMember(
+  id: string,
+  input: AddWorkspaceMemberBody
+): Promise<WorkspaceMemberResponse> {
+  const body = addWorkspaceMemberBodySchema.parse(input);
+
+  const { data } = await api.post(`${WORKSPACES_PATH}/${id}/members`, body);
+
+  return workspaceMemberResponseSchema.parse(data);
 }
 
 async function getWorkspaceMembers(
@@ -289,7 +329,9 @@ async function removeWorkspaceMember(
 export {
   WORKSPACES_PATH,
   WORKSPACE_MEMBER_ROLES,
+  addWorkspaceMember,
   createWorkspace,
+  getAddWorkspaceMemberErrorStatus,
   getCreateWorkspaceErrorStatus,
   getRemoveWorkspaceMemberErrorStatus,
   getUpdateWorkspaceErrorStatus,
@@ -311,6 +353,8 @@ export {
   workspacesResponseSchema,
 };
 export type {
+  AddWorkspaceMemberBody,
+  AddWorkspaceMemberErrorStatus,
   CreateWorkspaceBody,
   CreateWorkspaceErrorStatus,
   GetWorkspaceErrorStatus,

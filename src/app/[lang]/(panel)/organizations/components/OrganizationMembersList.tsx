@@ -1,15 +1,25 @@
 "use client";
 
+import * as React from "react";
 import {
   EllipsisIcon,
+  Loader2Icon,
   TrashIcon,
+  UserCheckIcon,
   UserPenIcon,
+  UserPlusIcon,
 } from "lucide-react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 
 import { useActiveWorkspace } from "@/app/[lang]/(panel)/services/active-workspace-context";
 import { useUser } from "@/app/[lang]/(panel)/services/user-context";
+import {
+  WORKSPACES_PATH,
+  addWorkspaceMember,
+  getAddWorkspaceMemberErrorStatus,
+  getWorkspaceMembers,
+} from "@/app/[lang]/(panel)/workspaces/services/workspace-service";
 import { useDirection } from "@/components/ui/direction";
 import { useDateFns } from "@/hooks/use-date-fns";
 import { useLocale } from "@/internalization/locale-context";
@@ -31,6 +41,17 @@ import {
   DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogMedia,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { Spinner } from "@/components/ui/spinner";
 
 import { InviteUsersDialog } from "./InviteUsersDialog";
@@ -71,30 +92,40 @@ function isFullMember(
 
 function getActionMessage(
   status: number | null,
-  errors: Record<"invalid" | "forbidden" | "notFound" | "generic", string>,
+  errors: Record<"invalid" | "forbidden" | "notFound" | "generic", string> & {
+    conflict?: string;
+  },
 ): string {
   if (status === 400) return errors.invalid;
   if (status === 403) return errors.forbidden;
   if (status === 404) return errors.notFound;
+  if (status === 409) return errors.conflict ?? errors.generic;
 
   return errors.generic;
 }
 
 function MemberMenu({
   memberId,
+  userId,
   role,
+  isWorkspaceMember,
 }: {
   memberId: string;
+  userId: string;
   role: OrganizationMemberRole;
+  isWorkspaceMember: boolean | null;
 }) {
   const { shared } = useDictionary();
   const members = shared.organization.members;
   const roles = shared.organization.roles;
+  const removeConfirm = members.removeConfirm;
   const direction = useDirection();
   const menuAlign = direction === "rtl" ? "start" : "end";
   const queryClient = useQueryClient();
-  const { activeOrganization } = useActiveWorkspace();
+  const { activeOrganization, activeWorkspace } = useActiveWorkspace();
   const organizationId = activeOrganization?.id ?? null;
+  const activeWorkspaceId = activeWorkspace?.id ?? null;
+  const [removeOpen, setRemoveOpen] = React.useState(false);
 
   const invalidateMembers = () => {
     queryClient.invalidateQueries({
@@ -135,7 +166,28 @@ function MemberMenu({
     },
   });
 
-  const isPending = changeRoleMutation.isPending || removeMutation.isPending;
+  const addWorkspaceMemberMutation = useMutation({
+    mutationFn: () => addWorkspaceMember(activeWorkspaceId!, { userId }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({
+        queryKey: [WORKSPACES_PATH, activeWorkspaceId, "members"],
+      });
+      toast.success(members.workspace.addSuccess);
+    },
+    onError: (error) => {
+      toast.error(
+        getActionMessage(
+          getAddWorkspaceMemberErrorStatus(error),
+          members.workspace.errors,
+        ),
+      );
+    },
+  });
+
+  const isPending =
+    changeRoleMutation.isPending ||
+    removeMutation.isPending ||
+    addWorkspaceMemberMutation.isPending;
 
   return (
     <DropdownMenu>
@@ -152,6 +204,25 @@ function MemberMenu({
         <EllipsisIcon />
       </DropdownMenuTrigger>
       <DropdownMenuContent align={menuAlign} className="w-40">
+        {activeWorkspaceId && isWorkspaceMember !== null ? (
+          <DropdownMenuItem
+            disabled={
+              isWorkspaceMember || addWorkspaceMemberMutation.isPending
+            }
+            onClick={() => addWorkspaceMemberMutation.mutate()}
+          >
+            {addWorkspaceMemberMutation.isPending ? (
+              <Loader2Icon className="animate-spin" />
+            ) : isWorkspaceMember ? (
+              <UserCheckIcon />
+            ) : (
+              <UserPlusIcon />
+            )}
+            {isWorkspaceMember
+              ? members.workspace.isMember
+              : members.workspace.addToWorkspace}
+          </DropdownMenuItem>
+        ) : null}
         <DropdownMenuSub>
           <DropdownMenuSubTrigger>
             <UserPenIcon />
@@ -175,13 +246,46 @@ function MemberMenu({
         <DropdownMenuSeparator />
         <DropdownMenuItem
           variant="destructive"
-          disabled={removeMutation.isPending}
-          onClick={() => removeMutation.mutate()}
+          onClick={() => setRemoveOpen(true)}
         >
           <TrashIcon />
           {members.menu.delete}
         </DropdownMenuItem>
       </DropdownMenuContent>
+      <AlertDialog open={removeOpen} onOpenChange={setRemoveOpen}>
+        <AlertDialogContent size="sm">
+          <AlertDialogHeader>
+            <AlertDialogMedia className="text-destructive">
+              <TrashIcon />
+            </AlertDialogMedia>
+            <AlertDialogTitle>{removeConfirm.title}</AlertDialogTitle>
+            <AlertDialogDescription>
+              {removeConfirm.description}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={removeMutation.isPending}>
+              {removeConfirm.cancel}
+            </AlertDialogCancel>
+            <AlertDialogAction
+              variant="destructive"
+              disabled={removeMutation.isPending}
+              onClick={() =>
+                removeMutation.mutate(undefined, {
+                  onSuccess: () => setRemoveOpen(false),
+                })
+              }
+            >
+              {removeMutation.isPending ? (
+                <Loader2Icon className="animate-spin" />
+              ) : (
+                <TrashIcon />
+              )}
+              {removeConfirm.confirm}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </DropdownMenu>
   );
 }
@@ -196,14 +300,26 @@ function OrganizationMembersList({
   const dateFns = useDateFns();
   const { tag: localeTag } = useLocale();
   const { user: currentUser } = useUser();
-  const { activeOrganization } = useActiveWorkspace();
+  const { activeOrganization, activeWorkspace } = useActiveWorkspace();
   const organizationId = activeOrganization?.id ?? null;
+  const activeWorkspaceId = activeWorkspace?.id ?? null;
 
   const { data, isLoading, isError, error } = useQuery({
     queryKey: [ORGANIZATIONS_PATH, organizationId, "members"],
     queryFn: () => getOrganizationMembers(organizationId!),
     enabled: organizationId !== null,
   });
+
+  const workspaceMembersQuery = useQuery({
+    queryKey: [WORKSPACES_PATH, activeWorkspaceId, "members"],
+    queryFn: () => getWorkspaceMembers(activeWorkspaceId!),
+    enabled: activeWorkspaceId !== null,
+  });
+
+  const workspaceMembers = workspaceMembersQuery.data?.members;
+  const workspaceMemberUserIds = new Set(
+    (workspaceMembers ?? []).map((entry) => entry.user.id),
+  );
 
   if (!organizationId) {
     return null;
@@ -266,6 +382,9 @@ function OrganizationMembersList({
               ? full.user.id === currentUser.id
               : entry.user.email === currentUser.email
             : false;
+          const isWorkspaceMember = full
+            ? workspaceMemberUserIds.has(full.member.userId)
+            : null;
 
           return (
             <div
@@ -292,7 +411,11 @@ function OrganizationMembersList({
                 {full ? (
                   <MemberMenu
                     memberId={full.member.id}
+                    userId={full.member.userId}
                     role={full.member.role}
+                    isWorkspaceMember={
+                      workspaceMembers ? isWorkspaceMember : null
+                    }
                   />
                 ) : null}
               </div>
