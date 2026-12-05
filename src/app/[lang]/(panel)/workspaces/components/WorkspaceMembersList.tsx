@@ -12,6 +12,7 @@ import { useActiveWorkspace } from "@/app/[lang]/(panel)/services/active-workspa
 import { useUser } from "@/app/[lang]/(panel)/services/user-context";
 import { useDirection } from "@/components/ui/direction";
 import { useDateFns } from "@/hooks/use-date-fns";
+import { useLocale } from "@/internalization/locale-context";
 import { useDictionary } from "@/services/dictionary-context";
 import { getStaticAssetUrl } from "@/lib/static-url";
 import { cn } from "@/lib/utils";
@@ -175,6 +176,7 @@ function WorkspaceMembersList({
   const dictionary = shared.workspace;
   const members = dictionary.members;
   const dateFns = useDateFns();
+  const { tag: localeTag } = useLocale();
   const { user: currentUser } = useUser();
   const { activeWorkspace } = useActiveWorkspace();
   const workspaceId = activeWorkspace?.id ?? null;
@@ -225,7 +227,12 @@ function WorkspaceMembersList({
 
   return (
     <div className={cn("flex flex-col gap-4", className)} {...props}>
-      <h2 className="text-lg font-semibold">{members.title}</h2>
+      <div className="flex items-center gap-2">
+        <h2 className="text-lg font-semibold">{members.title}</h2>
+        <Badge variant="secondary" className="tabular-nums">
+          {new Intl.NumberFormat(localeTag).format(entries.length)}
+        </Badge>
+      </div>
       <div
         className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3"
         role="list"
