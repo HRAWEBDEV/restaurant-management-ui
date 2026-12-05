@@ -12,21 +12,28 @@ import { DictionaryProvider } from "@/services/DictionaryProvider";
 import { LocaleContext } from "@/internalization/locale-context";
 import { localeNames } from "@/internalization/localications";
 
-const { getMyInvitations, acceptInvite, WORKSPACES_PATH, toast } = vi.hoisted(
-  () => ({
-    getMyInvitations: vi.fn(),
-    acceptInvite: vi.fn(),
-    WORKSPACES_PATH: "/v1/workspaces",
-    toast: { success: vi.fn(), error: vi.fn() },
-  }),
-);
+const {
+  getMyInvitations,
+  acceptInvite,
+  declineInvite,
+  WORKSPACES_PATH,
+  toast,
+} = vi.hoisted(() => ({
+  getMyInvitations: vi.fn(),
+  acceptInvite: vi.fn(),
+  declineInvite: vi.fn(),
+  WORKSPACES_PATH: "/v1/workspaces",
+  toast: { success: vi.fn(), error: vi.fn() },
+}));
 
 vi.mock("sonner", () => ({ toast }));
 
 vi.mock("@/app/[lang]/(panel)/user/services/invitation-service", () => ({
   INVITATIONS_PATH: "/v1/invitations",
   acceptInvite,
+  declineInvite,
   getAcceptInviteErrorStatus: vi.fn(() => null),
+  getDeclineInviteErrorStatus: vi.fn(() => null),
   getMyInvitations,
   getMyInvitationsErrorStatus: vi.fn(() => null),
 }));
@@ -37,7 +44,10 @@ vi.mock(
 );
 
 import { InboxList } from "../InboxList";
-import { getAcceptInviteErrorStatus } from "@/app/[lang]/(panel)/user/services/invitation-service";
+import {
+  getAcceptInviteErrorStatus,
+  getDeclineInviteErrorStatus,
+} from "@/app/[lang]/(panel)/user/services/invitation-service";
 
 const organization = {
   id: "0b14d782-51e7-4a0e-9e0a-2a2f6b6f1f01",
@@ -221,6 +231,76 @@ describe("InboxList", () => {
 
     await waitFor(() => {
       expect(toast.error).toHaveBeenCalledWith(settingsFa.inbox.errors.conflict);
+    });
+  });
+
+  it("declines an invitation through the decline button", async () => {
+    getMyInvitations.mockResolvedValueOnce({
+      invitations: [invitationEntry],
+    });
+    declineInvite.mockResolvedValueOnce({
+      invitation: { ...invitationEntry.invitation, status: "declined" },
+    });
+
+    render(
+      <Providers>
+        <InboxList />
+      </Providers>
+    );
+
+    await waitFor(() => {
+      expect(
+        screen.getByRole("button", { name: settingsFa.inbox.decline })
+      ).toBeInTheDocument();
+    });
+
+    fireEvent.click(
+      screen.getByRole("button", { name: settingsFa.inbox.decline })
+    );
+
+    await waitFor(() => {
+      expect(declineInvite).toHaveBeenCalledWith({
+        organizationId: organization.id,
+        invitationId: invitationEntry.invitation.id,
+      });
+    });
+    expect(toast.success).toHaveBeenCalledWith(
+      settingsFa.inbox.declineSuccess
+    );
+  });
+
+  it("reports a failed decline through a toast", async () => {
+    getMyInvitations.mockResolvedValueOnce({
+      invitations: [invitationEntry],
+    });
+    declineInvite.mockRejectedValueOnce(
+      Object.assign(new Error("conflict"), {
+        isAxiosError: true,
+        response: { status: 409 },
+      })
+    );
+    vi.mocked(getDeclineInviteErrorStatus).mockReturnValueOnce(409);
+
+    render(
+      <Providers>
+        <InboxList />
+      </Providers>
+    );
+
+    await waitFor(() => {
+      expect(
+        screen.getByRole("button", { name: settingsFa.inbox.decline })
+      ).toBeInTheDocument();
+    });
+
+    fireEvent.click(
+      screen.getByRole("button", { name: settingsFa.inbox.decline })
+    );
+
+    await waitFor(() => {
+      expect(toast.error).toHaveBeenCalledWith(
+        settingsFa.inbox.declineErrors.conflict
+      );
     });
   });
 });

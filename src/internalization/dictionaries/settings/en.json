@@ -21,7 +21,10 @@
     "expires": "Expires",
     "accept": "Accept invitation",
     "accepting": "Accepting…",
+    "decline": "Decline invitation",
+    "declining": "Declining…",
     "success": "You joined the organization.",
+    "declineSuccess": "The invitation was declined.",
     "loadError": "Failed to load invitations. Try again.",
     "errors": {
       "invalid": "The accept invitation request is invalid.",
@@ -29,6 +32,13 @@
       "notFound": "Invitation not found.",
       "conflict": "This invitation is no longer pending, or you are already a member of the organization.",
       "generic": "Failed to accept the invitation. Try again."
+    },
+    "declineErrors": {
+      "invalid": "The decline invitation request is invalid.",
+      "forbidden": "This invitation is not addressed to you.",
+      "notFound": "Invitation not found.",
+      "conflict": "This invitation is no longer pending.",
+      "generic": "Failed to decline the invitation. Try again."
     }
   }
 }

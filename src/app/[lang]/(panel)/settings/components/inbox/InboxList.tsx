@@ -1,6 +1,6 @@
 "use client";
 
-import { InboxIcon } from "lucide-react";
+import { CheckIcon, InboxIcon, XIcon } from "lucide-react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 
@@ -13,12 +13,19 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 
 import { WORKSPACES_PATH } from "@/app/[lang]/(panel)/workspaces/services/workspace-service";
 import {
   INVITATIONS_PATH,
   acceptInvite,
+  declineInvite,
   getAcceptInviteErrorStatus,
+  getDeclineInviteErrorStatus,
   getMyInvitations,
   getMyInvitationsErrorStatus,
   type OrganizationInvitationWithRelations,
@@ -30,10 +37,7 @@ type InboxErrors = Record<
   string
 >;
 
-function getAcceptMessage(
-  status: number | null,
-  errors: InboxErrors,
-): string {
+function getInboxErrorMessage(status: number | null, errors: InboxErrors) {
   if (status === 400) return errors.invalid;
   if (status === 403) return errors.forbidden;
   if (status === 404) return errors.notFound;
@@ -65,9 +69,29 @@ function InvitationCard({
     },
     onError: (error) => {
       toast.error(
-        getAcceptMessage(
+        getInboxErrorMessage(
           getAcceptInviteErrorStatus(error),
           inbox.errors,
+        ),
+      );
+    },
+  });
+
+  const declineMutation = useMutation({
+    mutationFn: () =>
+      declineInvite({
+        organizationId: entry.organization.id,
+        invitationId: entry.invitation.id,
+      }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: [INVITATIONS_PATH] });
+      toast.success(inbox.declineSuccess);
+    },
+    onError: (error) => {
+      toast.error(
+        getInboxErrorMessage(
+          getDeclineInviteErrorStatus(error),
+          inbox.declineErrors,
         ),
       );
     },
@@ -103,14 +127,50 @@ function InvitationCard({
           })}
         </span>
       </div>
-      <div className="ms-auto shrink-0">
-        <Button
-          size="sm"
-          disabled={acceptMutation.isPending}
-          onClick={() => acceptMutation.mutate()}
-        >
-          {acceptMutation.isPending ? inbox.accepting : inbox.accept}
-        </Button>
+      <div className="ms-auto flex shrink-0 items-center gap-1">
+        <Tooltip>
+          <TooltipTrigger
+            render={
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                aria-label={inbox.decline}
+                disabled={
+                  acceptMutation.isPending || declineMutation.isPending
+                }
+                onClick={() => declineMutation.mutate()}
+              >
+                {declineMutation.isPending ? (
+                  <Spinner className="size-4" />
+                ) : (
+                  <XIcon />
+                )}
+              </Button>
+            }
+          />
+          <TooltipContent>{inbox.decline}</TooltipContent>
+        </Tooltip>
+        <Tooltip>
+          <TooltipTrigger
+            render={
+              <Button
+                size="icon-sm"
+                aria-label={inbox.accept}
+                disabled={
+                  acceptMutation.isPending || declineMutation.isPending
+                }
+                onClick={() => acceptMutation.mutate()}
+              >
+                {acceptMutation.isPending ? (
+                  <Spinner className="size-4" />
+                ) : (
+                  <CheckIcon />
+                )}
+              </Button>
+            }
+          />
+          <TooltipContent>{inbox.accept}</TooltipContent>
+        </Tooltip>
       </div>
     </div>
   );
