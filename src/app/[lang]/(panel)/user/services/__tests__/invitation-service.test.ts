@@ -8,9 +8,12 @@ const { api } = vi.hoisted(() => ({
 vi.mock("@/utils/axios", () => ({ api }));
 
 import {
+  ACCEPT_INVITATION_PATH,
   INVITATIONS_PATH,
   ORGANIZATION_ID_HEADER,
   ORGANIZATION_INVITATIONS_PATH,
+  acceptInvite,
+  getAcceptInviteErrorStatus,
   getMyInvitations,
   getMyInvitationsErrorStatus,
   getOrganizationInvitations,
@@ -205,4 +208,61 @@ test("detects the revoke invite error statuses", () => {
   expect(getRevokeInviteErrorStatus(axiosErrorWithStatus(409))).toBe(409);
   expect(getRevokeInviteErrorStatus(axiosErrorWithStatus(401))).toBe(401);
   expect(getRevokeInviteErrorStatus(new Error("boom"))).toBeNull();
+});
+
+test("posts the engine accept invitation endpoint with path ids", async () => {
+  api.post.mockResolvedValueOnce({
+    data: {
+      invitation: { ...invitation, status: "accepted" },
+      member: {
+        id: "c2a5e8f0-1d3b-4a6c-8e9f-2b4d6a8c0e02",
+        organizationId: organization.id,
+        userId: invitedByUser.id,
+        role: "member",
+        joinedAt: "2026-12-05T00:00:00.000Z",
+        addedBy: null,
+      },
+    },
+  } as AxiosResponse);
+
+  const result = await acceptInvite({
+    organizationId: organization.id,
+    invitationId: invitation.id,
+  });
+
+  expect(api.post).toHaveBeenCalledWith(
+    `${ACCEPT_INVITATION_PATH}/${organization.id}/invitations/${invitation.id}/accept`
+  );
+  expect(result.invitation.status).toBe("accepted");
+});
+
+test("rejects invalid accept invitation input before sending the request", async () => {
+  await expect(
+    acceptInvite({
+      organizationId: "not-a-uuid",
+      invitationId: invitation.id,
+    })
+  ).rejects.toThrow();
+
+  expect(api.post).not.toHaveBeenCalled();
+});
+
+test("rejects when the accept invitation response does not match the engine schema", async () => {
+  api.post.mockResolvedValueOnce({ data: { invitation: {} } });
+
+  await expect(
+    acceptInvite({
+      organizationId: organization.id,
+      invitationId: invitation.id,
+    })
+  ).rejects.toThrow();
+});
+
+test("detects the accept invitation error statuses", () => {
+  expect(getAcceptInviteErrorStatus(axiosErrorWithStatus(400))).toBe(400);
+  expect(getAcceptInviteErrorStatus(axiosErrorWithStatus(403))).toBe(403);
+  expect(getAcceptInviteErrorStatus(axiosErrorWithStatus(404))).toBe(404);
+  expect(getAcceptInviteErrorStatus(axiosErrorWithStatus(409))).toBe(409);
+  expect(getAcceptInviteErrorStatus(axiosErrorWithStatus(401))).toBe(401);
+  expect(getAcceptInviteErrorStatus(new Error("boom"))).toBeNull();
 });

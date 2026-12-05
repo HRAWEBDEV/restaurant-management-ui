@@ -3,6 +3,7 @@
   "description": "Customize your settings here.",
   "panels": {
     "user": "Account",
+    "inbox": "Inbox",
     "organization": "Organization",
     "organizationMembers": "Organization members",
     "workspace": "Workspace",
@@ -12,5 +13,22 @@
     "accessibility": "Accessibility",
     "privacyVisibility": "Privacy and visibility",
     "advanced": "Advanced"
+  },
+  "inbox": {
+    "title": "Pending invitations",
+    "empty": "You have no invitations in your inbox.",
+    "invitedBy": "Invited by",
+    "expires": "Expires",
+    "accept": "Accept invitation",
+    "accepting": "Accepting…",
+    "success": "You joined the organization.",
+    "loadError": "Failed to load invitations. Try again.",
+    "errors": {
+      "invalid": "The accept invitation request is invalid.",
+      "forbidden": "This invitation is not addressed to you.",
+      "notFound": "Invitation not found.",
+      "conflict": "This invitation is no longer pending, or you are already a member of the organization.",
+      "generic": "Failed to accept the invitation. Try again."
+    }
   }
 }

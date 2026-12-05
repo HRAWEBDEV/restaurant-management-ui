@@ -34,6 +34,7 @@ import { WorkspaceForm } from "@/app/[lang]/(panel)/workspaces/components/Worksp
 import { WorkspaceMembersList } from "@/app/[lang]/(panel)/workspaces/components/WorkspaceMembersList";
 import { AppearanceForm } from "./appearance/AppearanceForm";
 import { ShortcutsForm } from "./accessibility/ShortcutsForm";
+import { InboxList } from "./inbox/InboxList";
 
 type SettingsNavItem = {
   panel: SettingsPanel;
@@ -115,6 +116,7 @@ function SettingsDialog() {
                   <UserForm />
                 </div>
               ) : null}
+              {activePanel === "inbox" ? <InboxList /> : null}
               {activePanel === "organization" ? (
                 <div className="w-[min(25rem,100%)] mx-auto">
                   <OrganizationForm />

@@ -2,6 +2,7 @@ import { isAxiosError } from "axios";
 import { z } from "zod";
 
 import {
+  organizationMemberSchema,
   organizationSchema,
 } from "@/app/[lang]/(panel)/organizations/services/organization-service";
 import { userSchema } from "@/app/[lang]/(panel)/user/services/user-service";
@@ -56,6 +57,55 @@ type GetOrganizationInvitationsResponse = z.infer<
 
 const INVITATIONS_PATH = "/v1/invitations";
 const ORGANIZATION_INVITATIONS_PATH = "/v1/organization/invitations";
+const ACCEPT_INVITATION_PATH = "/v1/organizations";
+
+const acceptInviteParamsSchema = z.object({
+  organizationId: z.uuid(),
+  invitationId: z.uuid(),
+});
+
+type AcceptInviteParams = z.infer<typeof acceptInviteParamsSchema>;
+
+const acceptInviteResponseSchema = z.object({
+  invitation: organizationInvitationSchema,
+  member: organizationMemberSchema,
+});
+
+type AcceptInviteResponse = z.infer<typeof acceptInviteResponseSchema>;
+
+type AcceptInviteErrorStatus = 400 | 401 | 403 | 404 | 409;
+
+function getAcceptInviteErrorStatus(
+  error: unknown
+): AcceptInviteErrorStatus | null {
+  if (!isAxiosError(error)) return null;
+
+  const status = error.response?.status;
+
+  if (
+    status === 400 ||
+    status === 401 ||
+    status === 403 ||
+    status === 404 ||
+    status === 409
+  ) {
+    return status;
+  }
+
+  return null;
+}
+
+async function acceptInvite(
+  input: AcceptInviteParams
+): Promise<AcceptInviteResponse> {
+  const { organizationId, invitationId } = acceptInviteParamsSchema.parse(input);
+
+  const { data } = await api.post(
+    `${ACCEPT_INVITATION_PATH}/${organizationId}/invitations/${invitationId}/accept`
+  );
+
+  return acceptInviteResponseSchema.parse(data);
+}
 
 const invitationsStatusQuerySchema = z.object({
   status: organizationInvitationStatusSchema.optional(),
@@ -197,10 +247,13 @@ async function revokeInvite(
 }
 
 export {
+  ACCEPT_INVITATION_PATH,
   INVITATIONS_PATH,
   ORGANIZATION_ID_HEADER,
   ORGANIZATION_INVITATIONS_PATH,
   ORGANIZATION_INVITATION_STATUSES,
+  acceptInvite,
+  getAcceptInviteErrorStatus,
   getMyInvitations,
   getMyInvitationsErrorStatus,
   getOrganizationInvitations,
@@ -214,6 +267,9 @@ export {
   sendInvite,
 };
 export type {
+  AcceptInviteErrorStatus,
+  AcceptInviteParams,
+  AcceptInviteResponse,
   GetMyInvitationsErrorStatus,
   GetOrganizationInvitationsErrorStatus,
   GetOrganizationInvitationsResponse,
