@@ -26,12 +26,12 @@ function WorkspaceDialog({ open, onOpenChange }: WorkspaceDialogProps) {
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="flex max-h-[calc(100dvh-2rem)] flex-col overflow-hidden">
+      <DialogContent className="flex max-h-[calc(100dvh-2rem)] flex-col gap-0 overflow-hidden p-0">
         <DialogHeader className="sr-only shrink-0">
           <DialogTitle>{dictionary.createTitle}</DialogTitle>
           <DialogDescription>{dictionary.createDescription}</DialogDescription>
         </DialogHeader>
-        <div className="min-h-0 flex-1 overflow-y-auto">
+        <div className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto p-6">
           <WorkspaceForm
             workspaceId={null}
             onCreated={() => onOpenChange(false)}

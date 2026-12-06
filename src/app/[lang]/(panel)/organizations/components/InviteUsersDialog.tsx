@@ -192,8 +192,8 @@ function InviteUsersDialog({ organizationId }: { organizationId: string }) {
           </Button>
         }
       />
-      <DialogContent className="sm:max-w-md flex max-h-[calc(100dvh-2rem)] flex-col overflow-hidden">
-        <DialogHeader className="shrink-0">
+      <DialogContent className="sm:max-w-md flex max-h-[calc(100dvh-2rem)] flex-col gap-0 overflow-hidden p-0">
+        <DialogHeader className="shrink-0 px-6 pt-6">
           <DialogTitle>{invite.dialogTitle}</DialogTitle>
           <DialogDescription>{invite.dialogDescription}</DialogDescription>
         </DialogHeader>
@@ -202,7 +202,7 @@ function InviteUsersDialog({ organizationId }: { organizationId: string }) {
           className="flex min-h-0 flex-1 flex-col gap-4"
           onSubmit={form.handleSubmit((values) => sendMutation.mutate(values))}
         >
-          <div className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto">
+          <div className="flex min-h-0 flex-1 flex-col gap-6 overflow-x-hidden overflow-y-auto px-6 py-6">
             <Controller
               name="email"
               control={form.control}
@@ -250,10 +250,12 @@ function InviteUsersDialog({ organizationId }: { organizationId: string }) {
               </div>
             ) : null}
           </div>
-          <Button type="submit" className="shrink-0" disabled={isPending}>
-            {isPending ? <Spinner className="size-4" /> : null}
-            {invite.send}
-          </Button>
+          <div className="shrink-0 px-6 pb-6">
+            <Button type="submit" className="w-full" disabled={isPending}>
+              {isPending ? <Spinner className="size-4" /> : null}
+              {invite.send}
+            </Button>
+          </div>
         </form>
       </DialogContent>
     </Dialog>

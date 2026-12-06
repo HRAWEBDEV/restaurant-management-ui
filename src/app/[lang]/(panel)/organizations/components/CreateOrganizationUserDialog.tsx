@@ -138,8 +138,8 @@ function CreateOrganizationUserDialog({
           </Button>
         }
       />
-      <DialogContent className="sm:max-w-md flex max-h-[calc(100dvh-2rem)] flex-col overflow-hidden">
-        <DialogHeader className="shrink-0">
+      <DialogContent className="sm:max-w-md flex max-h-[calc(100dvh-2rem)] flex-col gap-0 overflow-hidden p-0">
+        <DialogHeader className="shrink-0 px-6 pt-6">
           <DialogTitle>{create.dialogTitle}</DialogTitle>
           <DialogDescription>{create.dialogDescription}</DialogDescription>
         </DialogHeader>
@@ -150,7 +150,7 @@ function CreateOrganizationUserDialog({
             createMutation.mutate(values),
           )}
         >
-          <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto">
+          <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-x-hidden overflow-y-auto px-6 py-6">
             <div className="grid grid-cols-2 gap-4">
               <Controller
                 name="firstName"
@@ -295,10 +295,12 @@ function CreateOrganizationUserDialog({
               </div>
             ) : null}
           </div>
-          <Button type="submit" className="shrink-0" disabled={isPending}>
-            {isPending ? <Spinner className="size-4" /> : <UserPlusIcon />}
-            {create.submit}
-          </Button>
+          <div className="shrink-0 px-6 pb-6">
+            <Button type="submit" className="w-full" disabled={isPending}>
+              {isPending ? <Spinner className="size-4" /> : <UserPlusIcon />}
+              {create.submit}
+            </Button>
+          </div>
         </form>
       </DialogContent>
     </Dialog>
