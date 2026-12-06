@@ -1,6 +1,7 @@
 import "@testing-library/jest-dom/vitest";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
+  act,
   cleanup,
   fireEvent,
   render,
@@ -194,6 +195,126 @@ describe("WorkspaceMembersList", () => {
       name: sharedFa.workspace.members.menu.label,
     });
     expect(menuButton).toBeInTheDocument();
+  });
+
+  it("filters members by name or email through the search input", async () => {
+    const secondMember: GetWorkspaceMembersResponse["members"][number] = {
+      ...testMember,
+      member: {
+        ...testMember.member,
+        id: "workspace-member-2",
+      },
+      user: {
+        ...testMember.user,
+        id: "user-2",
+        firstName: "سارا",
+        lastName: "محمدی",
+        email: "sara@example.com",
+      },
+    };
+    vi.mocked(getWorkspaceMembers).mockResolvedValue({
+      members: [testMember, secondMember],
+    });
+
+    const { container } = render(
+      <Providers>
+        <WorkspaceMembersList />
+      </Providers>,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText("علی رضایی")).toBeInTheDocument();
+    });
+    expect(container.querySelectorAll("[role='listitem']")).toHaveLength(2);
+
+    const searchInput = screen.getByLabelText(
+      sharedFa.workspace.members.search.placeholder,
+    );
+
+    fireEvent.change(searchInput, { target: { value: "سارا" } });
+
+    expect(screen.getByText("سارا محمدی")).toBeInTheDocument();
+    expect(screen.queryByText("علی رضایی")).not.toBeInTheDocument();
+    expect(container.querySelectorAll("[role='listitem']")).toHaveLength(1);
+
+    fireEvent.change(searchInput, { target: { value: "sara@example.com" } });
+
+    expect(screen.getByText("سارا محمدی")).toBeInTheDocument();
+    expect(screen.queryByText("علی رضایی")).not.toBeInTheDocument();
+
+    fireEvent.change(searchInput, { target: { value: "نادر" } });
+
+    expect(
+      screen.getByText(sharedFa.workspace.members.search.notFound),
+    ).toBeInTheDocument();
+    expect(container.querySelectorAll("[role='listitem']")).toHaveLength(0);
+  });
+
+  it("filters members by role through the role combobox", async () => {
+    const memberMember: GetWorkspaceMembersResponse["members"][number] = {
+      ...testMember,
+      member: {
+        ...testMember.member,
+        id: "workspace-member-2",
+        role: "member",
+      },
+      user: {
+        ...testMember.user,
+        id: "user-2",
+        firstName: "سارا",
+        lastName: "محمدی",
+        email: "sara@example.com",
+      },
+    };
+    vi.mocked(getWorkspaceMembers).mockResolvedValue({
+      members: [testMember, memberMember],
+    });
+
+    const { container } = render(
+      <Providers>
+        <WorkspaceMembersList />
+      </Providers>,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText("علی رضایی")).toBeInTheDocument();
+    });
+    expect(container.querySelectorAll("[role='listitem']")).toHaveLength(2);
+
+    act(() => {
+      fireEvent.mouseDown(
+        screen.getByRole("combobox", {
+          name: sharedFa.workspace.members.roleFilter.label,
+        }),
+      );
+    });
+
+    fireEvent.click(
+      await screen.findByRole("option", {
+        name: sharedFa.workspace.roles.member,
+      }),
+    );
+
+    expect(screen.getByText("سارا محمدی")).toBeInTheDocument();
+    expect(screen.queryByText("علی رضایی")).not.toBeInTheDocument();
+    expect(container.querySelectorAll("[role='listitem']")).toHaveLength(1);
+
+    act(() => {
+      fireEvent.mouseDown(
+        screen.getByRole("combobox", {
+          name: sharedFa.workspace.members.roleFilter.label,
+        }),
+      );
+    });
+
+    fireEvent.click(
+      await screen.findByRole("option", {
+        name: sharedFa.workspace.members.roleFilter.all,
+      }),
+    );
+
+    expect(screen.getByText("علی رضایی")).toBeInTheDocument();
+    expect(container.querySelectorAll("[role='listitem']")).toHaveLength(2);
   });
 
   it("removes the member through the menu delete item", async () => {

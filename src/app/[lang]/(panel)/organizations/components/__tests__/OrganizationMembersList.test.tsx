@@ -1,6 +1,7 @@
 import "@testing-library/jest-dom/vitest";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
+  act,
   cleanup,
   fireEvent,
   render,
@@ -285,6 +286,128 @@ describe("OrganizationMembersList", () => {
         name: sharedFa.organization.members.menu.label,
       }),
     ).not.toBeInTheDocument();
+  });
+
+  it("filters members by name or email through the search input", async () => {
+    const secondMember: GetOrganizationMembersResponse["members"][number] = {
+      ...fullMember,
+      member: {
+        ...fullMember.member,
+        id: "member-2",
+        userId: "user-2",
+      },
+      user: {
+        ...testUser,
+        id: "user-2",
+        firstName: "سارا",
+        lastName: "محمدی",
+        email: "sara@example.com",
+      },
+    };
+    vi.mocked(getOrganizationMembers).mockResolvedValue({
+      members: [fullMember, secondMember],
+    });
+
+    const { container } = render(
+      <Providers>
+        <OrganizationMembersList />
+      </Providers>,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText("علی رضایی")).toBeInTheDocument();
+    });
+    expect(container.querySelectorAll("[role='listitem']")).toHaveLength(2);
+
+    const searchInput = screen.getByLabelText(
+      sharedFa.organization.members.search.placeholder,
+    );
+
+    fireEvent.change(searchInput, { target: { value: "سارا" } });
+
+    expect(screen.getByText("سارا محمدی")).toBeInTheDocument();
+    expect(screen.queryByText("علی رضایی")).not.toBeInTheDocument();
+    expect(container.querySelectorAll("[role='listitem']")).toHaveLength(1);
+
+    fireEvent.change(searchInput, { target: { value: "sara@example.com" } });
+
+    expect(screen.getByText("سارا محمدی")).toBeInTheDocument();
+    expect(screen.queryByText("علی رضایی")).not.toBeInTheDocument();
+
+    fireEvent.change(searchInput, { target: { value: "نادر" } });
+
+    expect(
+      screen.getByText(sharedFa.organization.members.search.notFound),
+    ).toBeInTheDocument();
+    expect(container.querySelectorAll("[role='listitem']")).toHaveLength(0);
+  });
+
+  it("filters members by role through the role combobox", async () => {
+    const adminMember: GetOrganizationMembersResponse["members"][number] = {
+      ...fullMember,
+      member: {
+        ...fullMember.member,
+        id: "member-2",
+        userId: "user-2",
+        role: "admin",
+      },
+      user: {
+        ...testUser,
+        id: "user-2",
+        firstName: "سارا",
+        lastName: "محمدی",
+        email: "sara@example.com",
+      },
+    };
+    vi.mocked(getOrganizationMembers).mockResolvedValue({
+      members: [fullMember, adminMember],
+    });
+
+    const { container } = render(
+      <Providers>
+        <OrganizationMembersList />
+      </Providers>,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText("علی رضایی")).toBeInTheDocument();
+    });
+    expect(container.querySelectorAll("[role='listitem']")).toHaveLength(2);
+
+    act(() => {
+      fireEvent.mouseDown(
+        screen.getByRole("combobox", {
+          name: sharedFa.organization.members.roleFilter.label,
+        }),
+      );
+    });
+
+    fireEvent.click(
+      await screen.findByRole("option", {
+        name: sharedFa.organization.roles.admin,
+      }),
+    );
+
+    expect(screen.getByText("سارا محمدی")).toBeInTheDocument();
+    expect(screen.queryByText("علی رضایی")).not.toBeInTheDocument();
+    expect(container.querySelectorAll("[role='listitem']")).toHaveLength(1);
+
+    act(() => {
+      fireEvent.mouseDown(
+        screen.getByRole("combobox", {
+          name: sharedFa.organization.members.roleFilter.label,
+        }),
+      );
+    });
+
+    fireEvent.click(
+      await screen.findByRole("option", {
+        name: sharedFa.organization.members.roleFilter.all,
+      }),
+    );
+
+    expect(screen.getByText("علی رضایی")).toBeInTheDocument();
+    expect(container.querySelectorAll("[role='listitem']")).toHaveLength(2);
   });
 
   it("removes the member through the menu delete item", async () => {

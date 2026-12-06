@@ -54,6 +54,21 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Spinner } from "@/components/ui/spinner";
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupInput,
+} from "@/components/ui/input-group";
+import {
+  Combobox,
+  ComboboxContent,
+  ComboboxEmpty,
+  ComboboxInput,
+  ComboboxItem,
+  ComboboxList,
+} from "@/components/ui/combobox";
+import { Combobox as ComboboxPrimitive } from "@base-ui/react";
+import { IoIosSearch } from "react-icons/io";
 
 import { InviteUsersDialog } from "./InviteUsersDialog";
 import { CreateOrganizationUserDialog } from "./CreateOrganizationUserDialog";
@@ -328,6 +343,17 @@ function OrganizationMembersList({
   const canCreateUser = canOrganization("organization:user:create");
   const organizationId = activeOrganization?.id ?? null;
   const activeWorkspaceId = activeWorkspace?.id ?? null;
+  const [searchQuery, setSearchQuery] = React.useState("");
+  const [roleFilter, setRoleFilter] = React.useState<
+    OrganizationMemberRole | "all"
+  >("all");
+  const roleFilterValues = ["all", ...ORGANIZATION_MEMBER_ROLES] as const;
+  const getRoleFilterLabel = (value: OrganizationMemberRole | "all") =>
+    value === "all" ? members.roleFilter.all : dictionary.roles[value];
+  const roleFilterItems = ComboboxPrimitive.createItems(roleFilterValues, {
+    getValue: (value) => value,
+    getLabel: getRoleFilterLabel,
+  });
 
   const { data, isLoading, isError, error } = useQuery({
     queryKey: [ORGANIZATIONS_PATH, organizationId, "members"],
@@ -375,6 +401,26 @@ function OrganizationMembersList({
   }
 
   const entries = data?.members ?? [];
+  const search = searchQuery.trim().toLowerCase();
+  const visibleEntries = entries.filter((entry) => {
+    if (roleFilter !== "all") {
+      if (!isFullMember(entry) || entry.member.role !== roleFilter) {
+        return false;
+      }
+    }
+
+    if (!search) {
+      return true;
+    }
+
+    const fullName =
+      `${entry.user.firstName} ${entry.user.lastName}`.toLowerCase();
+
+    return (
+      fullName.includes(search) ||
+      entry.user.email.toLowerCase().includes(search)
+    );
+  });
 
   if (entries.length === 0) {
     return (
@@ -405,87 +451,133 @@ function OrganizationMembersList({
           ) : null}
         </div>
       </div>
-      <div
-        className="grid grid-cols-1 gap-3 sm:grid-cols-2"
-        role="list"
-      >
-        {entries.map((entry, index) => {
-          const full = isFullMember(entry) ? entry : null;
-          const key = full?.member.id ?? `limited-${index}`;
-          const isOwn = currentUser
-            ? full
-              ? full.user.id === currentUser.id
-              : entry.user.email === currentUser.email
-            : false;
-          const isWorkspaceMember = full
-            ? workspaceMemberUserIds.has(full.member.userId)
-            : null;
+      <div className="grid grid-cols-2 gap-3">
+        <InputGroup>
+          <InputGroupInput
+            type="search"
+            value={searchQuery}
+            onChange={(event) => setSearchQuery(event.target.value)}
+            placeholder={members.search.placeholder}
+            aria-label={members.search.placeholder}
+          />
+          <InputGroupAddon align="inline-start">
+            <IoIosSearch className="size-5" />
+          </InputGroupAddon>
+        </InputGroup>
+        <Combobox
+          items={roleFilterItems}
+          value={roleFilter}
+          onValueChange={(value) =>
+            setRoleFilter((value ?? "all") as OrganizationMemberRole | "all")
+          }
+        >
+          <ComboboxInput
+            className="w-full"
+            placeholder={members.roleFilter.label}
+            aria-label={members.roleFilter.label}
+            showClear
+          />
+          <ComboboxContent>
+            <ComboboxList>
+              {roleFilterValues.map((value) => (
+                <ComboboxItem key={value} value={value}>
+                  {getRoleFilterLabel(value)}
+                </ComboboxItem>
+              ))}
+            </ComboboxList>
+            <ComboboxEmpty>{members.search.notFound}</ComboboxEmpty>
+          </ComboboxContent>
+        </Combobox>
+      </div>
+      {visibleEntries.length === 0 ? (
+        <div className="flex justify-center py-8">
+          <p className="text-sm text-muted-foreground">
+            {members.search.notFound}
+          </p>
+        </div>
+      ) : (
+        <div
+          className="grid grid-cols-1 gap-3 sm:grid-cols-2"
+          role="list"
+        >
+          {visibleEntries.map((entry, index) => {
+            const full = isFullMember(entry) ? entry : null;
+            const key = full?.member.id ?? `limited-${index}`;
+            const isOwn = currentUser
+              ? full
+                ? full.user.id === currentUser.id
+                : entry.user.email === currentUser.email
+              : false;
+            const isWorkspaceMember = full
+              ? workspaceMemberUserIds.has(full.member.userId)
+              : null;
 
-          return (
-            <div
-              key={key}
-              role="listitem"
-              data-own={isOwn || undefined}
-              className={cn(
-                "flex flex-col gap-3 rounded-lg border bg-card p-4",
-                isOwn && "border-primary/60 bg-primary/5",
-              )}
-            >
-              <div className="flex items-start justify-between gap-2">
-                <Avatar className="size-12">
-                  {full?.user.image ? (
-                    <AvatarImage
-                      src={getStaticAssetUrl(full.user.image)}
-                      alt={full.user.firstName}
+            return (
+              <div
+                key={key}
+                role="listitem"
+                data-own={isOwn || undefined}
+                className={cn(
+                  "flex flex-col gap-3 rounded-lg border bg-card p-4",
+                  isOwn && "border-primary/60 bg-primary/5",
+                )}
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <Avatar className="size-12">
+                    {full?.user.image ? (
+                      <AvatarImage
+                        src={getStaticAssetUrl(full.user.image)}
+                        alt={full.user.firstName}
+                      />
+                    ) : null}
+                    <AvatarFallback>
+                      {getUserInitials(entry.user)}
+                    </AvatarFallback>
+                  </Avatar>
+                  {full ? (
+                    <MemberMenu
+                      memberId={full.member.id}
+                      userId={full.member.userId}
+                      role={full.member.role}
+                      isWorkspaceMember={
+                        workspaceMembers ? isWorkspaceMember : null
+                      }
+                      isOwn={isOwn}
                     />
                   ) : null}
-                  <AvatarFallback>
-                    {getUserInitials(entry.user)}
-                  </AvatarFallback>
-                </Avatar>
-                {full ? (
-                  <MemberMenu
-                    memberId={full.member.id}
-                    userId={full.member.userId}
-                    role={full.member.role}
-                    isWorkspaceMember={
-                      workspaceMembers ? isWorkspaceMember : null
-                    }
-                    isOwn={isOwn}
-                  />
-                ) : null}
-              </div>
-              <div className="flex min-w-0 flex-col">
-                <span className="truncate text-sm font-medium">
-                  {entry.user.firstName} {entry.user.lastName}
-                </span>
-                <span
-                  className="truncate text-xs text-muted-foreground"
-                  dir="ltr"
-                >
-                  {entry.user.email}
-                </span>
-              </div>
-              <div className="flex items-center justify-between gap-2">
-                {full ? (
-                  <Badge variant="outline">
-                    {dictionary.roles[full.member.role]}
-                  </Badge>
-                ) : null}
-                {full ? (
-                  <span className="whitespace-nowrap text-xs text-muted-foreground">
-                    {dateFns.format(
-                      dateFns.parseISO(full.member.joinedAt),
-                      "d MMMM yyyy",
-                      { locale: dateFns.locale },
-                    )}
+                </div>
+                <div className="flex min-w-0 flex-col">
+                  <span className="truncate text-sm font-medium">
+                    {entry.user.firstName} {entry.user.lastName}
                   </span>
-                ) : null}
+                  <span
+                    className="truncate text-xs text-muted-foreground"
+                    dir="ltr"
+                  >
+                    {entry.user.email}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between gap-2">
+                  {full ? (
+                    <Badge variant="outline">
+                      {dictionary.roles[full.member.role]}
+                    </Badge>
+                  ) : null}
+                  {full ? (
+                    <span className="whitespace-nowrap text-xs text-muted-foreground">
+                      {dateFns.format(
+                        dateFns.parseISO(full.member.joinedAt),
+                        "d MMMM yyyy",
+                        { locale: dateFns.locale },
+                      )}
+                    </span>
+                  ) : null}
+                </div>
               </div>
-            </div>
-          );
-        })}
-      </div>
+            );
+          })}
+        </div>
+      )}
     </div>
   );
 }
