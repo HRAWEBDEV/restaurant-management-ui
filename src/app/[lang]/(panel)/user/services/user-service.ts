@@ -81,6 +81,46 @@ type ChangePasswordResponse = z.infer<typeof changePasswordResponseSchema>;
 
 const CHANGE_PASSWORD_PATH = "/v1/auth/change-password";
 
+/**
+ * Mirrors the engine's `authSessionSchema` (auth.ts): a signed-in device
+ * session addressed by its id, with the raw token never exposed and
+ * `isCurrent` marking the session that belongs to the calling device.
+ * The engine types the dates as `z.date()`, but over JSON they arrive as
+ * ISO strings — same as the user dates above.
+ */
+const authSessionSchema = z.object({
+  id: z.string(),
+  createdAt: z.string(),
+  updatedAt: z.string(),
+  expiresAt: z.string(),
+  ipAddress: z.string().nullable(),
+  userAgent: z.string().nullable(),
+  isCurrent: z.boolean(),
+});
+
+const listSessionsResponseSchema = z.object({
+  sessions: z.array(authSessionSchema),
+});
+
+type AuthSession = z.infer<typeof authSessionSchema>;
+type ListSessionsResponse = z.infer<typeof listSessionsResponseSchema>;
+
+const LIST_SESSIONS_PATH = "/v1/auth/sessions";
+
+const revokeSessionBodySchema = z.object({
+  id: z.string().min(1),
+});
+
+type RevokeSessionBody = z.infer<typeof revokeSessionBodySchema>;
+
+const revokeSessionResponseSchema = z.object({
+  success: z.boolean(),
+});
+
+type RevokeSessionResponse = z.infer<typeof revokeSessionResponseSchema>;
+
+const REVOKE_SESSION_PATH = "/v1/auth/sessions/revoke";
+
 type ChangePasswordErrorStatus = 400 | 401;
 
 function getChangePasswordErrorStatus(
@@ -103,6 +143,50 @@ async function changePassword(
   const { data } = await api.post(CHANGE_PASSWORD_PATH, body);
 
   return changePasswordResponseSchema.parse(data);
+}
+
+type ListSessionsErrorStatus = 401;
+
+function getListSessionsErrorStatus(
+  error: unknown,
+): ListSessionsErrorStatus | null {
+  if (!isAxiosError(error)) return null;
+
+  const status = error.response?.status;
+
+  if (status === 401) return status;
+
+  return null;
+}
+
+async function listSessions(): Promise<ListSessionsResponse> {
+  const { data } = await api.get(LIST_SESSIONS_PATH);
+
+  return listSessionsResponseSchema.parse(data);
+}
+
+type RevokeSessionErrorStatus = 400 | 401 | 404;
+
+function getRevokeSessionErrorStatus(
+  error: unknown,
+): RevokeSessionErrorStatus | null {
+  if (!isAxiosError(error)) return null;
+
+  const status = error.response?.status;
+
+  if (status === 400 || status === 401 || status === 404) return status;
+
+  return null;
+}
+
+async function revokeSession(
+  input: RevokeSessionBody,
+): Promise<RevokeSessionResponse> {
+  const body = revokeSessionBodySchema.parse(input);
+
+  const { data } = await api.post(REVOKE_SESSION_PATH, body);
+
+  return revokeSessionResponseSchema.parse(data);
 }
 
 type GetUserInfoErrorStatus = 401;
@@ -176,27 +260,40 @@ async function updateUserImage(
 
 export {
   CHANGE_PASSWORD_PATH,
+  LIST_SESSIONS_PATH,
+  REVOKE_SESSION_PATH,
   USER_IMAGE_FILE_TYPES,
   USER_IMAGE_MAX_SIZE,
   USER_IMAGE_PATH,
   USER_INFO_PATH,
+  authSessionSchema,
   changePassword,
   getChangePasswordErrorStatus,
+  getListSessionsErrorStatus,
+  getRevokeSessionErrorStatus,
   getUpdateUserImageErrorStatus,
   getUpdateUserInfoErrorStatus,
   getUserInfo,
   getUserInfoErrorStatus,
+  listSessions,
+  revokeSession,
   updateUserImage,
   updateUserInfo,
   userResponseSchema,
   userSchema,
 };
 export type {
+  AuthSession,
   ChangePasswordBody,
   ChangePasswordErrorStatus,
   ChangePasswordResponse,
   GetUserInfoErrorStatus,
+  ListSessionsErrorStatus,
+  ListSessionsResponse,
   PanelUser,
+  RevokeSessionBody,
+  RevokeSessionErrorStatus,
+  RevokeSessionResponse,
   UpdateUserImageBody,
   UpdateUserImageErrorStatus,
   UpdateUserInfoBody,

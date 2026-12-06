@@ -3,6 +3,7 @@
   "description": "Customize your settings here.",
   "panels": {
     "user": "Account",
+    "devices": "Devices",
     "inbox": "Inbox",
     "organization": "Organization",
     "organizationMembers": "Organization members",
@@ -39,6 +40,24 @@
       "notFound": "Invitation not found.",
       "conflict": "This invitation is no longer pending.",
       "generic": "Failed to decline the invitation. Try again."
+    }
+  },
+  "devices": {
+    "title": "Active devices",
+    "current": "Current device",
+    "unknownDevice": "Unknown device",
+    "signedIn": "Signed in",
+    "expires": "Expires",
+    "revoke": "Sign out this device",
+    "revoking": "Signing out…",
+    "revokeSuccess": "The device was signed out of your account.",
+    "empty": "No active devices found.",
+    "loadError": "Failed to load devices. Try again.",
+    "errors": {
+      "invalid": "The sign out device request is invalid.",
+      "forbidden": "You need to be signed in for this action.",
+      "notFound": "Device not found.",
+      "generic": "Failed to sign out the device. Try again."
     }
   },
   "languageRegion": {

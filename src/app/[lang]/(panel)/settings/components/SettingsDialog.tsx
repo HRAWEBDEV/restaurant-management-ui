@@ -33,6 +33,7 @@ import { UserForm } from "@/app/[lang]/(panel)/user/components/UserForm";
 import { WorkspaceForm } from "@/app/[lang]/(panel)/workspaces/components/WorkspaceForm";
 import { WorkspaceMembersList } from "@/app/[lang]/(panel)/workspaces/components/WorkspaceMembersList";
 import { AppearanceForm } from "./appearance/AppearanceForm";
+import { DevicesList } from "./devices/DevicesList";
 import { LanguageRegionForm } from "./language-region/LanguageRegionForm";
 import { ShortcutsForm } from "./shortcuts/ShortcutsForm";
 import { InboxList } from "./inbox/InboxList";
@@ -117,6 +118,7 @@ function SettingsDialog() {
                   <UserForm />
                 </div>
               ) : null}
+              {activePanel === "devices" ? <DevicesList /> : null}
               {activePanel === "inbox" ? <InboxList /> : null}
               {activePanel === "organization" ? (
                 <div className="w-[min(25rem,100%)] mx-auto">

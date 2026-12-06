@@ -7,6 +7,7 @@ import {
   GlobeIcon,
   InboxIcon,
   KeyboardIcon,
+  MonitorSmartphoneIcon,
   PaletteIcon,
   SlidersHorizontalIcon,
   UserIcon,
@@ -19,6 +20,7 @@ import type { SettingsPanel } from "../services/settings-context";
 
 const SETTINGS_PANEL_ICONS: Record<SettingsPanel, LucideIcon> = {
   user: UserIcon,
+  devices: MonitorSmartphoneIcon,
   inbox: InboxIcon,
   organization: Building2Icon,
   organizationMembers: UsersIcon,
