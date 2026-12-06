@@ -16,6 +16,10 @@ import { DictionaryProvider } from "@/services/DictionaryProvider";
 
 import { ActiveWorkspaceContext } from "@/app/[lang]/(panel)/services/active-workspace-context";
 import {
+  PermissionsContext,
+} from "@/app/[lang]/(panel)/services/permissions-context";
+import { createPermissionsContextValue } from "@/test/permissions";
+import {
   WorkspaceContext,
   type WorkspaceContextValue,
 } from "../../services/workspace-context";
@@ -96,11 +100,13 @@ const switchToWorkspace = vi.fn();
 
 type ProvidersProps = {
   organizationMemberRole?: "owner" | "admin" | "member";
+  workspaceRole?: "admin" | "member";
   children: React.ReactNode;
 };
 
 function Providers({
   organizationMemberRole = "owner",
+  workspaceRole = "admin",
   children,
 }: ProvidersProps) {
   const queryClient = new QueryClient({
@@ -137,7 +143,14 @@ function Providers({
           }}
         >
           <WorkspaceContext.Provider value={workspaceContextValue}>
-            {children}
+            <PermissionsContext.Provider
+              value={createPermissionsContextValue({
+                organizationRole: organizationMemberRole,
+                workspaceRole,
+              })}
+            >
+              {children}
+            </PermissionsContext.Provider>
           </WorkspaceContext.Provider>
         </ActiveWorkspaceContext.Provider>
       </DictionaryProvider>
@@ -323,7 +336,7 @@ describe("WorkspaceForm", () => {
       setupProviders("member", "member");
 
       const { container } = render(
-        <Providers>
+        <Providers workspaceRole="member">
           <WorkspaceForm workspaceId="workspace-1" />
         </Providers>
       );
@@ -502,7 +515,11 @@ describe("WorkspaceForm", () => {
                   isSuccess: true,
                 }}
               >
-                <WorkspaceForm workspaceId={null} />
+                <PermissionsContext.Provider
+                  value={createPermissionsContextValue()}
+                >
+                  <WorkspaceForm workspaceId={null} />
+                </PermissionsContext.Provider>
               </WorkspaceContext.Provider>
             </ActiveWorkspaceContext.Provider>
           </DictionaryProvider>

@@ -14,6 +14,10 @@ import settingsFa from "@/internalization/dictionaries/settings/fa.json";
 import shortcutsFa from "@/internalization/dictionaries/shortcuts/fa.json";
 import { DictionaryProvider } from "@/services/DictionaryProvider";
 import { LocaleProvider } from "@/internalization/LocaleProvider";
+import {
+  PermissionsContext,
+} from "@/app/[lang]/(panel)/services/permissions-context";
+import { createPermissionsContextValue } from "@/test/permissions";
 
 vi.mock(
   "@/app/[lang]/(panel)/user/services/invitation-service",
@@ -79,7 +83,13 @@ const pendingEntry = {
 
 const invite = sharedFa.organization.members.invite;
 
-function Providers({ children }: { children: React.ReactNode }) {
+function Providers({
+  organizationRole = "owner",
+  children,
+}: {
+  organizationRole?: "owner" | "admin" | "member";
+  children: React.ReactNode;
+}) {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
   });
@@ -93,7 +103,11 @@ function Providers({ children }: { children: React.ReactNode }) {
         shortcuts={shortcutsFa}
       >
         <LocaleProvider locale="fa">
-          {children}
+          <PermissionsContext.Provider
+            value={createPermissionsContextValue({ organizationRole })}
+          >
+            {children}
+          </PermissionsContext.Provider>
         </LocaleProvider>
       </DictionaryProvider>
     </QueryClientProvider>
@@ -233,5 +247,33 @@ describe("InviteUsersDialog", () => {
     await waitFor(() => {
       expect(revokeInvite).toHaveBeenCalledWith(pendingEntry.invitation.id);
     });
+  });
+
+  it("hides the pending invitations and revoke actions without organization:invitation:revoke", async () => {
+    vi.mocked(getOrganizationInvitations).mockResolvedValue({
+      invitations: [pendingEntry],
+    });
+
+    render(
+      <Providers organizationRole="member">
+        <InviteUsersDialog organizationId="org-1" />
+      </Providers>
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: invite.button }));
+
+    await waitFor(() => {
+      expect(
+        screen.getByRole("button", { name: invite.send })
+      ).toBeInTheDocument();
+    });
+
+    expect(
+      screen.queryByText(invite.pendingTitle)
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: invite.cancelButton })
+    ).not.toBeInTheDocument();
+    expect(getOrganizationInvitations).not.toHaveBeenCalled();
   });
 });

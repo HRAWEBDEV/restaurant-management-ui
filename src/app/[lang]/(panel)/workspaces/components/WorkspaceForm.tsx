@@ -7,7 +7,7 @@ import { Controller, useForm } from "react-hook-form";
 import { toast } from "sonner";
 
 import { useActiveWorkspace } from "@/app/[lang]/(panel)/services/active-workspace-context";
-import { useWorkspaces } from "@/app/[lang]/(panel)/workspaces/services/workspace-context";
+import { usePermissions } from "@/app/[lang]/(panel)/services/permissions-context";
 import { cn } from "@/lib/utils";
 import { useDictionary } from "@/services/dictionary-context";
 import { Button } from "@/components/ui/button";
@@ -74,7 +74,7 @@ function WorkspaceForm({
   const { shared } = useDictionary();
   const dictionary = shared.workspace;
   const { activeOrganization, switchToWorkspace } = useActiveWorkspace();
-  const { workspaces } = useWorkspaces();
+  const { canOrganization, canWorkspace } = usePermissions();
   const isCreateMode = workspaceId === null;
   const organizationId = activeOrganization?.id ?? null;
   const queryClient = useQueryClient();
@@ -87,23 +87,15 @@ function WorkspaceForm({
 
   const workspace = detail?.workspace ?? null;
 
-  // Mirrors the engine's `effectiveWorkspaceRole`: organization owners hold
-  // the workspace admin role implicitly on every workspace of their
-  // organization.
+  // `effectiveRole` mirrors the engine's `effectiveWorkspaceRole` (only used
+  // for the read-only role display); editability comes from the permission
+  // checks below. The form only edits the active workspace, so `canWorkspace`
+  // resolves against the active workspace's role held by PermissionsProvider.
   const isOrganizationOwner = detail?.membership?.role === "owner";
   const workspaceRole = detail?.workspaceMembership?.role ?? null;
   const effectiveRole = workspaceRole ?? (isOrganizationOwner ? "admin" : null);
-  const canEdit = workspaceRole === "admin" || isOrganizationOwner;
-
-  // Create permission mirrors the engine's `workspace:create` rule: only
-  // organization owners and admins may create workspaces. The role comes
-  // from the cached workspaces list — every membership row of the active
-  // organization carries it.
-  const activeOrganizationRole = workspaces?.find(
-    (item) => item.organization.id === organizationId,
-  )?.member.role;
-  const canCreate =
-    activeOrganizationRole === "owner" || activeOrganizationRole === "admin";
+  const canCreate = canOrganization("workspace:create");
+  const canEdit = canWorkspace("workspace:update");
 
   const schema = useMemo(
     () =>

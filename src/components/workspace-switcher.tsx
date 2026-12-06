@@ -3,6 +3,7 @@
 import * as React from "react";
 
 import { useActiveWorkspace } from "@/app/[lang]/(panel)/services/active-workspace-context";
+import { usePermissions } from "@/app/[lang]/(panel)/services/permissions-context";
 import { useWorkspaces } from "@/app/[lang]/(panel)/workspaces/services/workspace-context";
 import { WorkspaceDialog } from "@/app/[lang]/(panel)/workspaces/components/WorkspaceDialog";
 
@@ -39,6 +40,8 @@ function WorkspaceSwitcher({ icon, labels }: WorkspaceSwitcherProps) {
   const { activeOrganization, activeWorkspace, switchToWorkspace } =
     useActiveWorkspace();
   const { workspaces } = useWorkspaces();
+  const { canOrganization } = usePermissions();
+  const canCreateWorkspace = canOrganization("workspace:create");
 
   if (!activeWorkspace) {
     return null;
@@ -116,20 +119,24 @@ function WorkspaceSwitcher({ icon, labels }: WorkspaceSwitcherProps) {
                 </DropdownMenuItem>
               ))}
             </DropdownMenuGroup>
-            <DropdownMenuSeparator />
-            <DropdownMenuGroup>
-              <DropdownMenuItem
-                className="gap-2 p-2"
-                onClick={() => setIsCreateDialogOpen(true)}
-              >
-                <div className="flex size-6 items-center justify-center rounded-md border bg-transparent">
-                  <PlusIcon className="size-4" />
-                </div>
-                <div className="font-medium text-muted-foreground">
-                  {labels.add}
-                </div>
-              </DropdownMenuItem>
-            </DropdownMenuGroup>
+            {canCreateWorkspace ? (
+              <>
+                <DropdownMenuSeparator />
+                <DropdownMenuGroup>
+                  <DropdownMenuItem
+                    className="gap-2 p-2"
+                    onClick={() => setIsCreateDialogOpen(true)}
+                  >
+                    <div className="flex size-6 items-center justify-center rounded-md border bg-transparent">
+                      <PlusIcon className="size-4" />
+                    </div>
+                    <div className="font-medium text-muted-foreground">
+                      {labels.add}
+                    </div>
+                  </DropdownMenuItem>
+                </DropdownMenuGroup>
+              </>
+            ) : null}
           </DropdownMenuContent>
         </DropdownMenu>
         <WorkspaceDialog

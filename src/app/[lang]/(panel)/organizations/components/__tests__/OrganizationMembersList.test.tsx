@@ -16,6 +16,10 @@ import { DictionaryProvider } from "@/services/DictionaryProvider";
 import { LocaleProvider } from "@/internalization/LocaleProvider";
 
 import { ActiveWorkspaceContext } from "@/app/[lang]/(panel)/services/active-workspace-context";
+import {
+  PermissionsContext,
+} from "@/app/[lang]/(panel)/services/permissions-context";
+import { createPermissionsContextValue } from "@/test/permissions";
 import { UserContext } from "@/app/[lang]/(panel)/services/user-context";
 import type { PanelUser } from "@/app/[lang]/(panel)/user/services/user-service";
 import type {
@@ -145,6 +149,8 @@ type ProvidersProps = {
   organization?: PanelOrganization | null;
   activeWorkspace?: PanelWorkspace | null;
   currentUser?: PanelUser | null;
+  organizationRole?: "owner" | "admin" | "member";
+  workspaceRole?: "admin" | "member";
   children: React.ReactNode;
 };
 
@@ -152,6 +158,8 @@ function Providers({
   organization = testOrganization,
   activeWorkspace = testWorkspace,
   currentUser = null,
+  organizationRole = "owner",
+  workspaceRole = "admin",
   children,
 }: ProvidersProps) {
   const queryClient = new QueryClient({
@@ -183,7 +191,14 @@ function Providers({
                 switchToWorkspace: vi.fn(),
               }}
             >
-              {children}
+              <PermissionsContext.Provider
+                value={createPermissionsContextValue({
+                  organizationRole,
+                  workspaceRole,
+                })}
+              >
+                {children}
+              </PermissionsContext.Provider>
             </ActiveWorkspaceContext.Provider>
           </UserContext.Provider>
         </LocaleProvider>
@@ -610,6 +625,87 @@ describe("OrganizationMembersList", () => {
     expect(
       screen.queryByRole("menuitem", {
         name: sharedFa.organization.members.workspace.isMember,
+      }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("hides the invite and create-user actions without the organization permissions", async () => {
+    vi.mocked(getOrganizationMembers).mockResolvedValue({
+      members: [fullMember],
+    });
+
+    render(
+      <Providers organizationRole="member">
+        <OrganizationMembersList />
+      </Providers>,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText("علی رضایی")).toBeInTheDocument();
+    });
+
+    expect(
+      screen.queryByRole("button", {
+        name: sharedFa.organization.members.invite.button,
+      }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", {
+        name: sharedFa.organization.members.create.button,
+      }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("hides the member menu without any member-management permission", async () => {
+    vi.mocked(getOrganizationMembers).mockResolvedValue({
+      members: [fullMember],
+    });
+
+    render(
+      <Providers organizationRole="member" workspaceRole="member">
+        <OrganizationMembersList />
+      </Providers>,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText("علی رضایی")).toBeInTheDocument();
+    });
+
+    expect(
+      screen.queryByRole("button", {
+        name: sharedFa.organization.members.menu.label,
+      }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("hides the add-to-workspace item without workspace:member:add", async () => {
+    vi.mocked(getOrganizationMembers).mockResolvedValue({
+      members: [fullMember],
+    });
+
+    render(
+      <Providers workspaceRole="member">
+        <OrganizationMembersList />
+      </Providers>,
+    );
+
+    fireEvent.click(
+      await screen.findByRole("button", {
+        name: sharedFa.organization.members.menu.label,
+      }),
+    );
+
+    await waitFor(() => {
+      expect(
+        screen.getByRole("menuitem", {
+          name: sharedFa.organization.members.menu.delete,
+        }),
+      ).toBeInTheDocument();
+    });
+
+    expect(
+      screen.queryByRole("menuitem", {
+        name: sharedFa.organization.members.workspace.addToWorkspace,
       }),
     ).not.toBeInTheDocument();
   });

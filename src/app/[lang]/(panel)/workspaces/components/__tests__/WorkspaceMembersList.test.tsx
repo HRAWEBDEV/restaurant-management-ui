@@ -16,6 +16,10 @@ import { DictionaryProvider } from "@/services/DictionaryProvider";
 import { LocaleProvider } from "@/internalization/LocaleProvider";
 
 import { ActiveWorkspaceContext } from "@/app/[lang]/(panel)/services/active-workspace-context";
+import {
+  PermissionsContext,
+} from "@/app/[lang]/(panel)/services/permissions-context";
+import { createPermissionsContextValue } from "@/test/permissions";
 import { UserContext } from "@/app/[lang]/(panel)/services/user-context";
 import type { PanelUser } from "@/app/[lang]/(panel)/user/services/user-service";
 import type {
@@ -94,12 +98,14 @@ const testMember: GetWorkspaceMembersResponse["members"][number] = {
 type ProvidersProps = {
   workspace?: PanelWorkspace | null;
   currentUser?: PanelUser | null;
+  workspaceRole?: "admin" | "member";
   children: React.ReactNode;
 };
 
 function Providers({
   workspace = testWorkspace,
   currentUser = null,
+  workspaceRole = "admin",
   children,
 }: ProvidersProps) {
   const queryClient = new QueryClient({
@@ -131,7 +137,11 @@ function Providers({
                 switchToWorkspace: vi.fn(),
               }}
             >
-              {children}
+              <PermissionsContext.Provider
+                value={createPermissionsContextValue({ workspaceRole })}
+              >
+                {children}
+              </PermissionsContext.Provider>
             </ActiveWorkspaceContext.Provider>
           </UserContext.Provider>
         </LocaleProvider>
@@ -402,5 +412,27 @@ describe("WorkspaceMembersList", () => {
         screen.getByText(sharedFa.workspace.members.errors.generic),
       ).toBeInTheDocument();
     });
+  });
+
+  it("hides the member menu without member-management permissions", async () => {
+    vi.mocked(getWorkspaceMembers).mockResolvedValue({
+      members: [testMember],
+    });
+
+    render(
+      <Providers workspaceRole="member">
+        <WorkspaceMembersList />
+      </Providers>,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText("علی رضایی")).toBeInTheDocument();
+    });
+
+    expect(
+      screen.queryByRole("button", {
+        name: sharedFa.workspace.members.menu.label,
+      }),
+    ).not.toBeInTheDocument();
   });
 });

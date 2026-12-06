@@ -13,6 +13,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 
 import { useActiveWorkspace } from "@/app/[lang]/(panel)/services/active-workspace-context";
+import { usePermissions } from "@/app/[lang]/(panel)/services/permissions-context";
 import { useUser } from "@/app/[lang]/(panel)/services/user-context";
 import {
   WORKSPACES_PATH,
@@ -124,9 +125,17 @@ function MemberMenu({
   const menuAlign = direction === "rtl" ? "start" : "end";
   const queryClient = useQueryClient();
   const { activeOrganization, activeWorkspace } = useActiveWorkspace();
+  const { canOrganization, canWorkspace } = usePermissions();
   const organizationId = activeOrganization?.id ?? null;
   const activeWorkspaceId = activeWorkspace?.id ?? null;
   const [removeOpen, setRemoveOpen] = React.useState(false);
+
+  const canAddToWorkspace =
+    activeWorkspaceId !== null &&
+    isWorkspaceMember !== null &&
+    canWorkspace("workspace:member:add");
+  const canChangeRole = canOrganization("organization:member:update");
+  const canRemoveMember = canOrganization("organization:member:remove");
 
   const invalidateMembers = () => {
     queryClient.invalidateQueries({
@@ -190,6 +199,10 @@ function MemberMenu({
     removeMutation.isPending ||
     addWorkspaceMemberMutation.isPending;
 
+  if (!canAddToWorkspace && !canChangeRole && !canRemoveMember) {
+    return null;
+  }
+
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
@@ -205,7 +218,7 @@ function MemberMenu({
         <EllipsisIcon />
       </DropdownMenuTrigger>
       <DropdownMenuContent align={menuAlign} className="w-40">
-        {activeWorkspaceId && isWorkspaceMember !== null ? (
+        {canAddToWorkspace ? (
           <DropdownMenuItem
             disabled={
               isWorkspaceMember || addWorkspaceMemberMutation.isPending
@@ -224,34 +237,40 @@ function MemberMenu({
               : members.workspace.addToWorkspace}
           </DropdownMenuItem>
         ) : null}
-        <DropdownMenuSub>
-          <DropdownMenuSubTrigger>
-            <UserPenIcon />
-            {members.menu.changeRole}
-          </DropdownMenuSubTrigger>
-          <DropdownMenuSubContent>
-            <DropdownMenuRadioGroup
-              value={role}
-              onValueChange={(value) =>
-                changeRoleMutation.mutate(value as OrganizationMemberRole)
-              }
-            >
-              {ORGANIZATION_MEMBER_ROLES.map((memberRole) => (
-                <DropdownMenuRadioItem key={memberRole} value={memberRole}>
-                  {roles[memberRole]}
-                </DropdownMenuRadioItem>
-              ))}
-            </DropdownMenuRadioGroup>
-          </DropdownMenuSubContent>
-        </DropdownMenuSub>
-        <DropdownMenuSeparator />
-        <DropdownMenuItem
-          variant="destructive"
-          onClick={() => setRemoveOpen(true)}
-        >
-          <TrashIcon />
-          {members.menu.delete}
-        </DropdownMenuItem>
+        {canChangeRole ? (
+          <DropdownMenuSub>
+            <DropdownMenuSubTrigger>
+              <UserPenIcon />
+              {members.menu.changeRole}
+            </DropdownMenuSubTrigger>
+            <DropdownMenuSubContent>
+              <DropdownMenuRadioGroup
+                value={role}
+                onValueChange={(value) =>
+                  changeRoleMutation.mutate(value as OrganizationMemberRole)
+                }
+              >
+                {ORGANIZATION_MEMBER_ROLES.map((memberRole) => (
+                  <DropdownMenuRadioItem key={memberRole} value={memberRole}>
+                    {roles[memberRole]}
+                  </DropdownMenuRadioItem>
+                ))}
+              </DropdownMenuRadioGroup>
+            </DropdownMenuSubContent>
+          </DropdownMenuSub>
+        ) : null}
+        {canAddToWorkspace || canChangeRole ? (
+          <DropdownMenuSeparator />
+        ) : null}
+        {canRemoveMember ? (
+          <DropdownMenuItem
+            variant="destructive"
+            onClick={() => setRemoveOpen(true)}
+          >
+            <TrashIcon />
+            {members.menu.delete}
+          </DropdownMenuItem>
+        ) : null}
       </DropdownMenuContent>
       <AlertDialog open={removeOpen} onOpenChange={setRemoveOpen}>
         <AlertDialogContent size="sm">
@@ -302,6 +321,9 @@ function OrganizationMembersList({
   const { tag: localeTag } = useLocale();
   const { user: currentUser } = useUser();
   const { activeOrganization, activeWorkspace } = useActiveWorkspace();
+  const { canOrganization } = usePermissions();
+  const canInvite = canOrganization("organization:member:invite");
+  const canCreateUser = canOrganization("organization:user:create");
   const organizationId = activeOrganization?.id ?? null;
   const activeWorkspaceId = activeWorkspace?.id ?? null;
 
@@ -370,11 +392,15 @@ function OrganizationMembersList({
           </Badge>
         </div>
         <div className="flex items-center gap-2">
-          <InviteUsersDialog organizationId={organizationId} />
-          <CreateOrganizationUserDialog
-            organizationId={organizationId}
-            activeWorkspaceId={activeWorkspaceId}
-          />
+          {canInvite ? (
+            <InviteUsersDialog organizationId={organizationId} />
+          ) : null}
+          {canCreateUser ? (
+            <CreateOrganizationUserDialog
+              organizationId={organizationId}
+              activeWorkspaceId={activeWorkspaceId}
+            />
+          ) : null}
         </div>
       </div>
       <div

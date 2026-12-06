@@ -11,6 +11,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 
 import { useActiveWorkspace } from "@/app/[lang]/(panel)/services/active-workspace-context";
+import { usePermissions } from "@/app/[lang]/(panel)/services/permissions-context";
 import { useUser } from "@/app/[lang]/(panel)/services/user-context";
 import { useDirection } from "@/components/ui/direction";
 import { useDateFns } from "@/hooks/use-date-fns";
@@ -96,8 +97,12 @@ function MemberMenu({
   const menuAlign = direction === "rtl" ? "start" : "end";
   const queryClient = useQueryClient();
   const { activeWorkspace } = useActiveWorkspace();
+  const { canWorkspace } = usePermissions();
   const workspaceId = activeWorkspace?.id ?? null;
   const [removeOpen, setRemoveOpen] = React.useState(false);
+
+  const canChangeRole = canWorkspace("workspace:member:update");
+  const canRemoveMember = canWorkspace("workspace:member:remove");
 
   const invalidateMembers = () => {
     queryClient.invalidateQueries({
@@ -134,6 +139,10 @@ function MemberMenu({
 
   const isPending = changeRoleMutation.isPending || removeMutation.isPending;
 
+  if (!canChangeRole && !canRemoveMember) {
+    return null;
+  }
+
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
@@ -149,34 +158,38 @@ function MemberMenu({
         <EllipsisIcon />
       </DropdownMenuTrigger>
       <DropdownMenuContent align={menuAlign} className="w-40">
-        <DropdownMenuSub>
-          <DropdownMenuSubTrigger>
-            <UserPenIcon />
-            {members.menu.changeRole}
-          </DropdownMenuSubTrigger>
-          <DropdownMenuSubContent>
-            <DropdownMenuRadioGroup
-              value={role}
-              onValueChange={(value) =>
-                changeRoleMutation.mutate(value as WorkspaceMemberRole)
-              }
-            >
-              {WORKSPACE_MEMBER_ROLES.map((memberRole) => (
-                <DropdownMenuRadioItem key={memberRole} value={memberRole}>
-                  {roles[memberRole]}
-                </DropdownMenuRadioItem>
-              ))}
-            </DropdownMenuRadioGroup>
-          </DropdownMenuSubContent>
-        </DropdownMenuSub>
-        <DropdownMenuSeparator />
-        <DropdownMenuItem
-          variant="destructive"
-          onClick={() => setRemoveOpen(true)}
-        >
-          <TrashIcon />
-          {members.menu.delete}
-        </DropdownMenuItem>
+        {canChangeRole ? (
+          <DropdownMenuSub>
+            <DropdownMenuSubTrigger>
+              <UserPenIcon />
+              {members.menu.changeRole}
+            </DropdownMenuSubTrigger>
+            <DropdownMenuSubContent>
+              <DropdownMenuRadioGroup
+                value={role}
+                onValueChange={(value) =>
+                  changeRoleMutation.mutate(value as WorkspaceMemberRole)
+                }
+              >
+                {WORKSPACE_MEMBER_ROLES.map((memberRole) => (
+                  <DropdownMenuRadioItem key={memberRole} value={memberRole}>
+                    {roles[memberRole]}
+                  </DropdownMenuRadioItem>
+                ))}
+              </DropdownMenuRadioGroup>
+            </DropdownMenuSubContent>
+          </DropdownMenuSub>
+        ) : null}
+        {canChangeRole ? <DropdownMenuSeparator /> : null}
+        {canRemoveMember ? (
+          <DropdownMenuItem
+            variant="destructive"
+            onClick={() => setRemoveOpen(true)}
+          >
+            <TrashIcon />
+            {members.menu.delete}
+          </DropdownMenuItem>
+        ) : null}
       </DropdownMenuContent>
       <AlertDialog open={removeOpen} onOpenChange={setRemoveOpen}>
         <AlertDialogContent size="sm">

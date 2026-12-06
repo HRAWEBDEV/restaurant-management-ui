@@ -15,6 +15,10 @@ import { LocaleProvider } from "@/internalization/LocaleProvider";
 
 import { UserContext } from "@/app/[lang]/(panel)/services/user-context";
 import { ActiveWorkspaceContext } from "@/app/[lang]/(panel)/services/active-workspace-context";
+import {
+  PermissionsContext,
+} from "@/app/[lang]/(panel)/services/permissions-context";
+import { createPermissionsContextValue } from "@/test/permissions";
 import { WorkspaceContext } from "@/app/[lang]/(panel)/workspaces/services/workspace-context";
 import { AppearanceProvider } from "../AppearanceProvider";
 import { SettingsProvider } from "../SettingsProvider";
@@ -83,7 +87,11 @@ function Providers({ children }: { children: ReactNode }) {
                     isSuccess: true,
                   }}
                 >
-                  {children}
+                  <PermissionsContext.Provider
+                    value={createPermissionsContextValue()}
+                  >
+                    {children}
+                  </PermissionsContext.Provider>
                 </WorkspaceContext.Provider>
               </ActiveWorkspaceContext.Provider>
             </UserContext.Provider>

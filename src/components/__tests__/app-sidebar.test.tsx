@@ -18,6 +18,11 @@ import {
   BookmarksContext,
   type BookmarksContextValue,
 } from "@/app/[lang]/(panel)/services/bookmarks-context";
+import {
+  PermissionsContext,
+  type PermissionsContextValue,
+} from "@/app/[lang]/(panel)/services/permissions-context";
+import { createPermissionsContextValue } from "@/test/permissions";
 import { SettingsProvider } from "@/app/[lang]/(panel)/settings/services/SettingsProvider";
 import {
   WorkspaceContext,
@@ -117,6 +122,9 @@ const emptyBookmarksContextValue: BookmarksContextValue = {
   toggleBookmark: () => {},
 };
 
+const permissionsContextValue: PermissionsContextValue =
+  createPermissionsContextValue();
+
 const localeContextValue: LocaleContextValue = {
   locale: "fa",
   ...localeNames.fa,
@@ -158,11 +166,13 @@ function TestProviders({
                 }}
               >
                 <BookmarksContext.Provider value={emptyBookmarksContextValue}>
-                  <DirectionProvider direction={direction}>
-                    <SettingsProvider>
-                      <SidebarProvider>{children}</SidebarProvider>
-                    </SettingsProvider>
-                  </DirectionProvider>
+                  <PermissionsContext.Provider value={permissionsContextValue}>
+                    <DirectionProvider direction={direction}>
+                      <SettingsProvider>
+                        <SidebarProvider>{children}</SidebarProvider>
+                      </SettingsProvider>
+                    </DirectionProvider>
+                  </PermissionsContext.Provider>
                 </BookmarksContext.Provider>
               </ActiveWorkspaceContext.Provider>
             </WorkspaceContext.Provider>

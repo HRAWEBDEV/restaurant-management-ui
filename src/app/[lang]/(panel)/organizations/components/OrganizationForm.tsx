@@ -8,6 +8,7 @@ import { Controller, useForm } from "react-hook-form";
 import { toast } from "sonner";
 
 import { useActiveWorkspace } from "@/app/[lang]/(panel)/services/active-workspace-context";
+import { usePermissions } from "@/app/[lang]/(panel)/services/permissions-context";
 import { cn } from "@/lib/utils";
 import { getStaticAssetUrl } from "@/lib/static-url";
 import { useDictionary } from "@/services/dictionary-context";
@@ -85,7 +86,8 @@ function OrganizationForm({
 
   const organization = detail?.organization ?? activeOrganization;
   const role = detail?.membership?.role ?? null;
-  const canEdit = role !== "member";
+  const { canOrganization } = usePermissions();
+  const canEdit = canOrganization("organization:update");
 
   const schema = useMemo(
     () =>

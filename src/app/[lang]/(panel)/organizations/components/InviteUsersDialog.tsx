@@ -9,6 +9,7 @@ import { toast } from "sonner";
 
 import { useDateFns } from "@/hooks/use-date-fns";
 import { useDictionary } from "@/services/dictionary-context";
+import { usePermissions } from "@/app/[lang]/(panel)/services/permissions-context";
 import {
   ORGANIZATION_INVITATIONS_PATH,
   getOrganizationInvitations,
@@ -65,6 +66,8 @@ function PendingInvitation({
   const invite = shared.organization.members.invite;
   const dateFns = useDateFns();
   const queryClient = useQueryClient();
+  const { canOrganization } = usePermissions();
+  const canRevoke = canOrganization("organization:invitation:revoke");
 
   const cancelMutation = useMutation({
     mutationFn: () => revokeInvite(entry.invitation.id),
@@ -108,20 +111,22 @@ function PendingInvitation({
           )}
         </span>
       </div>
-      <Button
-        variant="ghost"
-        size="sm"
-        className="text-destructive hover:text-destructive"
-        disabled={cancelMutation.isPending}
-        onClick={() => cancelMutation.mutate()}
-      >
-        {cancelMutation.isPending ? (
-          <Spinner className="size-4" />
-        ) : (
-          <XIcon />
-        )}
-        {invite.cancelButton}
-      </Button>
+      {canRevoke ? (
+        <Button
+          variant="ghost"
+          size="sm"
+          className="text-destructive hover:text-destructive"
+          disabled={cancelMutation.isPending}
+          onClick={() => cancelMutation.mutate()}
+        >
+          {cancelMutation.isPending ? (
+            <Spinner className="size-4" />
+          ) : (
+            <XIcon />
+          )}
+          {invite.cancelButton}
+        </Button>
+      ) : null}
     </div>
   );
 }
@@ -129,6 +134,8 @@ function PendingInvitation({
 function InviteUsersDialog({ organizationId }: { organizationId: string }) {
   const { shared } = useDictionary();
   const invite = shared.organization.members.invite;
+  const { canOrganization } = usePermissions();
+  const canReadInvitations = canOrganization("organization:invitation:read");
   const [open, setOpen] = useState(false);
   const queryClient = useQueryClient();
 
@@ -150,7 +157,7 @@ function InviteUsersDialog({ organizationId }: { organizationId: string }) {
   const pendingQuery = useQuery({
     queryKey: [PENDING_QUERY_KEY, organizationId, "pending"],
     queryFn: () => getOrganizationInvitations({ status: "pending" }),
-    enabled: open && organizationId !== null,
+    enabled: open && organizationId !== null && canReadInvitations,
   });
 
   const sendMutation = useMutation({
@@ -222,26 +229,28 @@ function InviteUsersDialog({ organizationId }: { organizationId: string }) {
             {invite.send}
           </Button>
         </form>
-        <div className="flex flex-col gap-3">
-          <h3 className="text-sm font-semibold">{invite.pendingTitle}</h3>
-          {pendingQuery.isLoading ? (
-            <div className="flex justify-center py-4">
-              <Spinner className="size-5" />
-            </div>
-          ) : pendingQuery.isError ? (
-            <p className="text-sm text-muted-foreground">
-              {invite.pendingError}
-            </p>
-          ) : (pendingQuery.data?.invitations.length ?? 0) === 0 ? (
-            <p className="text-sm text-muted-foreground">
-              {invite.pendingEmpty}
-            </p>
-          ) : (
-            pendingQuery.data?.invitations.map((entry) => (
-              <PendingInvitation key={entry.invitation.id} entry={entry} />
-            ))
-          )}
-        </div>
+        {canReadInvitations ? (
+          <div className="flex flex-col gap-3">
+            <h3 className="text-sm font-semibold">{invite.pendingTitle}</h3>
+            {pendingQuery.isLoading ? (
+              <div className="flex justify-center py-4">
+                <Spinner className="size-5" />
+              </div>
+            ) : pendingQuery.isError ? (
+              <p className="text-sm text-muted-foreground">
+                {invite.pendingError}
+              </p>
+            ) : (pendingQuery.data?.invitations.length ?? 0) === 0 ? (
+              <p className="text-sm text-muted-foreground">
+                {invite.pendingEmpty}
+              </p>
+            ) : (
+              pendingQuery.data?.invitations.map((entry) => (
+                <PendingInvitation key={entry.invitation.id} entry={entry} />
+              ))
+            )}
+          </div>
+        ) : null}
       </DialogContent>
     </Dialog>
   );

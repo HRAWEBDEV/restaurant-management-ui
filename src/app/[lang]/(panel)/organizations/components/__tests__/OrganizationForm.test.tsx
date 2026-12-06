@@ -15,6 +15,10 @@ import shortcutsFa from "@/internalization/dictionaries/shortcuts/fa.json";
 import { DictionaryProvider } from "@/services/DictionaryProvider";
 
 import { ActiveWorkspaceContext } from "@/app/[lang]/(panel)/services/active-workspace-context";
+import {
+  PermissionsContext,
+} from "@/app/[lang]/(panel)/services/permissions-context";
+import { createPermissionsContextValue } from "@/test/permissions";
 import type { PanelWorkspace } from "@/app/[lang]/(panel)/workspaces/services/workspace-service";
 
 import type { PanelOrganization } from "../../services/organization-service";
@@ -79,11 +83,13 @@ const dictionary = sharedFa.organization;
 
 type ProvidersProps = {
   organization?: PanelOrganization | null;
+  organizationRole?: "owner" | "admin" | "member";
   children: React.ReactNode;
 };
 
 function Providers({
   organization = testOrganization,
+  organizationRole = "owner",
   children,
 }: ProvidersProps) {
   const queryClient = new QueryClient({
@@ -105,7 +111,11 @@ function Providers({
             switchToWorkspace: vi.fn(),
           }}
         >
-          {children}
+          <PermissionsContext.Provider
+            value={createPermissionsContextValue({ organizationRole })}
+          >
+            {children}
+          </PermissionsContext.Provider>
         </ActiveWorkspaceContext.Provider>
       </DictionaryProvider>
     </QueryClientProvider>
@@ -331,7 +341,7 @@ describe("OrganizationForm", () => {
     });
 
     const { container } = render(
-      <Providers>
+      <Providers organizationRole="member">
         <OrganizationForm />
       </Providers>
     );
