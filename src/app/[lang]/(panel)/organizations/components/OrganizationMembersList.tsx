@@ -111,11 +111,13 @@ function MemberMenu({
   userId,
   role,
   isWorkspaceMember,
+  isOwn,
 }: {
   memberId: string;
   userId: string;
   role: OrganizationMemberRole;
   isWorkspaceMember: boolean | null;
+  isOwn: boolean;
 }) {
   const { shared } = useDictionary();
   const members = shared.organization.members;
@@ -135,7 +137,7 @@ function MemberMenu({
     isWorkspaceMember !== null &&
     canWorkspace("workspace:member:add");
   const canChangeRole = canOrganization("organization:member:update");
-  const canRemoveMember = canOrganization("organization:member:remove");
+  const canRemoveMember = !isOwn && canOrganization("organization:member:remove");
 
   const invalidateMembers = () => {
     queryClient.invalidateQueries({
@@ -259,7 +261,7 @@ function MemberMenu({
             </DropdownMenuSubContent>
           </DropdownMenuSub>
         ) : null}
-        {canAddToWorkspace || canChangeRole ? (
+        {(canAddToWorkspace || canChangeRole) && canRemoveMember ? (
           <DropdownMenuSeparator />
         ) : null}
         {canRemoveMember ? (
@@ -449,6 +451,7 @@ function OrganizationMembersList({
                     isWorkspaceMember={
                       workspaceMembers ? isWorkspaceMember : null
                     }
+                    isOwn={isOwn}
                   />
                 ) : null}
               </div>

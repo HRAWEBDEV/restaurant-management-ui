@@ -85,9 +85,11 @@ function getActionMessage(
 function MemberMenu({
   memberId,
   role,
+  isOwn,
 }: {
   memberId: string;
   role: WorkspaceMemberRole;
+  isOwn: boolean;
 }) {
   const { shared } = useDictionary();
   const members = shared.workspace.members;
@@ -102,7 +104,7 @@ function MemberMenu({
   const [removeOpen, setRemoveOpen] = React.useState(false);
 
   const canChangeRole = canWorkspace("workspace:member:update");
-  const canRemoveMember = canWorkspace("workspace:member:remove");
+  const canRemoveMember = !isOwn && canWorkspace("workspace:member:remove");
 
   const invalidateMembers = () => {
     queryClient.invalidateQueries({
@@ -180,7 +182,7 @@ function MemberMenu({
             </DropdownMenuSubContent>
           </DropdownMenuSub>
         ) : null}
-        {canChangeRole ? <DropdownMenuSeparator /> : null}
+        {canChangeRole && canRemoveMember ? <DropdownMenuSeparator /> : null}
         {canRemoveMember ? (
           <DropdownMenuItem
             variant="destructive"
@@ -321,7 +323,11 @@ function WorkspaceMembersList({
                 ) : null}
                 <AvatarFallback>{getUserInitials(entry.user)}</AvatarFallback>
               </Avatar>
-              <MemberMenu memberId={entry.member.id} role={entry.member.role} />
+              <MemberMenu
+                memberId={entry.member.id}
+                role={entry.member.role}
+                isOwn={isOwn}
+              />
             </div>
             <div className="flex min-w-0 flex-col">
               <span className="truncate text-sm font-medium">
