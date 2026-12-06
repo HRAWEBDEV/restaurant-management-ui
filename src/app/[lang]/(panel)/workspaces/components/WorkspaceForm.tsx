@@ -79,7 +79,11 @@ function WorkspaceForm({
   const organizationId = activeOrganization?.id ?? null;
   const queryClient = useQueryClient();
 
-  const { data: detail, isLoading, isError } = useQuery({
+  const {
+    data: detail,
+    isLoading,
+    isError,
+  } = useQuery({
     queryKey: [WORKSPACES_PATH, workspaceId],
     queryFn: () => getWorkspace(workspaceId!),
     enabled: workspaceId !== null,
@@ -291,9 +295,7 @@ function WorkspaceForm({
                   readOnly
                 />
                 {!canEdit && (
-                  <FieldDescription>
-                    {dictionary.memberHint}
-                  </FieldDescription>
+                  <FieldDescription>{dictionary.memberHint}</FieldDescription>
                 )}
               </Field>
             </>

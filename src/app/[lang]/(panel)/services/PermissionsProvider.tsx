@@ -59,7 +59,7 @@ function PermissionsProvider({ children }: PermissionsProviderProps) {
     data: activeWorkspaceRole,
     isLoading: isWorkspaceRoleLoading,
   } = useQuery({
-    queryKey: [WORKSPACES_PATH, activeWorkspaceId],
+    queryKey: [WORKSPACES_PATH, activeWorkspaceId, "role"],
     queryFn: async (): Promise<WorkspaceRole | null> => {
       if (!activeWorkspaceId) return null;
 
