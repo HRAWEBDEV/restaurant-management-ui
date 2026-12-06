@@ -40,5 +40,21 @@
       "conflict": "This invitation is no longer pending.",
       "generic": "Failed to decline the invitation. Try again."
     }
+  },
+  "languageRegion": {
+    "title": "Language and region",
+    "language": {
+      "label": "Language",
+      "empty": "No languages found."
+    },
+    "timeZone": {
+      "label": "Time zone"
+    },
+    "date": {
+      "label": "Date"
+    },
+    "time": {
+      "label": "Time"
+    }
   }
 }
