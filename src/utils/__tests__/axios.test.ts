@@ -1,6 +1,13 @@
 import { AxiosError, type AxiosAdapter, type AxiosResponse, type InternalAxiosRequestConfig } from 'axios'
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 import { api } from '@utils/axios'
+import {
+  ORGANIZATION_ID_HEADER,
+  WORKSPACE_ID_HEADER,
+  getActiveTenant,
+  resetActiveTenant,
+  setActiveTenant,
+} from '@/services/tenant-headers'
 
 const DEFAULT_ADAPTER: typeof api.defaults.adapter = api.defaults.adapter
 
@@ -140,5 +147,81 @@ describe('error interceptor', () => {
 
     expect(warnSpy).not.toHaveBeenCalled()
     expect(errorSpy).not.toHaveBeenCalled()
+  })
+})
+
+describe('tenant header injection', () => {
+  beforeEach(() => {
+    stubSuccessAdapter()
+  })
+
+  afterEach(() => {
+    resetActiveTenant()
+    api.defaults.adapter = DEFAULT_ADAPTER
+  })
+
+  test('sends no tenant headers when no tenant is active', async () => {
+    const { config } = await api.get('/orders')
+
+    expect(config.headers.has(ORGANIZATION_ID_HEADER)).toBe(false)
+    expect(config.headers.has(WORKSPACE_ID_HEADER)).toBe(false)
+  })
+
+  test('injects both headers when an organization and a workspace are active', async () => {
+    setActiveTenant({ organizationId: 'org-1', workspaceId: 'ws-1' })
+
+    const { config } = await api.get('/catalog/categories')
+
+    expect(config.headers.get(ORGANIZATION_ID_HEADER)).toBe('org-1')
+    expect(config.headers.get(WORKSPACE_ID_HEADER)).toBe('ws-1')
+  })
+
+  test('injects only the organization header when no workspace is active', async () => {
+    setActiveTenant({ organizationId: 'org-1', workspaceId: null })
+
+    const { config } = await api.get('/organization/invitations')
+
+    expect(config.headers.get(ORGANIZATION_ID_HEADER)).toBe('org-1')
+    expect(config.headers.has(WORKSPACE_ID_HEADER)).toBe(false)
+  })
+
+  test('does not overwrite tenant headers explicitly set by the caller', async () => {
+    setActiveTenant({ organizationId: 'org-1', workspaceId: 'ws-1' })
+
+    const { config } = await api.get('/organization/invitations', {
+      headers: { [ORGANIZATION_ID_HEADER]: 'org-override' },
+    })
+
+    expect(config.headers.get(ORGANIZATION_ID_HEADER)).toBe('org-override')
+    expect(config.headers.get(WORKSPACE_ID_HEADER)).toBe('ws-1')
+  })
+
+  test('skips injection when skipTenantHeaders is set', async () => {
+    setActiveTenant({ organizationId: 'org-1', workspaceId: 'ws-1' })
+
+    const { config } = await api.get('/auth/session', {
+      metadata: { skipTenantHeaders: true },
+    })
+
+    expect(config.headers.has(ORGANIZATION_ID_HEADER)).toBe(false)
+    expect(config.headers.has(WORKSPACE_ID_HEADER)).toBe(false)
+  })
+
+  test('reflects the latest tenant on subsequent requests', async () => {
+    setActiveTenant({ organizationId: 'org-1', workspaceId: 'ws-1' })
+    await api.get('/orders')
+
+    setActiveTenant({ organizationId: 'org-2', workspaceId: 'ws-2' })
+    const { config } = await api.get('/orders')
+
+    expect(config.headers.get(ORGANIZATION_ID_HEADER)).toBe('org-2')
+    expect(config.headers.get(WORKSPACE_ID_HEADER)).toBe('ws-2')
+  })
+
+  test('exposes the active tenant through getActiveTenant', () => {
+    expect(getActiveTenant()).toEqual({ organizationId: null, workspaceId: null })
+
+    setActiveTenant({ organizationId: 'org-1', workspaceId: 'ws-1' })
+    expect(getActiveTenant()).toEqual({ organizationId: 'org-1', workspaceId: 'ws-1' })
   })
 })

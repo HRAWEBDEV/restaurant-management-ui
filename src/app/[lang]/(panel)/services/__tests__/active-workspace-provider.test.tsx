@@ -1,7 +1,9 @@
 import "@testing-library/jest-dom/vitest";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { useEffect, type ReactNode } from "react";
 import { LocaleProvider } from "@/internalization/LocaleProvider";
+import { getActiveTenant, resetActiveTenant } from "@/services/tenant-headers";
 
 import type { PanelOrganization } from "../../organizations/services/organization-service";
 import type { PanelWorkspace } from "../../workspaces/services/workspace-service";
@@ -83,6 +85,19 @@ const workspaceContextValue: WorkspaceContextValue = {
   isSuccess: true,
 };
 
+const tenantsAtMount: Array<{
+  organizationId: string | null;
+  workspaceId: string | null;
+}> = [];
+
+function TenantProbe() {
+  useEffect(() => {
+    tenantsAtMount.push({ ...getActiveTenant() });
+  }, []);
+
+  return <div data-testid="tenant-probe" />;
+}
+
 function ActiveWorkspaceProbe() {
   const { activeOrganization, activeWorkspace, switchToWorkspace } =
     useActiveWorkspace();
@@ -118,11 +133,13 @@ function ActiveWorkspaceProbe() {
 type RenderPanelOptions = {
   organizationContextValue?: Partial<OrganizationContextValue>;
   workspaceContextValue?: Partial<WorkspaceContextValue>;
+  children?: ReactNode;
 };
 
 function renderWithProvider({
   organizationContextValue: organizations,
   workspaceContextValue: workspaces,
+  children = <ActiveWorkspaceProbe />,
 }: RenderPanelOptions = {}) {
   return render(
     <LocaleProvider locale="fa">
@@ -132,9 +149,7 @@ function renderWithProvider({
         <WorkspaceContext.Provider
           value={{ ...workspaceContextValue, ...workspaces }}
         >
-          <ActiveWorkspaceProvider>
-            <ActiveWorkspaceProbe />
-          </ActiveWorkspaceProvider>
+          <ActiveWorkspaceProvider>{children}</ActiveWorkspaceProvider>
         </WorkspaceContext.Provider>
       </OrganizationContext.Provider>
     </LocaleProvider>,
@@ -146,6 +161,8 @@ afterEach(() => {
   vi.clearAllMocks();
   pathname.current = "/fa";
   window.localStorage.clear();
+  resetActiveTenant();
+  tenantsAtMount.length = 0;
 });
 
 describe("ActiveWorkspaceProvider", () => {
@@ -275,5 +292,106 @@ describe("ActiveWorkspaceProvider", () => {
     expect(() => render(<ActiveWorkspaceProbe />)).toThrow(
       "outside of its provider",
     );
+  });
+});
+
+describe("ActiveWorkspaceProvider tenant sync", () => {
+  test("syncs the active organization and workspace ids to the tenant holder", () => {
+    pathname.current = "/fa/restaurant/main-branch/orders";
+
+    renderWithProvider();
+
+    expect(getActiveTenant()).toEqual({
+      organizationId: panelOrganization.id,
+      workspaceId: panelWorkspace.id,
+    });
+  });
+
+  test("clears the tenant holder when the path slugs match nothing", () => {
+    pathname.current = "/fa/restaurant/main-branch";
+    const { unmount } = renderWithProvider();
+    expect(getActiveTenant().organizationId).toBe(panelOrganization.id);
+    unmount();
+
+    pathname.current = "/fa/unknown/missing";
+
+    renderWithProvider();
+
+    expect(getActiveTenant()).toEqual({
+      organizationId: null,
+      workspaceId: null,
+    });
+  });
+
+  test("leaves the tenant holder empty when no workspace is active", () => {
+    pathname.current = "/fa/restaurant/missing-workspace";
+
+    renderWithProvider();
+
+    expect(getActiveTenant()).toEqual({
+      organizationId: panelOrganization.id,
+      workspaceId: null,
+    });
+  });
+
+  test("children observe the synced tenant in their mount effect", () => {
+    pathname.current = "/fa/restaurant/main-branch/orders";
+
+    renderWithProvider({ children: <TenantProbe /> });
+
+    expect(tenantsAtMount).toEqual([
+      {
+        organizationId: panelOrganization.id,
+        workspaceId: panelWorkspace.id,
+      },
+    ]);
+  });
+
+  test("a re-render for a different workspace mounts children with the new tenant already synced", () => {
+    pathname.current = "/fa/restaurant/main-branch";
+    const first = renderWithProvider({ children: <TenantProbe /> });
+    first.unmount();
+
+    tenantsAtMount.length = 0;
+    pathname.current = "/fa/cafe/other-workspace";
+
+    renderWithProvider({
+      children: <TenantProbe />,
+      organizationContextValue: {
+        organizations: [
+          panelOrganization,
+          {
+            ...panelOrganization,
+            id: "1c25e893-62f8-5b1f-af1b-3b3f7c7f2f12",
+            slug: "cafe",
+          },
+        ],
+      },
+      workspaceContextValue: {
+        workspaces: [
+          {
+            workspace: {
+              ...panelWorkspace,
+              id: "9a4d2b5f-7c8e-4d3b-a0f2-1e6c8b4d3f02",
+              organizationId: "1c25e893-62f8-5b1f-af1b-3b3f7c7f2f12",
+              slug: "other-workspace",
+            },
+            organization: {
+              ...panelOrganization,
+              id: "1c25e893-62f8-5b1f-af1b-3b3f7c7f2f12",
+              slug: "cafe",
+            },
+            member: workspaceContextValue.workspaces![0]!.member,
+          },
+        ],
+      },
+    });
+
+    expect(tenantsAtMount).toEqual([
+      {
+        organizationId: "1c25e893-62f8-5b1f-af1b-3b3f7c7f2f12",
+        workspaceId: "9a4d2b5f-7c8e-4d3b-a0f2-1e6c8b4d3f02",
+      },
+    ]);
   });
 });

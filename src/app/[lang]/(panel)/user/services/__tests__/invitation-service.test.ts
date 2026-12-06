@@ -10,7 +10,6 @@ vi.mock("@/utils/axios", () => ({ api }));
 import {
   ACCEPT_INVITATION_PATH,
   INVITATIONS_PATH,
-  ORGANIZATION_ID_HEADER,
   ORGANIZATION_INVITATIONS_PATH,
   acceptInvite,
   getAcceptInviteErrorStatus,
@@ -117,16 +116,15 @@ test("detects the inbox unauthorized error status", () => {
   expect(getMyInvitationsErrorStatus(axiosErrorWithStatus(403))).toBeNull();
 });
 
-test("gets the engine organization invitations endpoint with the tenant header", async () => {
+test("gets the engine organization invitations endpoint", async () => {
   api.get.mockResolvedValueOnce({ data: invitationsResponse } as AxiosResponse);
 
-  const result = await getOrganizationInvitations("f47ac10b-58cc-4372-a567-0e02b2c3d479", {
+  const result = await getOrganizationInvitations({
     status: "pending",
   });
 
   expect(api.get).toHaveBeenCalledWith(ORGANIZATION_INVITATIONS_PATH, {
     params: { status: "pending" },
-    headers: { [ORGANIZATION_ID_HEADER]: "f47ac10b-58cc-4372-a567-0e02b2c3d479" },
   });
   expect(result).toEqual(invitationsResponse);
 });
@@ -143,26 +141,25 @@ test("detects the organization invitations error statuses", () => {
   ).toBeNull();
 });
 
-test("posts the engine send invite endpoint with the tenant header", async () => {
+test("posts the engine send invite endpoint", async () => {
   api.post.mockResolvedValueOnce({
     data: invitationResponse,
   } as AxiosResponse);
 
-  const result = await sendInvite("f47ac10b-58cc-4372-a567-0e02b2c3d479", {
+  const result = await sendInvite({
     invitedUserEmail: "new@example.com",
   });
 
   expect(api.post).toHaveBeenCalledWith(
     ORGANIZATION_INVITATIONS_PATH,
-    { invitedUserEmail: "new@example.com" },
-    { headers: { [ORGANIZATION_ID_HEADER]: "f47ac10b-58cc-4372-a567-0e02b2c3d479" } }
+    { invitedUserEmail: "new@example.com" }
   );
   expect(result).toEqual(invitationResponse);
 });
 
 test("rejects invalid invite input before sending the request", async () => {
   await expect(
-    sendInvite("f47ac10b-58cc-4372-a567-0e02b2c3d479", { invitedUserEmail: "not-an-email" })
+    sendInvite({ invitedUserEmail: "not-an-email" })
   ).rejects.toThrow();
 
   expect(api.post).not.toHaveBeenCalled();
@@ -172,7 +169,7 @@ test("rejects when the send invite response does not match the engine schema", a
   api.post.mockResolvedValueOnce({ data: { invitation: {} } });
 
   await expect(
-    sendInvite("f47ac10b-58cc-4372-a567-0e02b2c3d479", { invitedUserEmail: "new@example.com" })
+    sendInvite({ invitedUserEmail: "new@example.com" })
   ).rejects.toThrow();
 });
 
@@ -185,18 +182,16 @@ test("detects the send invite error statuses", () => {
   expect(getSendInviteErrorStatus(axiosErrorWithStatus(404))).toBeNull();
 });
 
-test("posts the engine revoke invite endpoint with the tenant header", async () => {
+test("posts the engine revoke invite endpoint", async () => {
   api.post.mockResolvedValueOnce({
     data: invitationResponse,
   } as AxiosResponse);
 
   const invitationId = invitation.id;
-  const result = await revokeInvite("f47ac10b-58cc-4372-a567-0e02b2c3d479", invitationId);
+  const result = await revokeInvite(invitationId);
 
   expect(api.post).toHaveBeenCalledWith(
-    `${ORGANIZATION_INVITATIONS_PATH}/${invitationId}/revoke`,
-    undefined,
-    { headers: { [ORGANIZATION_ID_HEADER]: "f47ac10b-58cc-4372-a567-0e02b2c3d479" } }
+    `${ORGANIZATION_INVITATIONS_PATH}/${invitationId}/revoke`
   );
   expect(result).toEqual(invitationResponse);
 });

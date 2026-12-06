@@ -8,8 +8,6 @@ import {
 import { userSchema } from "@/app/[lang]/(panel)/user/services/user-service";
 import { api } from "@/utils/axios";
 
-const ORGANIZATION_ID_HEADER = "x-organization-id";
-
 const ORGANIZATION_INVITATION_STATUSES = [
   "pending",
   "accepted",
@@ -202,14 +200,12 @@ function getOrganizationInvitationsErrorStatus(
 }
 
 async function getOrganizationInvitations(
-  organizationId: string,
   input: { status?: PanelOrganizationInvitation["status"] } = {}
 ): Promise<GetOrganizationInvitationsResponse> {
   const { status } = invitationsStatusQuerySchema.parse(input);
 
   const { data } = await api.get(ORGANIZATION_INVITATIONS_PATH, {
     params: status ? { status } : undefined,
-    headers: { [ORGANIZATION_ID_HEADER]: organizationId },
   });
 
   return organizationInvitationsResponseSchema.parse(data);
@@ -236,15 +232,10 @@ function getSendInviteErrorStatus(
   return null;
 }
 
-async function sendInvite(
-  organizationId: string,
-  input: SendInviteBody
-): Promise<InvitationResponse> {
+async function sendInvite(input: SendInviteBody): Promise<InvitationResponse> {
   const body = sendInviteBodySchema.parse(input);
 
-  const { data } = await api.post(ORGANIZATION_INVITATIONS_PATH, body, {
-    headers: { [ORGANIZATION_ID_HEADER]: organizationId },
-  });
+  const { data } = await api.post(ORGANIZATION_INVITATIONS_PATH, body);
 
   return invitationResponseSchema.parse(data);
 }
@@ -271,14 +262,9 @@ function getRevokeInviteErrorStatus(
   return null;
 }
 
-async function revokeInvite(
-  organizationId: string,
-  invitationId: string
-): Promise<InvitationResponse> {
+async function revokeInvite(invitationId: string): Promise<InvitationResponse> {
   const { data } = await api.post(
-    `${ORGANIZATION_INVITATIONS_PATH}/${invitationId}/revoke`,
-    undefined,
-    { headers: { [ORGANIZATION_ID_HEADER]: organizationId } }
+    `${ORGANIZATION_INVITATIONS_PATH}/${invitationId}/revoke`
   );
 
   return invitationResponseSchema.parse(data);
@@ -288,7 +274,6 @@ export {
   ACCEPT_INVITATION_PATH,
   DECLINE_INVITATION_PATH,
   INVITATIONS_PATH,
-  ORGANIZATION_ID_HEADER,
   ORGANIZATION_INVITATIONS_PATH,
   ORGANIZATION_INVITATION_STATUSES,
   acceptInvite,

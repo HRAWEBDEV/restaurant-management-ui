@@ -134,7 +134,7 @@ describe("InviteUsersDialog", () => {
     fireEvent.click(screen.getByRole("button", { name: invite.button }));
 
     await waitFor(() => {
-      expect(getOrganizationInvitations).toHaveBeenCalledWith("org-1", {
+      expect(getOrganizationInvitations).toHaveBeenCalledWith({
         status: "pending",
       });
     });
@@ -174,7 +174,7 @@ describe("InviteUsersDialog", () => {
     fireEvent.click(sendButton);
 
     await waitFor(() => {
-      expect(sendInvite).toHaveBeenCalledWith("org-1", {
+      expect(sendInvite).toHaveBeenCalledWith({
         invitedUserEmail: "new@example.com",
       });
     });
@@ -231,10 +231,7 @@ describe("InviteUsersDialog", () => {
     fireEvent.click(cancelButton);
 
     await waitFor(() => {
-      expect(revokeInvite).toHaveBeenCalledWith(
-        "org-1",
-        pendingEntry.invitation.id
-      );
+      expect(revokeInvite).toHaveBeenCalledWith(pendingEntry.invitation.id);
     });
   });
 });

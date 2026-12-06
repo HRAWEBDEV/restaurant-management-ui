@@ -19,6 +19,7 @@ import {
   type ActiveWorkspaceFallback,
 } from "./active-workspace-context";
 import { ActiveWorkspaceGate } from "./ActiveWorkspaceGate";
+import { ActiveTenantSync } from "./ActiveTenantSync";
 
 type ActiveWorkspaceProviderProps = {
   children: ReactNode;
@@ -89,6 +90,10 @@ function ActiveWorkspaceProvider({ children }: ActiveWorkspaceProviderProps) {
 
   return (
     <ActiveWorkspaceContext.Provider value={value}>
+      <ActiveTenantSync
+        organizationId={activeOrganization?.id ?? null}
+        workspaceId={activeWorkspace?.id ?? null}
+      />
       <ActiveWorkspaceGate>{children}</ActiveWorkspaceGate>
     </ActiveWorkspaceContext.Provider>
   );

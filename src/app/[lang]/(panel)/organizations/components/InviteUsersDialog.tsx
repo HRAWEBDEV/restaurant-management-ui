@@ -56,11 +56,9 @@ function getInviteActionMessage(
 
 function PendingInvitation({
   entry,
-  organizationId,
   className,
 }: {
   entry: OrganizationInvitationWithRelations;
-  organizationId: string;
   className?: string;
 }) {
   const { shared } = useDictionary();
@@ -69,10 +67,10 @@ function PendingInvitation({
   const queryClient = useQueryClient();
 
   const cancelMutation = useMutation({
-    mutationFn: () => revokeInvite(organizationId, entry.invitation.id),
+    mutationFn: () => revokeInvite(entry.invitation.id),
     onSuccess: () => {
       queryClient.invalidateQueries({
-        queryKey: [PENDING_QUERY_KEY, organizationId, "pending"],
+        queryKey: [PENDING_QUERY_KEY],
       });
       toast.success(invite.cancelSuccess);
     },
@@ -151,13 +149,13 @@ function InviteUsersDialog({ organizationId }: { organizationId: string }) {
 
   const pendingQuery = useQuery({
     queryKey: [PENDING_QUERY_KEY, organizationId, "pending"],
-    queryFn: () => getOrganizationInvitations(organizationId, { status: "pending" }),
+    queryFn: () => getOrganizationInvitations({ status: "pending" }),
     enabled: open && organizationId !== null,
   });
 
   const sendMutation = useMutation({
     mutationFn: (values: InviteUserFormValues) =>
-      sendInvite(organizationId, { invitedUserEmail: values.email }),
+      sendInvite({ invitedUserEmail: values.email }),
     onSuccess: () => {
       form.reset();
       queryClient.invalidateQueries({
@@ -240,11 +238,7 @@ function InviteUsersDialog({ organizationId }: { organizationId: string }) {
             </p>
           ) : (
             pendingQuery.data?.invitations.map((entry) => (
-              <PendingInvitation
-                key={entry.invitation.id}
-                entry={entry}
-                organizationId={organizationId}
-              />
+              <PendingInvitation key={entry.invitation.id} entry={entry} />
             ))
           )}
         </div>

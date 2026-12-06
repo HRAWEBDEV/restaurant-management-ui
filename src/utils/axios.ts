@@ -1,11 +1,23 @@
 import axios, { type AxiosError, type AxiosInstance } from 'axios'
+import {
+  ORGANIZATION_ID_HEADER,
+  WORKSPACE_ID_HEADER,
+  getActiveTenant,
+} from '@/services/tenant-headers'
 import { logError, logWarn } from './logger'
 
+type RequestMetadata = {
+  startTime?: number
+  skipTenantHeaders?: boolean
+}
+
 declare module 'axios' {
+  export interface AxiosRequestConfig {
+    metadata?: RequestMetadata
+  }
+
   export interface InternalAxiosRequestConfig {
-    metadata?: {
-      startTime?: number
-    }
+    metadata?: RequestMetadata
   }
 }
 
@@ -37,7 +49,20 @@ const api: AxiosInstance = axios.create({
 })
 
 api.interceptors.request.use((config) => {
-  config.metadata = { startTime: performance.now() }
+  config.metadata = { ...config.metadata, startTime: performance.now() }
+
+  if (!config.metadata.skipTenantHeaders) {
+    const { organizationId, workspaceId } = getActiveTenant()
+
+    if (organizationId && !config.headers.has(ORGANIZATION_ID_HEADER)) {
+      config.headers.set(ORGANIZATION_ID_HEADER, organizationId)
+    }
+
+    if (workspaceId && !config.headers.has(WORKSPACE_ID_HEADER)) {
+      config.headers.set(WORKSPACE_ID_HEADER, workspaceId)
+    }
+  }
+
   return config
 })
 
