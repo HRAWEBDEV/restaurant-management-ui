@@ -2,15 +2,18 @@ import { expect, test, vi } from "vitest";
 import type { AxiosResponse } from "axios";
 
 const { api } = vi.hoisted(() => ({
-  api: { get: vi.fn(), patch: vi.fn(), put: vi.fn() },
+  api: { get: vi.fn(), patch: vi.fn(), post: vi.fn(), put: vi.fn() },
 }));
 
 vi.mock("@/utils/axios", () => ({ api }));
 
 import {
+  CHANGE_PASSWORD_PATH,
   USER_IMAGE_MAX_SIZE,
   USER_IMAGE_PATH,
   USER_INFO_PATH,
+  changePassword,
+  getChangePasswordErrorStatus,
   getUserInfo,
   getUpdateUserImageErrorStatus,
   getUpdateUserInfoErrorStatus,
@@ -188,4 +191,66 @@ test("detects the update user image error statuses", () => {
   expect(getUpdateUserImageErrorStatus(axiosErrorWithStatus(401))).toBe(401);
   expect(getUpdateUserImageErrorStatus(new Error("boom"))).toBeNull();
   expect(getUpdateUserImageErrorStatus({ response: { status: 400 } })).toBeNull();
+});
+
+test("posts the change password body to the engine auth endpoint", async () => {
+  api.post.mockResolvedValueOnce({ data: response } as AxiosResponse);
+
+  const input = {
+    currentPassword: "old-password",
+    newPassword: "new-password",
+    revokeOtherSessions: true,
+  };
+
+  const result = await changePassword(input);
+
+  expect(api.post).toHaveBeenCalledWith(CHANGE_PASSWORD_PATH, input);
+  expect(result).toEqual(response);
+});
+
+test("omits an undefined revokeOtherSessions from the change password body", async () => {
+  api.post.mockResolvedValueOnce({ data: response } as AxiosResponse);
+
+  await changePassword({
+    currentPassword: "old-password",
+    newPassword: "new-password",
+  });
+
+  expect(api.post).toHaveBeenCalledWith(CHANGE_PASSWORD_PATH, {
+    currentPassword: "old-password",
+    newPassword: "new-password",
+  });
+});
+
+test("rejects invalid change password input before sending the request", async () => {
+  await expect(
+    changePassword({ currentPassword: "", newPassword: "short" })
+  ).rejects.toThrow();
+
+  expect(api.post).not.toHaveBeenCalled();
+});
+
+test("rejects when the change password response does not match the engine schema", async () => {
+  api.post.mockResolvedValueOnce({
+    data: { user: { id: "user-1" } },
+  });
+
+  await expect(
+    changePassword({ currentPassword: "old-password", newPassword: "new-password" })
+  ).rejects.toThrow();
+});
+
+test("propagates change password request errors", async () => {
+  api.post.mockRejectedValueOnce(new Error("Request failed with status code 401"));
+
+  await expect(
+    changePassword({ currentPassword: "old-password", newPassword: "new-password" })
+  ).rejects.toThrow("401");
+});
+
+test("detects the change password error statuses", () => {
+  expect(getChangePasswordErrorStatus(axiosErrorWithStatus(400))).toBe(400);
+  expect(getChangePasswordErrorStatus(axiosErrorWithStatus(401))).toBe(401);
+  expect(getChangePasswordErrorStatus(new Error("boom"))).toBeNull();
+  expect(getChangePasswordErrorStatus({ response: { status: 401 } })).toBeNull();
 });

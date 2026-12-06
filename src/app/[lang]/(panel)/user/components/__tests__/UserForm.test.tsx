@@ -25,10 +25,15 @@ vi.mock("../../services/user-service", async (importOriginal) => {
     ...actual,
     updateUserInfo: vi.fn(),
     updateUserImage: vi.fn(),
+    changePassword: vi.fn(),
   };
 });
 
-import { updateUserImage, updateUserInfo } from "../../services/user-service";
+import {
+  changePassword,
+  updateUserImage,
+  updateUserInfo,
+} from "../../services/user-service";
 import { UserForm } from "../UserForm";
 
 vi.mocked(updateUserInfo).mockResolvedValue({ user: null });
@@ -49,6 +54,12 @@ const testUser: PanelUser = {
 };
 
 const dictionary = sharedFa.user;
+const passwordDictionary = dictionary.password;
+
+vi.mocked(changePassword).mockResolvedValue({
+  token: null,
+  user: testUser,
+});
 
 function Providers({ user, children }: { user: PanelUser | null; children: React.ReactNode }) {
   const queryClient = new QueryClient({
@@ -241,5 +252,160 @@ describe("UserForm", () => {
     expect(
       screen.getByRole("button", { name: dictionary.image.remove })
     ).toBeDisabled();
+  });
+});
+
+describe("UserForm password section", () => {
+  afterEach(cleanup);
+
+  it("renders the password fields and keeps the submit button disabled until changed", () => {
+    const { container } = render(
+      <Providers user={testUser}>
+        <UserForm />
+      </Providers>
+    );
+
+    expect(
+      screen.getByRole("heading", { name: passwordDictionary.title })
+    ).toBeInTheDocument();
+
+    const submitButton = screen.getByRole("button", {
+      name: passwordDictionary.submit,
+    });
+
+    expect(submitButton).toBeDisabled();
+
+    fireEvent.change(getInput(container, "currentPassword"), {
+      target: { value: "old-password" },
+    });
+
+    expect(submitButton).toBeEnabled();
+  });
+
+  it("submits the change password payload and resets the fields on success", async () => {
+    const { container } = render(
+      <Providers user={testUser}>
+        <UserForm />
+      </Providers>
+    );
+
+    fireEvent.change(getInput(container, "currentPassword"), {
+      target: { value: "old-password" },
+    });
+    fireEvent.change(getInput(container, "newPassword"), {
+      target: { value: "new-password" },
+    });
+    fireEvent.change(getInput(container, "confirmPassword"), {
+      target: { value: "new-password" },
+    });
+    fireEvent.click(
+      screen.getByRole("button", { name: passwordDictionary.submit })
+    );
+
+    await waitFor(() => {
+      expect(changePassword).toHaveBeenCalled();
+    });
+    expect(vi.mocked(changePassword).mock.calls[0][0]).toEqual({
+      currentPassword: "old-password",
+      newPassword: "new-password",
+      revokeOtherSessions: true,
+    });
+
+    await waitFor(() => {
+      expect(getInput(container, "currentPassword").value).toBe("");
+      expect(getInput(container, "newPassword").value).toBe("");
+      expect(getInput(container, "confirmPassword").value).toBe("");
+    });
+  });
+
+  it("sends revokeOtherSessions false when the toggle is turned off", async () => {
+    const { container } = render(
+      <Providers user={testUser}>
+        <UserForm />
+      </Providers>
+    );
+
+    fireEvent.click(
+      screen.getByRole("switch", {
+        name: passwordDictionary.revokeOtherSessions.label,
+      })
+    );
+    fireEvent.change(getInput(container, "currentPassword"), {
+      target: { value: "old-password" },
+    });
+    fireEvent.change(getInput(container, "newPassword"), {
+      target: { value: "new-password" },
+    });
+    fireEvent.change(getInput(container, "confirmPassword"), {
+      target: { value: "new-password" },
+    });
+    fireEvent.click(
+      screen.getByRole("button", { name: passwordDictionary.submit })
+    );
+
+    await waitFor(() => {
+      expect(changePassword).toHaveBeenCalled();
+    });
+    expect(vi.mocked(changePassword).mock.calls[0][0]).toEqual({
+      currentPassword: "old-password",
+      newPassword: "new-password",
+      revokeOtherSessions: false,
+    });
+  });
+
+  it("does not call the change password action when the confirmation mismatches", async () => {
+    const { container } = render(
+      <Providers user={testUser}>
+        <UserForm />
+      </Providers>
+    );
+
+    fireEvent.change(getInput(container, "currentPassword"), {
+      target: { value: "old-password" },
+    });
+    fireEvent.change(getInput(container, "newPassword"), {
+      target: { value: "new-password" },
+    });
+    fireEvent.change(getInput(container, "confirmPassword"), {
+      target: { value: "other-password" },
+    });
+    fireEvent.click(
+      screen.getByRole("button", { name: passwordDictionary.submit })
+    );
+
+    await waitFor(() => {
+      expect(
+        screen.getByText(passwordDictionary.messages.confirmMismatch)
+      ).toBeInTheDocument();
+    });
+    expect(changePassword).not.toHaveBeenCalled();
+  });
+
+  it("does not call the change password action when the new password is too short", async () => {
+    const { container } = render(
+      <Providers user={testUser}>
+        <UserForm />
+      </Providers>
+    );
+
+    fireEvent.change(getInput(container, "currentPassword"), {
+      target: { value: "old-password" },
+    });
+    fireEvent.change(getInput(container, "newPassword"), {
+      target: { value: "short" },
+    });
+    fireEvent.change(getInput(container, "confirmPassword"), {
+      target: { value: "short" },
+    });
+    fireEvent.click(
+      screen.getByRole("button", { name: passwordDictionary.submit })
+    );
+
+    await waitFor(() => {
+      expect(
+        screen.getByText(passwordDictionary.messages.newPasswordMin)
+      ).toBeInTheDocument();
+    });
+    expect(changePassword).not.toHaveBeenCalled();
   });
 });

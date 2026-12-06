@@ -59,6 +59,52 @@ type UpdateUserImageBody = z.infer<typeof updateUserImageBodySchema>;
 
 const USER_IMAGE_PATH = "/v1/users/image";
 
+/**
+ * Mirrors the engine's `changePasswordSchema` (auth-schema.ts): the current
+ * password is required, the new one is 8-128 characters, and revoking the
+ * other sessions is optional (default is up to the engine).
+ */
+const changePasswordBodySchema = z.object({
+  currentPassword: z.string().min(1),
+  newPassword: z.string().min(8).max(128),
+  revokeOtherSessions: z.boolean().optional(),
+});
+
+type ChangePasswordBody = z.infer<typeof changePasswordBodySchema>;
+
+const changePasswordResponseSchema = z.object({
+  token: z.string().nullable().optional(),
+  user: userSchema,
+});
+
+type ChangePasswordResponse = z.infer<typeof changePasswordResponseSchema>;
+
+const CHANGE_PASSWORD_PATH = "/v1/auth/change-password";
+
+type ChangePasswordErrorStatus = 400 | 401;
+
+function getChangePasswordErrorStatus(
+  error: unknown,
+): ChangePasswordErrorStatus | null {
+  if (!isAxiosError(error)) return null;
+
+  const status = error.response?.status;
+
+  if (status === 400 || status === 401) return status;
+
+  return null;
+}
+
+async function changePassword(
+  input: ChangePasswordBody,
+): Promise<ChangePasswordResponse> {
+  const body = changePasswordBodySchema.parse(input);
+
+  const { data } = await api.post(CHANGE_PASSWORD_PATH, body);
+
+  return changePasswordResponseSchema.parse(data);
+}
+
 type GetUserInfoErrorStatus = 401;
 
 function getUserInfoErrorStatus(error: unknown): GetUserInfoErrorStatus | null {
@@ -129,13 +175,16 @@ async function updateUserImage(
 }
 
 export {
+  CHANGE_PASSWORD_PATH,
   USER_IMAGE_FILE_TYPES,
   USER_IMAGE_MAX_SIZE,
   USER_IMAGE_PATH,
   USER_INFO_PATH,
-  getUserInfo,
+  changePassword,
+  getChangePasswordErrorStatus,
   getUpdateUserImageErrorStatus,
   getUpdateUserInfoErrorStatus,
+  getUserInfo,
   getUserInfoErrorStatus,
   updateUserImage,
   updateUserInfo,
@@ -143,6 +192,9 @@ export {
   userSchema,
 };
 export type {
+  ChangePasswordBody,
+  ChangePasswordErrorStatus,
+  ChangePasswordResponse,
   GetUserInfoErrorStatus,
   PanelUser,
   UpdateUserImageBody,

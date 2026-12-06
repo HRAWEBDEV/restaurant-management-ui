@@ -10,6 +10,7 @@ import { toast } from "sonner";
 import { useUser } from "@/app/[lang]/(panel)/services/user-context";
 import { cn } from "@/lib/utils";
 import { getStaticAssetUrl } from "@/lib/static-url";
+import { PasswordInput } from "@/components/PasswordInput";
 import { useDictionary } from "@/services/dictionary-context";
 import {
   AlertDialog,
@@ -32,12 +33,17 @@ import {
   FieldLabel,
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { Switch } from "@/components/ui/switch";
 
 import { createUserInfoFormSchema } from "../schemas/user-info-schema";
 import type { UserInfoFormValues } from "../schemas/user-info-schema";
+import { createUserPasswordFormSchema } from "../schemas/user-password-schema";
+import type { UserPasswordFormValues } from "../schemas/user-password-schema";
 import {
   USER_IMAGE_FILE_TYPES,
   USER_INFO_PATH,
+  changePassword,
+  getChangePasswordErrorStatus,
   getUpdateUserImageErrorStatus,
   getUpdateUserInfoErrorStatus,
   updateUserImage,
@@ -94,6 +100,31 @@ function UserForm({ className, ...props }: React.ComponentProps<"div">) {
     resetOptions: { keepDirtyValues: true },
   });
 
+  const passwordDictionary = dictionary.password;
+  const passwordSchema = useMemo(
+    () =>
+      createUserPasswordFormSchema({
+        currentPasswordRequired:
+          passwordDictionary.messages.currentPasswordRequired,
+        newPasswordRequired: passwordDictionary.messages.newPasswordRequired,
+        newPasswordMin: passwordDictionary.messages.newPasswordMin,
+        newPasswordMax: passwordDictionary.messages.newPasswordMax,
+        confirmRequired: passwordDictionary.messages.confirmRequired,
+        confirmMismatch: passwordDictionary.messages.confirmMismatch,
+      }),
+    [passwordDictionary],
+  );
+
+  const passwordForm = useForm<UserPasswordFormValues>({
+    resolver: zodResolver(passwordSchema),
+    defaultValues: {
+      currentPassword: "",
+      newPassword: "",
+      confirmPassword: "",
+      revokeOtherSessions: true,
+    },
+  });
+
   const setUser = (data: { user: PanelUser | null }) => {
     queryClient.setQueryData([USER_INFO_PATH], data);
   };
@@ -148,6 +179,30 @@ function UserForm({ className, ...props }: React.ComponentProps<"div">) {
   const isSubmitting = form.formState.isSubmitting || mutation.isPending;
   const isImagePending =
     imageMutation.isPending || removeImageMutation.isPending;
+
+  const passwordMutation = useMutation({
+    mutationFn: changePassword,
+    onSuccess: (data) => {
+      setUser(data);
+      passwordForm.reset();
+      toast.success(passwordDictionary.success);
+    },
+    onError: (error) => {
+      const status = getChangePasswordErrorStatus(error);
+
+      const message =
+        status === 401
+          ? passwordDictionary.errors.wrongPassword
+          : status === 400
+            ? passwordDictionary.errors.invalid
+            : passwordDictionary.errors.generic;
+
+      toast.error(message);
+    },
+  });
+
+  const isPasswordSubmitting =
+    passwordForm.formState.isSubmitting || passwordMutation.isPending;
 
   function handleFileChange(event: React.ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
@@ -298,6 +353,127 @@ function UserForm({ className, ...props }: React.ComponentProps<"div">) {
               disabled={isSubmitting || !form.formState.isDirty}
             >
               {isSubmitting ? dictionary.pending : dictionary.submit}
+            </Button>
+          </div>
+        </FieldGroup>
+      </form>
+      <form
+        noValidate
+        className="flex flex-col gap-4 border-t pt-4"
+        onSubmit={passwordForm.handleSubmit((values) =>
+          passwordMutation.mutate({
+            currentPassword: values.currentPassword,
+            newPassword: values.newPassword,
+            revokeOtherSessions: values.revokeOtherSessions,
+          }),
+        )}
+      >
+        <h3 className="text-lg font-semibold">{passwordDictionary.title}</h3>
+        <FieldGroup className="gap-4">
+          <Controller
+            name="currentPassword"
+            control={passwordForm.control}
+            render={({ field, fieldState }) => (
+              <Field data-invalid={fieldState.invalid}>
+                <FieldLabel htmlFor={field.name}>
+                  {passwordDictionary.fields.currentPassword.label}
+                </FieldLabel>
+                <PasswordInput
+                  {...field}
+                  id={field.name}
+                  placeholder={passwordDictionary.fields.currentPassword.placeholder}
+                  autoComplete="current-password"
+                  aria-invalid={fieldState.invalid}
+                  disabled={isPasswordSubmitting}
+                  showLabel={passwordDictionary.fields.show}
+                  hideLabel={passwordDictionary.fields.hide}
+                />
+                {fieldState.invalid && (
+                  <FieldError errors={[fieldState.error]} />
+                )}
+              </Field>
+            )}
+          />
+          <Controller
+            name="newPassword"
+            control={passwordForm.control}
+            render={({ field, fieldState }) => (
+              <Field data-invalid={fieldState.invalid}>
+                <FieldLabel htmlFor={field.name}>
+                  {passwordDictionary.fields.newPassword.label}
+                </FieldLabel>
+                <PasswordInput
+                  {...field}
+                  id={field.name}
+                  placeholder={passwordDictionary.fields.newPassword.placeholder}
+                  autoComplete="new-password"
+                  aria-invalid={fieldState.invalid}
+                  disabled={isPasswordSubmitting}
+                  showLabel={passwordDictionary.fields.show}
+                  hideLabel={passwordDictionary.fields.hide}
+                />
+                {fieldState.invalid && (
+                  <FieldError errors={[fieldState.error]} />
+                )}
+              </Field>
+            )}
+          />
+          <Controller
+            name="confirmPassword"
+            control={passwordForm.control}
+            render={({ field, fieldState }) => (
+              <Field data-invalid={fieldState.invalid}>
+                <FieldLabel htmlFor={field.name}>
+                  {passwordDictionary.fields.confirmPassword.label}
+                </FieldLabel>
+                <PasswordInput
+                  {...field}
+                  id={field.name}
+                  placeholder={passwordDictionary.fields.confirmPassword.placeholder}
+                  autoComplete="new-password"
+                  aria-invalid={fieldState.invalid}
+                  disabled={isPasswordSubmitting}
+                  showLabel={passwordDictionary.fields.show}
+                  hideLabel={passwordDictionary.fields.hide}
+                />
+                {fieldState.invalid && (
+                  <FieldError errors={[fieldState.error]} />
+                )}
+              </Field>
+            )}
+          />
+          <div className="flex items-center justify-between gap-4 rounded-lg border p-3">
+            <div className="flex min-w-0 flex-col gap-1">
+              <span className="text-sm font-medium">
+                {passwordDictionary.revokeOtherSessions.label}
+              </span>
+              <span className="text-xs text-muted-foreground">
+                {passwordDictionary.revokeOtherSessions.description}
+              </span>
+            </div>
+            <Controller
+              name="revokeOtherSessions"
+              control={passwordForm.control}
+              render={({ field }) => (
+                <Switch
+                  dir="ltr"
+                  checked={field.value}
+                  onCheckedChange={field.onChange}
+                  aria-label={passwordDictionary.revokeOtherSessions.label}
+                  disabled={isPasswordSubmitting}
+                />
+              )}
+            />
+          </div>
+          <div className="flex flex-col gap-2 md:flex-row md:justify-end">
+            <Button
+              type="submit"
+              className="w-full md:w-32"
+              disabled={isPasswordSubmitting || !passwordForm.formState.isDirty}
+            >
+              {isPasswordSubmitting
+                ? passwordDictionary.pending
+                : passwordDictionary.submit}
             </Button>
           </div>
         </FieldGroup>

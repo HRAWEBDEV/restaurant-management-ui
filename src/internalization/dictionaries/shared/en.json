@@ -107,6 +107,45 @@
       "lastNameRequired": "Enter your last name.",
       "usernameInvalid": "Username must be 3 to 30 characters and contain only letters, numbers, dots or underscores."
     },
+    "password": {
+      "title": "Change password",
+      "fields": {
+        "currentPassword": {
+          "label": "Current password",
+          "placeholder": "Your current password"
+        },
+        "newPassword": {
+          "label": "New password",
+          "placeholder": "At least 8 characters"
+        },
+        "confirmPassword": {
+          "label": "Confirm new password",
+          "placeholder": "Re-enter the new password"
+        },
+        "show": "Show password",
+        "hide": "Hide password"
+      },
+      "revokeOtherSessions": {
+        "label": "Sign out other devices",
+        "description": "When enabled, all your other sessions are revoked and only this device stays signed in."
+      },
+      "messages": {
+        "currentPasswordRequired": "Enter your current password.",
+        "newPasswordRequired": "Enter the new password.",
+        "newPasswordMin": "Password must be at least 8 characters.",
+        "newPasswordMax": "Password can be at most 128 characters.",
+        "confirmRequired": "Enter the password confirmation.",
+        "confirmMismatch": "The password and its confirmation do not match."
+      },
+      "submit": "Change password",
+      "pending": "Changing…",
+      "success": "The password was changed.",
+      "errors": {
+        "wrongPassword": "The current password is wrong.",
+        "invalid": "The submitted details are invalid.",
+        "generic": "Changing the password failed. Please try again."
+      }
+    },
     "submit": "Save changes",
     "pending": "Saving…",
     "success": "Account details updated.",
