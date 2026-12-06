@@ -14,12 +14,10 @@ import settingsFa from "@/internalization/dictionaries/settings/fa.json";
 import shortcutsFa from "@/internalization/dictionaries/shortcuts/fa.json";
 import { DictionaryProvider } from "@/services/DictionaryProvider";
 
-import { ActiveWorkspaceContext } from "@/app/[lang]/(panel)/services/active-workspace-context";
 import {
   PermissionsContext,
 } from "@/app/[lang]/(panel)/services/permissions-context";
 import { createPermissionsContextValue } from "@/test/permissions";
-import type { PanelWorkspace } from "@/app/[lang]/(panel)/workspaces/services/workspace-service";
 
 import type { PanelOrganization } from "../../services/organization-service";
 
@@ -68,27 +66,14 @@ const testMembership = {
   addedBy: null,
 };
 
-const testWorkspace = {
-  id: "workspace-1",
-  organizationId: "org-1",
-  name: "شعبه مرکزی",
-  slug: "central",
-  description: null,
-  createdBy: null,
-  createdAt: "2026-01-01T00:00:00.000Z",
-  updatedAt: "2026-01-01T00:00:00.000Z",
-} satisfies PanelWorkspace;
-
 const dictionary = sharedFa.organization;
 
 type ProvidersProps = {
-  organization?: PanelOrganization | null;
   organizationRole?: "owner" | "admin" | "member";
   children: React.ReactNode;
 };
 
 function Providers({
-  organization = testOrganization,
   organizationRole = "owner",
   children,
 }: ProvidersProps) {
@@ -104,19 +89,11 @@ function Providers({
         settings={settingsFa}
         shortcuts={shortcutsFa}
       >
-        <ActiveWorkspaceContext.Provider
-          value={{
-            activeOrganization: organization,
-            activeWorkspace: testWorkspace,
-            switchToWorkspace: vi.fn(),
-          }}
+        <PermissionsContext.Provider
+          value={createPermissionsContextValue({ organizationRole })}
         >
-          <PermissionsContext.Provider
-            value={createPermissionsContextValue({ organizationRole })}
-          >
-            {children}
-          </PermissionsContext.Provider>
-        </ActiveWorkspaceContext.Provider>
+          {children}
+        </PermissionsContext.Provider>
       </DictionaryProvider>
     </QueryClientProvider>
   );
@@ -153,7 +130,7 @@ describe("OrganizationForm", () => {
 
     const { container } = render(
       <Providers>
-        <OrganizationForm />
+        <OrganizationForm organizationId={testOrganization.id} />
       </Providers>
     );
 
@@ -181,7 +158,7 @@ describe("OrganizationForm", () => {
 
     const { container } = render(
       <Providers>
-        <OrganizationForm />
+        <OrganizationForm organizationId={testOrganization.id} />
       </Providers>
     );
 
@@ -214,7 +191,7 @@ describe("OrganizationForm", () => {
 
     const { container } = render(
       <Providers>
-        <OrganizationForm />
+        <OrganizationForm organizationId={testOrganization.id} />
       </Providers>
     );
 
@@ -240,7 +217,7 @@ describe("OrganizationForm", () => {
 
     const { container } = render(
       <Providers>
-        <OrganizationForm />
+        <OrganizationForm organizationId={testOrganization.id} />
       </Providers>
     );
 
@@ -267,7 +244,7 @@ describe("OrganizationForm", () => {
 
     const { container } = render(
       <Providers>
-        <OrganizationForm />
+        <OrganizationForm organizationId={testOrganization.id} />
       </Providers>
     );
 
@@ -299,7 +276,7 @@ describe("OrganizationForm", () => {
 
     const { container } = render(
       <Providers>
-        <OrganizationForm />
+        <OrganizationForm organizationId={testOrganization.id} />
       </Providers>
     );
 
@@ -327,7 +304,7 @@ describe("OrganizationForm", () => {
 
     const { container } = render(
       <Providers>
-        <OrganizationForm />
+        <OrganizationForm organizationId={testOrganization.id} />
       </Providers>
     );
 
@@ -348,7 +325,7 @@ describe("OrganizationForm", () => {
 
     const { container } = render(
       <Providers organizationRole="member">
-        <OrganizationForm />
+        <OrganizationForm organizationId={testOrganization.id} />
       </Providers>
     );
 
@@ -377,8 +354,8 @@ describe("OrganizationForm", () => {
 
   it("renders nothing without an active organization", () => {
     const { container } = render(
-      <Providers organization={null}>
-        <OrganizationForm />
+      <Providers>
+        <OrganizationForm organizationId={null} />
       </Providers>
     );
 

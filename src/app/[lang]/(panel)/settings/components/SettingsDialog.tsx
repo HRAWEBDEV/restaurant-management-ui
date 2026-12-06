@@ -60,7 +60,7 @@ function SettingsDialog() {
   const { isOpen, activePanel, close, setActivePanel } = useSettings();
   const navItems = useSettingsNavItems();
   const { settings } = useDictionary();
-  const { activeWorkspace } = useActiveWorkspace();
+  const { activeWorkspace, activeOrganization } = useActiveWorkspace();
   const direction = useDirection();
   const side = direction === "rtl" ? "right" : "left";
 
@@ -122,7 +122,7 @@ function SettingsDialog() {
               {activePanel === "inbox" ? <InboxList /> : null}
               {activePanel === "organization" ? (
                 <div className="w-[min(25rem,100%)] mx-auto">
-                  <OrganizationForm />
+                  <OrganizationForm organizationId={activeOrganization?.id ?? null} />
                 </div>
               ) : null}
               {activePanel === "organizationMembers" ? (

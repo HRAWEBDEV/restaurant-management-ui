@@ -7,7 +7,6 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Controller, useForm } from "react-hook-form";
 import { toast } from "sonner";
 
-import { useActiveWorkspace } from "@/app/[lang]/(panel)/services/active-workspace-context";
 import { usePermissions } from "@/app/[lang]/(panel)/services/permissions-context";
 import { cn } from "@/lib/utils";
 import { getStaticAssetUrl } from "@/lib/static-url";
@@ -74,14 +73,18 @@ function toUpdateOrganizationInfoBody(values: OrganizationInfoFormValues) {
   };
 }
 
+type OrganizationFormProps = {
+  /** The organization to edit, or `null` when no organization is active. */
+  organizationId: string | null;
+} & React.ComponentProps<"div">;
+
 function OrganizationForm({
+  organizationId,
   className,
   ...props
-}: React.ComponentProps<"div">) {
+}: OrganizationFormProps) {
   const { shared } = useDictionary();
   const dictionary = shared.organization;
-  const { activeOrganization } = useActiveWorkspace();
-  const organizationId = activeOrganization?.id ?? null;
   const queryClient = useQueryClient();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [removeLogoOpen, setRemoveLogoOpen] = useState(false);
@@ -97,7 +100,7 @@ function OrganizationForm({
     enabled: organizationId !== null,
   });
 
-  const organization = detail?.organization ?? activeOrganization;
+  const organization = detail?.organization ?? null;
   const role = detail?.membership?.role ?? null;
   const { canOrganization } = usePermissions();
   const canEdit = canOrganization("organization:update");
