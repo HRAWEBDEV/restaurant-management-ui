@@ -192,65 +192,69 @@ function InviteUsersDialog({ organizationId }: { organizationId: string }) {
           </Button>
         }
       />
-      <DialogContent className="sm:max-w-md">
-        <DialogHeader>
+      <DialogContent className="sm:max-w-md flex max-h-[calc(100dvh-2rem)] flex-col overflow-hidden">
+        <DialogHeader className="shrink-0">
           <DialogTitle>{invite.dialogTitle}</DialogTitle>
           <DialogDescription>{invite.dialogDescription}</DialogDescription>
         </DialogHeader>
         <form
           noValidate
-          className="flex flex-col gap-4"
+          className="flex min-h-0 flex-1 flex-col gap-4"
           onSubmit={form.handleSubmit((values) => sendMutation.mutate(values))}
         >
-          <Controller
-            name="email"
-            control={form.control}
-            render={({ field, fieldState }) => (
-              <Field data-invalid={fieldState.invalid}>
-                <FieldLabel htmlFor={field.name}>{invite.emailLabel}</FieldLabel>
-                <Input
-                  {...field}
-                  id={field.name}
-                  type="email"
-                  dir="ltr"
-                  placeholder={invite.emailPlaceholder}
-                  autoComplete="email"
-                  aria-invalid={fieldState.invalid}
-                  disabled={isPending}
-                />
-                {fieldState.invalid && (
-                  <FieldError errors={[fieldState.error]} />
+          <div className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto">
+            <Controller
+              name="email"
+              control={form.control}
+              render={({ field, fieldState }) => (
+                <Field data-invalid={fieldState.invalid}>
+                  <FieldLabel htmlFor={field.name}>
+                    {invite.emailLabel}
+                  </FieldLabel>
+                  <Input
+                    {...field}
+                    id={field.name}
+                    type="email"
+                    dir="ltr"
+                    placeholder={invite.emailPlaceholder}
+                    autoComplete="email"
+                    aria-invalid={fieldState.invalid}
+                    disabled={isPending}
+                  />
+                  {fieldState.invalid && (
+                    <FieldError errors={[fieldState.error]} />
+                  )}
+                </Field>
+              )}
+            />
+            {canReadInvitations ? (
+              <div className="flex flex-col gap-3">
+                <h3 className="text-sm font-semibold">{invite.pendingTitle}</h3>
+                {pendingQuery.isLoading ? (
+                  <div className="flex justify-center py-4">
+                    <Spinner className="size-5" />
+                  </div>
+                ) : pendingQuery.isError ? (
+                  <p className="text-sm text-muted-foreground">
+                    {invite.pendingError}
+                  </p>
+                ) : (pendingQuery.data?.invitations.length ?? 0) === 0 ? (
+                  <p className="text-sm text-muted-foreground">
+                    {invite.pendingEmpty}
+                  </p>
+                ) : (
+                  pendingQuery.data?.invitations.map((entry) => (
+                    <PendingInvitation key={entry.invitation.id} entry={entry} />
+                  ))
                 )}
-              </Field>
-            )}
-          />
-          <Button type="submit" disabled={isPending}>
+              </div>
+            ) : null}
+          </div>
+          <Button type="submit" className="shrink-0" disabled={isPending}>
             {isPending ? <Spinner className="size-4" /> : null}
             {invite.send}
           </Button>
         </form>
-        {canReadInvitations ? (
-          <div className="flex flex-col gap-3">
-            <h3 className="text-sm font-semibold">{invite.pendingTitle}</h3>
-            {pendingQuery.isLoading ? (
-              <div className="flex justify-center py-4">
-                <Spinner className="size-5" />
-              </div>
-            ) : pendingQuery.isError ? (
-              <p className="text-sm text-muted-foreground">
-                {invite.pendingError}
-              </p>
-            ) : (pendingQuery.data?.invitations.length ?? 0) === 0 ? (
-              <p className="text-sm text-muted-foreground">
-                {invite.pendingEmpty}
-              </p>
-            ) : (
-              pendingQuery.data?.invitations.map((entry) => (
-                <PendingInvitation key={entry.invitation.id} entry={entry} />
-              ))
-            )}
-          </div>
-        ) : null}
       </DialogContent>
     </Dialog>
   );

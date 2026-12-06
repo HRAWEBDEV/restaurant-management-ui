@@ -138,153 +138,164 @@ function CreateOrganizationUserDialog({
           </Button>
         }
       />
-      <DialogContent className="sm:max-w-md">
-        <DialogHeader>
+      <DialogContent className="sm:max-w-md flex max-h-[calc(100dvh-2rem)] flex-col overflow-hidden">
+        <DialogHeader className="shrink-0">
           <DialogTitle>{create.dialogTitle}</DialogTitle>
           <DialogDescription>{create.dialogDescription}</DialogDescription>
         </DialogHeader>
         <form
           noValidate
-          className="flex flex-col gap-4"
+          className="flex min-h-0 flex-1 flex-col gap-4"
           onSubmit={form.handleSubmit((values) =>
             createMutation.mutate(values),
           )}
         >
-          <div className="grid grid-cols-2 gap-4">
-            <Controller
-              name="firstName"
-              control={form.control}
-              render={({ field, fieldState }) => (
-                <Field data-invalid={fieldState.invalid}>
-                  <FieldLabel htmlFor={field.name}>
-                    {create.fields.firstName.label}
-                  </FieldLabel>
-                  <Input
-                    {...field}
-                    id={field.name}
-                    placeholder={create.fields.firstName.placeholder}
-                    autoComplete="off"
-                    aria-invalid={fieldState.invalid}
-                    disabled={isPending}
-                  />
-                  {fieldState.invalid && (
-                    <FieldError errors={[fieldState.error]} />
-                  )}
-                </Field>
-              )}
-            />
-            <Controller
-              name="lastName"
-              control={form.control}
-              render={({ field, fieldState }) => (
-                <Field data-invalid={fieldState.invalid}>
-                  <FieldLabel htmlFor={field.name}>
-                    {create.fields.lastName.label}
-                  </FieldLabel>
-                  <Input
-                    {...field}
-                    id={field.name}
-                    placeholder={create.fields.lastName.placeholder}
-                    autoComplete="off"
-                    aria-invalid={fieldState.invalid}
-                    disabled={isPending}
-                  />
-                  {fieldState.invalid && (
-                    <FieldError errors={[fieldState.error]} />
-                  )}
-                </Field>
-              )}
-            />
-            <Controller
-              name="email"
-              control={form.control}
-              render={({ field, fieldState }) => (
-                <Field data-invalid={fieldState.invalid} className="col-span-2">
-                  <FieldLabel htmlFor={field.name}>
-                    {create.fields.email.label}
-                  </FieldLabel>
-                  <Input
-                    {...field}
-                    id={field.name}
-                    type="email"
-                    placeholder={create.fields.email.placeholder}
-                    autoComplete="off"
-                    aria-invalid={fieldState.invalid}
-                    disabled={isPending}
-                  />
-                  {fieldState.invalid && (
-                    <FieldError errors={[fieldState.error]} />
-                  )}
-                </Field>
-              )}
-            />
-            <Controller
-              name="username"
-              control={form.control}
-              render={({ field, fieldState }) => (
-                <Field data-invalid={fieldState.invalid} className="col-span-2">
-                  <FieldLabel htmlFor={field.name}>
-                    {create.fields.username.label}
-                  </FieldLabel>
-                  <Input
-                    {...field}
-                    id={field.name}
-                    placeholder={create.fields.username.placeholder}
-                    autoComplete="off"
-                    aria-invalid={fieldState.invalid}
-                    disabled={isPending}
-                  />
-                  {fieldState.invalid && (
-                    <FieldError errors={[fieldState.error]} />
-                  )}
-                </Field>
-              )}
-            />
-            <Controller
-              name="password"
-              control={form.control}
-              render={({ field, fieldState }) => (
-                <Field data-invalid={fieldState.invalid} className="col-span-2">
-                  <FieldLabel htmlFor={field.name}>
-                    {create.fields.password.label}
-                  </FieldLabel>
-                  <PasswordInput
-                    {...field}
-                    id={field.name}
-                    placeholder={create.fields.password.placeholder}
-                    autoComplete="new-password"
-                    aria-invalid={fieldState.invalid}
-                    disabled={isPending}
-                    showLabel={create.fields.password.show}
-                    hideLabel={create.fields.password.hide}
-                  />
-                  {fieldState.invalid && (
-                    <FieldError errors={[fieldState.error]} />
-                  )}
-                </Field>
-              )}
-            />
-          </div>
-          {activeWorkspaceId ? (
-            <div className="flex items-center justify-between gap-4 rounded-lg border p-3">
-              <div className="flex min-w-0 flex-col gap-1">
-                <span className="text-sm font-medium">
-                  {create.joinWorkspace.label}
-                </span>
-                <span className="text-xs text-muted-foreground">
-                  {create.joinWorkspace.description}
-                </span>
-              </div>
-              <Switch
-                dir="ltr"
-                checked={joinWorkspace}
-                onCheckedChange={setJoinWorkspace}
-                aria-label={create.joinWorkspace.label}
-                disabled={isPending}
+          <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto">
+            <div className="grid grid-cols-2 gap-4">
+              <Controller
+                name="firstName"
+                control={form.control}
+                render={({ field, fieldState }) => (
+                  <Field data-invalid={fieldState.invalid}>
+                    <FieldLabel htmlFor={field.name}>
+                      {create.fields.firstName.label}
+                    </FieldLabel>
+                    <Input
+                      {...field}
+                      id={field.name}
+                      placeholder={create.fields.firstName.placeholder}
+                      autoComplete="off"
+                      aria-invalid={fieldState.invalid}
+                      disabled={isPending}
+                    />
+                    {fieldState.invalid && (
+                      <FieldError errors={[fieldState.error]} />
+                    )}
+                  </Field>
+                )}
+              />
+              <Controller
+                name="lastName"
+                control={form.control}
+                render={({ field, fieldState }) => (
+                  <Field data-invalid={fieldState.invalid}>
+                    <FieldLabel htmlFor={field.name}>
+                      {create.fields.lastName.label}
+                    </FieldLabel>
+                    <Input
+                      {...field}
+                      id={field.name}
+                      placeholder={create.fields.lastName.placeholder}
+                      autoComplete="off"
+                      aria-invalid={fieldState.invalid}
+                      disabled={isPending}
+                    />
+                    {fieldState.invalid && (
+                      <FieldError errors={[fieldState.error]} />
+                    )}
+                  </Field>
+                )}
+              />
+              <Controller
+                name="email"
+                control={form.control}
+                render={({ field, fieldState }) => (
+                  <Field
+                    data-invalid={fieldState.invalid}
+                    className="col-span-2"
+                  >
+                    <FieldLabel htmlFor={field.name}>
+                      {create.fields.email.label}
+                    </FieldLabel>
+                    <Input
+                      {...field}
+                      id={field.name}
+                      type="email"
+                      placeholder={create.fields.email.placeholder}
+                      autoComplete="off"
+                      aria-invalid={fieldState.invalid}
+                      disabled={isPending}
+                    />
+                    {fieldState.invalid && (
+                      <FieldError errors={[fieldState.error]} />
+                    )}
+                  </Field>
+                )}
+              />
+              <Controller
+                name="username"
+                control={form.control}
+                render={({ field, fieldState }) => (
+                  <Field
+                    data-invalid={fieldState.invalid}
+                    className="col-span-2"
+                  >
+                    <FieldLabel htmlFor={field.name}>
+                      {create.fields.username.label}
+                    </FieldLabel>
+                    <Input
+                      {...field}
+                      id={field.name}
+                      placeholder={create.fields.username.placeholder}
+                      autoComplete="off"
+                      aria-invalid={fieldState.invalid}
+                      disabled={isPending}
+                    />
+                    {fieldState.invalid && (
+                      <FieldError errors={[fieldState.error]} />
+                    )}
+                  </Field>
+                )}
+              />
+              <Controller
+                name="password"
+                control={form.control}
+                render={({ field, fieldState }) => (
+                  <Field
+                    data-invalid={fieldState.invalid}
+                    className="col-span-2"
+                  >
+                    <FieldLabel htmlFor={field.name}>
+                      {create.fields.password.label}
+                    </FieldLabel>
+                    <PasswordInput
+                      {...field}
+                      id={field.name}
+                      placeholder={create.fields.password.placeholder}
+                      autoComplete="new-password"
+                      aria-invalid={fieldState.invalid}
+                      disabled={isPending}
+                      showLabel={create.fields.password.show}
+                      hideLabel={create.fields.password.hide}
+                    />
+                    {fieldState.invalid && (
+                      <FieldError errors={[fieldState.error]} />
+                    )}
+                  </Field>
+                )}
               />
             </div>
-          ) : null}
-          <Button type="submit" disabled={isPending}>
+            {activeWorkspaceId ? (
+              <div className="flex items-center justify-between gap-4 rounded-lg border p-3">
+                <div className="flex min-w-0 flex-col gap-1">
+                  <span className="text-sm font-medium">
+                    {create.joinWorkspace.label}
+                  </span>
+                  <span className="text-xs text-muted-foreground">
+                    {create.joinWorkspace.description}
+                  </span>
+                </div>
+                <Switch
+                  dir="ltr"
+                  checked={joinWorkspace}
+                  onCheckedChange={setJoinWorkspace}
+                  aria-label={create.joinWorkspace.label}
+                  disabled={isPending}
+                />
+              </div>
+            ) : null}
+          </div>
+          <Button type="submit" className="shrink-0" disabled={isPending}>
             {isPending ? <Spinner className="size-4" /> : <UserPlusIcon />}
             {create.submit}
           </Button>

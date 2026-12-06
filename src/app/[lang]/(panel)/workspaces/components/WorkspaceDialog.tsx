@@ -26,15 +26,17 @@ function WorkspaceDialog({ open, onOpenChange }: WorkspaceDialogProps) {
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent>
-        <DialogHeader className="sr-only">
+      <DialogContent className="flex max-h-[calc(100dvh-2rem)] flex-col overflow-hidden">
+        <DialogHeader className="sr-only shrink-0">
           <DialogTitle>{dictionary.createTitle}</DialogTitle>
           <DialogDescription>{dictionary.createDescription}</DialogDescription>
         </DialogHeader>
-        <WorkspaceForm
-          workspaceId={null}
-          onCreated={() => onOpenChange(false)}
-        />
+        <div className="min-h-0 flex-1 overflow-y-auto">
+          <WorkspaceForm
+            workspaceId={null}
+            onCreated={() => onOpenChange(false)}
+          />
+        </div>
       </DialogContent>
     </Dialog>
   );
