@@ -326,6 +326,26 @@ async function removeWorkspaceMember(
   return workspaceMemberResponseSchema.parse(data);
 }
 
+type LeaveWorkspaceErrorStatus = 403 | 404 | 401;
+
+function getLeaveWorkspaceErrorStatus(
+  error: unknown
+): LeaveWorkspaceErrorStatus | null {
+  if (!isAxiosError(error)) return null;
+
+  const status = error.response?.status;
+
+  if (status === 403 || status === 404 || status === 401) return status;
+
+  return null;
+}
+
+async function leaveWorkspace(id: string): Promise<WorkspaceMemberResponse> {
+  const { data } = await api.delete(`${WORKSPACES_PATH}/${id}/members/me`);
+
+  return workspaceMemberResponseSchema.parse(data);
+}
+
 export {
   WORKSPACES_PATH,
   WORKSPACE_MEMBER_ROLES,
@@ -333,6 +353,7 @@ export {
   createWorkspace,
   getAddWorkspaceMemberErrorStatus,
   getCreateWorkspaceErrorStatus,
+  getLeaveWorkspaceErrorStatus,
   getRemoveWorkspaceMemberErrorStatus,
   getUpdateWorkspaceErrorStatus,
   getUpdateWorkspaceMemberRoleErrorStatus,
@@ -342,6 +363,7 @@ export {
   getWorkspaceMembersErrorStatus,
   getWorkspaces,
   getWorkspacesErrorStatus,
+  leaveWorkspace,
   removeWorkspaceMember,
   updateWorkspace,
   updateWorkspaceMemberRole,
@@ -363,6 +385,7 @@ export type {
   GetWorkspaceWithMembershipResponse,
   GetWorkspacesErrorStatus,
   GetWorkspacesResponse,
+  LeaveWorkspaceErrorStatus,
   PanelWorkspace,
   PanelWorkspaceMember,
   RemoveWorkspaceMemberErrorStatus,

@@ -1,8 +1,9 @@
 "use client";
 
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Loader2Icon, LogOutIcon } from "lucide-react";
 import { Controller, useForm } from "react-hook-form";
 import { toast } from "sonner";
 
@@ -11,6 +12,17 @@ import { usePermissions } from "@/app/[lang]/(panel)/services/permissions-contex
 import { cn } from "@/lib/utils";
 import { useDictionary } from "@/services/dictionary-context";
 import { Button } from "@/components/ui/button";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogMedia,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import {
   Field,
   FieldDescription,
@@ -28,8 +40,10 @@ import {
   WORKSPACES_PATH,
   createWorkspace,
   getCreateWorkspaceErrorStatus,
+  getLeaveWorkspaceErrorStatus,
   getUpdateWorkspaceErrorStatus,
   getWorkspace,
+  leaveWorkspace,
   updateWorkspace,
 } from "../services/workspace-service";
 import type {
@@ -78,6 +92,7 @@ function WorkspaceForm({
   const isCreateMode = workspaceId === null;
   const organizationId = activeOrganization?.id ?? null;
   const queryClient = useQueryClient();
+  const [leaveOpen, setLeaveOpen] = useState(false);
 
   const {
     data: detail,
@@ -193,6 +208,44 @@ function WorkspaceForm({
     },
   });
 
+  const leaveMutation = useMutation({
+    mutationFn: () => leaveWorkspace(workspaceId!),
+    onSuccess: async () => {
+      toast.success(dictionary.leave.success);
+
+      // The detail and members caches belong to a membership that no longer
+      // exists; drop them and refetch the list so the left workspace
+      // disappears, then fall back to another workspace of the organization.
+      queryClient.removeQueries({ queryKey: [WORKSPACES_PATH, workspaceId] });
+      await queryClient.invalidateQueries({ queryKey: [WORKSPACES_PATH] });
+
+      const list = queryClient.getQueryData<GetWorkspacesResponse>([
+        WORKSPACES_PATH,
+      ]);
+      const next = list?.workspaces.find(
+        (item) => item.workspace.organizationId === organizationId,
+      );
+
+      if (next && activeOrganization) {
+        switchToWorkspace(activeOrganization.id, next.workspace.id, {
+          organization: activeOrganization,
+          workspace: next.workspace,
+        });
+      }
+    },
+    onError: (error) => {
+      const status = getLeaveWorkspaceErrorStatus(error);
+      const message =
+        status === 403
+          ? dictionary.leave.errors.forbidden
+          : status === 404
+            ? dictionary.leave.errors.notFound
+            : dictionary.leave.errors.generic;
+
+      toast.error(message);
+    },
+  });
+
   const isSubmitting = form.formState.isSubmitting || mutation.isPending;
 
   if (isCreateMode) {
@@ -300,10 +353,22 @@ function WorkspaceForm({
               </Field>
             </>
           )}
-          <div className="flex flex-col gap-2 md:flex-row md:justify-end">
+          <div className="flex flex-col gap-2 md:flex-row md:justify-between">
+            {!isCreateMode && detail?.workspaceMembership && (
+              <Button
+                type="button"
+                variant="destructive"
+                className="w-full md:w-32 order-1"
+                disabled={leaveMutation.isPending}
+                onClick={() => setLeaveOpen(true)}
+              >
+                <LogOutIcon />
+                {dictionary.leave.button}
+              </Button>
+            )}
             <Button
               type="submit"
-              className="w-full md:w-32"
+              className="w-full md:w-32 md:order-2"
               disabled={
                 isSubmitting ||
                 (!isCreateMode && (!canEdit || !form.formState.isDirty))
@@ -320,6 +385,42 @@ function WorkspaceForm({
           </div>
         </FieldGroup>
       </form>
+      <AlertDialog open={leaveOpen} onOpenChange={setLeaveOpen}>
+        <AlertDialogContent size="sm">
+          <AlertDialogHeader>
+            <AlertDialogMedia className="text-destructive">
+              <LogOutIcon />
+            </AlertDialogMedia>
+            <AlertDialogTitle>
+              {dictionary.leave.confirm.title}
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              {dictionary.leave.confirm.description}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={leaveMutation.isPending}>
+              {dictionary.leave.confirm.cancel}
+            </AlertDialogCancel>
+            <AlertDialogAction
+              variant="destructive"
+              disabled={leaveMutation.isPending}
+              onClick={() =>
+                leaveMutation.mutate(undefined, {
+                  onSuccess: () => setLeaveOpen(false),
+                })
+              }
+            >
+              {leaveMutation.isPending ? (
+                <Loader2Icon className="animate-spin" />
+              ) : (
+                <LogOutIcon />
+              )}
+              {dictionary.leave.confirm.confirm}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

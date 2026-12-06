@@ -12,6 +12,7 @@ import {
   WORKSPACES_PATH,
   createWorkspace,
   getCreateWorkspaceErrorStatus,
+  getLeaveWorkspaceErrorStatus,
   getRemoveWorkspaceMemberErrorStatus,
   getUpdateWorkspaceErrorStatus,
   getUpdateWorkspaceMemberRoleErrorStatus,
@@ -21,6 +22,7 @@ import {
   getWorkspaceMembersErrorStatus,
   getWorkspaces,
   getWorkspacesErrorStatus,
+  leaveWorkspace,
   removeWorkspaceMember,
   updateWorkspace,
   updateWorkspaceMemberRole,
@@ -363,4 +365,30 @@ test("detects the remove workspace member error statuses", () => {
   expect(
     getRemoveWorkspaceMemberErrorStatus(axiosErrorWithStatus(400))
   ).toBeNull();
+});
+
+test("deletes the engine leave workspace endpoint and returns the parsed response", async () => {
+  const response = { member: workspaceMembership };
+  api.delete.mockResolvedValueOnce({ data: response } as AxiosResponse);
+
+  const result = await leaveWorkspace(WORKSPACE_ID);
+
+  expect(api.delete).toHaveBeenCalledWith(
+    `${WORKSPACES_PATH}/${WORKSPACE_ID}/members/me`
+  );
+  expect(result).toEqual(response);
+});
+
+test("rejects when the leave workspace response does not match the engine schema", async () => {
+  api.delete.mockResolvedValueOnce({ data: { member: {} } });
+
+  await expect(leaveWorkspace(WORKSPACE_ID)).rejects.toThrow();
+});
+
+test("detects the leave workspace error statuses", () => {
+  expect(getLeaveWorkspaceErrorStatus(axiosErrorWithStatus(403))).toBe(403);
+  expect(getLeaveWorkspaceErrorStatus(axiosErrorWithStatus(404))).toBe(404);
+  expect(getLeaveWorkspaceErrorStatus(axiosErrorWithStatus(401))).toBe(401);
+  expect(getLeaveWorkspaceErrorStatus(new Error("boom"))).toBeNull();
+  expect(getLeaveWorkspaceErrorStatus(axiosErrorWithStatus(400))).toBeNull();
 });

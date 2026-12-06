@@ -351,6 +351,22 @@
     "notFound": "The organization was not found.",
     "generic": "Failed to create the workspace. Please try again."
   },
+  "leave": {
+    "button": "Leave workspace",
+    "pending": "Leaving…",
+    "success": "You left this workspace.",
+    "confirm": {
+      "title": "Leave workspace",
+      "description": "Are you sure you want to leave this workspace? You will need to be re-added by an admin to return.",
+      "confirm": "Leave",
+      "cancel": "Cancel"
+    },
+    "errors": {
+      "forbidden": "You cannot leave this workspace.",
+      "notFound": "The workspace was not found.",
+      "generic": "Failed to leave the workspace. Please try again."
+    }
+  },
   "submit": "Save changes",
     "pending": "Saving…",
     "success": "Workspace details updated.",

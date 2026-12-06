@@ -36,14 +36,18 @@ vi.mock("../../services/workspace-service", async (importOriginal) => {
     getWorkspace: vi.fn(),
     updateWorkspace: vi.fn(),
     createWorkspace: vi.fn(),
+    leaveWorkspace: vi.fn(),
   };
 });
 
 import {
+  WORKSPACES_PATH,
   createWorkspace,
   getWorkspace,
+  leaveWorkspace,
   updateWorkspace,
 } from "../../services/workspace-service";
+import type { GetWorkspacesResponse } from "../../services/workspace-service";
 import { WorkspaceForm } from "../WorkspaceForm";
 
 vi.mocked(getWorkspace).mockResolvedValue({
@@ -54,6 +58,17 @@ vi.mocked(getWorkspace).mockResolvedValue({
 });
 vi.mocked(updateWorkspace).mockResolvedValue({ workspace: null });
 vi.mocked(createWorkspace).mockResolvedValue({ workspace: null });
+vi.mocked(leaveWorkspace).mockResolvedValue({
+  member: {
+    id: "workspace-member-1",
+    workspaceId: "workspace-1",
+    organizationMemberId: "member-1",
+    organizationId: "org-1",
+    role: "admin",
+    joinedAt: "2026-01-01T00:00:00.000Z",
+    addedBy: null,
+  },
+});
 
 const testWorkspace: PanelWorkspace = {
   id: "workspace-1",
@@ -101,17 +116,24 @@ const switchToWorkspace = vi.fn();
 type ProvidersProps = {
   organizationMemberRole?: "owner" | "admin" | "member";
   workspaceRole?: "admin" | "member";
+  /** Optional seed for the workspaces list query cache. */
+  workspacesList?: GetWorkspacesResponse;
   children: React.ReactNode;
 };
 
 function Providers({
   organizationMemberRole = "owner",
   workspaceRole = "admin",
+  workspacesList,
   children,
 }: ProvidersProps) {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
   });
+
+  if (workspacesList) {
+    queryClient.setQueryData([WORKSPACES_PATH], workspacesList);
+  }
 
   const workspaceContextValue: WorkspaceContextValue = {
     workspaces: [
@@ -193,6 +215,7 @@ describe("WorkspaceForm", () => {
   afterEach(() => {
     cleanup();
     switchToWorkspace.mockClear();
+    vi.mocked(leaveWorkspace).mockClear();
   });
 
   describe("update mode", () => {
@@ -382,6 +405,113 @@ describe("WorkspaceForm", () => {
       expect(
         screen.getByRole("button", { name: dictionary.submit })
       ).toBeEnabled();
+    });
+  });
+
+  describe("leave", () => {
+    const leaveDictionary = dictionary.leave;
+
+    function renderLeaveForm(workspaceMembershipRole: "admin" | "member" | null) {
+      setupProviders("owner", workspaceMembershipRole);
+
+      return render(
+        <Providers>
+          <WorkspaceForm workspaceId="workspace-1" />
+        </Providers>
+      );
+    }
+
+    it("shows the leave button only with an explicit workspace membership", async () => {
+      const { container } = renderLeaveForm("admin");
+
+      await waitFor(() => {
+        expect(getInput(container, "name")).toHaveValue(testWorkspace.name);
+      });
+
+      expect(
+        screen.getByRole("button", { name: leaveDictionary.button })
+      ).toBeInTheDocument();
+    });
+
+    it("hides the leave button for the organization owner without a workspace membership", async () => {
+      const { container } = renderLeaveForm(null);
+
+      await waitFor(() => {
+        expect(getInput(container, "name")).toHaveValue(testWorkspace.name);
+      });
+
+      expect(
+        screen.queryByRole("button", { name: leaveDictionary.button })
+      ).not.toBeInTheDocument();
+    });
+
+    it("hides the leave button in create mode", async () => {
+      render(
+        <Providers>
+          <WorkspaceForm workspaceId={null} />
+        </Providers>
+      );
+
+      expect(
+        screen.queryByRole("button", { name: leaveDictionary.button })
+      ).not.toBeInTheDocument();
+    });
+
+    it("leaves the workspace through the confirm dialog and switches to another workspace", async () => {
+      setupProviders("owner", "admin");
+
+      const remainingWorkspace: PanelWorkspace = {
+        ...testWorkspace,
+        id: "workspace-2",
+        name: "شعبه شمال",
+        slug: "north",
+      };
+
+      const { container } = render(
+        <Providers
+          workspacesList={{
+            workspaces: [
+              {
+                workspace: remainingWorkspace,
+                organization: testOrganization,
+                member: testMembership,
+              },
+            ],
+          }}
+        >
+          <WorkspaceForm workspaceId="workspace-1" />
+        </Providers>
+      );
+
+      await waitFor(() => {
+        expect(getInput(container, "name")).toHaveValue(testWorkspace.name);
+      });
+
+      fireEvent.click(
+        screen.getByRole("button", { name: leaveDictionary.button })
+      );
+
+      expect(
+        await screen.findByText(leaveDictionary.confirm.description)
+      ).toBeInTheDocument();
+
+      fireEvent.click(
+        screen.getByRole("button", { name: leaveDictionary.confirm.confirm })
+      );
+
+      await waitFor(() => {
+        expect(leaveWorkspace).toHaveBeenCalledWith("workspace-1");
+      });
+      await waitFor(() => {
+        expect(switchToWorkspace).toHaveBeenCalledWith(
+          "org-1",
+          "workspace-2",
+          {
+            organization: testOrganization,
+            workspace: remainingWorkspace,
+          }
+        );
+      });
     });
   });
 
