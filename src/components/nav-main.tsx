@@ -213,10 +213,11 @@ export function NavMain({
               render={<SidebarMenuItem />}
             >
               <CollapsibleTrigger
+                className="gap-3 min-h-10"
                 render={<SidebarMenuButton tooltip={item.title} />}
               >
                 {getNavIcon(item.url, {
-                  className: "size-5! group-data-[collapsible=icon]:size-4!",
+                  className: "size-7! group-data-[collapsible=icon]:size-4!",
                 })}
                 <span className="truncate">
                   <HighlightedTitle title={item.title} query={trimmedQuery} />
@@ -224,10 +225,11 @@ export function NavMain({
                 <ChevronRightIcon className="ms-auto transition-transform duration-200 group-data-open/collapsible:rotate-90 rtl:-scale-x-100 rtl:group-data-open/collapsible:-rotate-90" />
               </CollapsibleTrigger>
               <CollapsibleContent>
-                <SidebarMenuSub>
+                <SidebarMenuSub className="pe-0">
                   {item.items.map((subItem) => (
                     <SidebarMenuSubItem key={subItem.title}>
                       <SidebarMenuSubButton
+                        className="min-h-10"
                         render={
                           buildHref(subItem.url) ? (
                             <Link href={buildHref(subItem.url)!} />
@@ -242,7 +244,9 @@ export function NavMain({
                           role="button"
                           tabIndex={0}
                           aria-label={bookmarkLabel}
-                          aria-pressed={bookmarkedUrls?.has(subItem.url) ?? false}
+                          aria-pressed={
+                            bookmarkedUrls?.has(subItem.url) ?? false
+                          }
                           onClick={(event) => {
                             event.preventDefault();
                             event.stopPropagation();
@@ -257,7 +261,8 @@ export function NavMain({
                           }}
                           className={cn(
                             "ms-auto inline-flex shrink-0 items-center justify-center rounded-xs text-neutral-500/60 outline-hidden hover:text-neutral-500 focus-visible:ring-2 focus-visible:ring-sidebar-ring",
-                            bookmarkedUrls?.has(subItem.url) && "text-amber-500",
+                            bookmarkedUrls?.has(subItem.url) &&
+                              "text-amber-500",
                           )}
                         >
                           <FaBookBookmark className="size-4!" />
