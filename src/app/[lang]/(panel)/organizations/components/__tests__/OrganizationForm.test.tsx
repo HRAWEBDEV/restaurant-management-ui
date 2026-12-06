@@ -311,6 +311,12 @@ describe("OrganizationForm", () => {
       screen.getByRole("button", { name: dictionary.logo.remove })
     );
 
+    const confirmButton = await screen.findByRole("button", {
+      name: dictionary.logo.removeConfirm.confirm,
+    });
+
+    fireEvent.click(confirmButton);
+
     await waitFor(() => {
       expect(updateOrganization).toHaveBeenCalledWith("org-1", { logo: null });
     });

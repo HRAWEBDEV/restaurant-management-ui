@@ -220,6 +220,12 @@ describe("UserForm", () => {
 
     fireEvent.click(screen.getByRole("button", { name: dictionary.image.remove }));
 
+    const confirmButton = await screen.findByRole("button", {
+      name: dictionary.image.removeConfirm.confirm,
+    });
+
+    fireEvent.click(confirmButton);
+
     await waitFor(() => {
       expect(updateUserInfo).toHaveBeenCalledWith({ image: null });
     });

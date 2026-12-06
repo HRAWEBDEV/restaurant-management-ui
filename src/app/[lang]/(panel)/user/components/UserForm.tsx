@@ -1,7 +1,7 @@
 "use client";
 
-import { useMemo, useRef } from "react";
-import { TrashIcon, UploadIcon } from "lucide-react";
+import { useMemo, useRef, useState } from "react";
+import { Loader2Icon, TrashIcon, UploadIcon } from "lucide-react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Controller, useForm } from "react-hook-form";
@@ -11,6 +11,17 @@ import { useUser } from "@/app/[lang]/(panel)/services/user-context";
 import { cn } from "@/lib/utils";
 import { getStaticAssetUrl } from "@/lib/static-url";
 import { useDictionary } from "@/services/dictionary-context";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogMedia,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import {
@@ -64,6 +75,8 @@ function UserForm({ className, ...props }: React.ComponentProps<"div">) {
   const { user } = useUser();
   const queryClient = useQueryClient();
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const [removeImageOpen, setRemoveImageOpen] = useState(false);
+  const removeImageConfirm = dictionary.image.removeConfirm;
 
   const schema = useMemo(
     () =>
@@ -175,7 +188,7 @@ function UserForm({ className, ...props }: React.ComponentProps<"div">) {
             variant="destructive"
             size="sm"
             disabled={isImagePending || !user?.image}
-            onClick={() => removeImageMutation.mutate()}
+            onClick={() => setRemoveImageOpen(true)}
           >
             <TrashIcon />
             {dictionary.image.remove}
@@ -289,6 +302,40 @@ function UserForm({ className, ...props }: React.ComponentProps<"div">) {
           </div>
         </FieldGroup>
       </form>
+      <AlertDialog open={removeImageOpen} onOpenChange={setRemoveImageOpen}>
+        <AlertDialogContent size="sm">
+          <AlertDialogHeader>
+            <AlertDialogMedia className="text-destructive">
+              <TrashIcon />
+            </AlertDialogMedia>
+            <AlertDialogTitle>{removeImageConfirm.title}</AlertDialogTitle>
+            <AlertDialogDescription>
+              {removeImageConfirm.description}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={removeImageMutation.isPending}>
+              {removeImageConfirm.cancel}
+            </AlertDialogCancel>
+            <AlertDialogAction
+              variant="destructive"
+              disabled={removeImageMutation.isPending}
+              onClick={() =>
+                removeImageMutation.mutate(undefined, {
+                  onSuccess: () => setRemoveImageOpen(false),
+                })
+              }
+            >
+              {removeImageMutation.isPending ? (
+                <Loader2Icon className="animate-spin" />
+              ) : (
+                <TrashIcon />
+              )}
+              {removeImageConfirm.confirm}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

@@ -1,7 +1,7 @@
 "use client";
 
-import { useMemo, useRef } from "react";
-import { TrashIcon, UploadIcon } from "lucide-react";
+import { useMemo, useRef, useState } from "react";
+import { Loader2Icon, TrashIcon, UploadIcon } from "lucide-react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Controller, useForm } from "react-hook-form";
@@ -12,6 +12,17 @@ import { usePermissions } from "@/app/[lang]/(panel)/services/permissions-contex
 import { cn } from "@/lib/utils";
 import { getStaticAssetUrl } from "@/lib/static-url";
 import { useDictionary } from "@/services/dictionary-context";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogMedia,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import {
@@ -73,6 +84,8 @@ function OrganizationForm({
   const organizationId = activeOrganization?.id ?? null;
   const queryClient = useQueryClient();
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const [removeLogoOpen, setRemoveLogoOpen] = useState(false);
+  const removeLogoConfirm = dictionary.logo.removeConfirm;
 
   const {
     data: detail,
@@ -247,7 +260,7 @@ function OrganizationForm({
             variant="destructive"
             size="sm"
             disabled={isLogoPending || !canEdit || !organization.logo}
-            onClick={() => removeLogoMutation.mutate()}
+            onClick={() => setRemoveLogoOpen(true)}
           >
             <TrashIcon />
             {dictionary.logo.remove}
@@ -345,6 +358,40 @@ function OrganizationForm({
           </div>
         </FieldGroup>
       </form>
+      <AlertDialog open={removeLogoOpen} onOpenChange={setRemoveLogoOpen}>
+        <AlertDialogContent size="sm">
+          <AlertDialogHeader>
+            <AlertDialogMedia className="text-destructive">
+              <TrashIcon />
+            </AlertDialogMedia>
+            <AlertDialogTitle>{removeLogoConfirm.title}</AlertDialogTitle>
+            <AlertDialogDescription>
+              {removeLogoConfirm.description}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={removeLogoMutation.isPending}>
+              {removeLogoConfirm.cancel}
+            </AlertDialogCancel>
+            <AlertDialogAction
+              variant="destructive"
+              disabled={removeLogoMutation.isPending}
+              onClick={() =>
+                removeLogoMutation.mutate(undefined, {
+                  onSuccess: () => setRemoveLogoOpen(false),
+                })
+              }
+            >
+              {removeLogoMutation.isPending ? (
+                <Loader2Icon className="animate-spin" />
+              ) : (
+                <TrashIcon />
+              )}
+              {removeLogoConfirm.confirm}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

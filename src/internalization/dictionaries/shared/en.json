@@ -94,7 +94,13 @@
       "alt": "Profile image",
       "fallback": "?",
       "upload": "Upload image",
-      "remove": "Remove image"
+      "remove": "Remove image",
+      "removeConfirm": {
+        "title": "Remove profile image",
+        "description": "Are you sure you want to remove your profile image?",
+        "confirm": "Remove",
+        "cancel": "Cancel"
+      }
     },
     "messages": {
       "firstNameRequired": "Enter your first name.",
@@ -253,7 +259,13 @@
     "logo": {
       "alt": "Organization logo",
       "upload": "Upload logo",
-      "remove": "Remove logo"
+      "remove": "Remove logo",
+      "removeConfirm": {
+        "title": "Remove organization logo",
+        "description": "Are you sure you want to remove the organization logo?",
+        "confirm": "Remove",
+        "cancel": "Cancel"
+      }
     },
     "memberHint": "You need the admin or owner role to edit the organization details.",
     "messages": {
