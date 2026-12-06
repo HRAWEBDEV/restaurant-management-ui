@@ -26,7 +26,7 @@ const SETTINGS_PANEL_ICONS: Record<SettingsPanel, LucideIcon> = {
   workspaceMembers: UsersRoundIcon,
   appearance: PaletteIcon,
   languageRegion: GlobeIcon,
-  accessibility: KeyboardIcon,
+  shortcuts: KeyboardIcon,
   privacyVisibility: EyeIcon,
   advanced: SlidersHorizontalIcon,
 };

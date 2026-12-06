@@ -33,7 +33,7 @@ import { UserForm } from "@/app/[lang]/(panel)/user/components/UserForm";
 import { WorkspaceForm } from "@/app/[lang]/(panel)/workspaces/components/WorkspaceForm";
 import { WorkspaceMembersList } from "@/app/[lang]/(panel)/workspaces/components/WorkspaceMembersList";
 import { AppearanceForm } from "./appearance/AppearanceForm";
-import { ShortcutsForm } from "./accessibility/ShortcutsForm";
+import { ShortcutsForm } from "./shortcuts/ShortcutsForm";
 import { InboxList } from "./inbox/InboxList";
 
 type SettingsNavItem = {
@@ -138,7 +138,7 @@ function SettingsDialog() {
                   <AppearanceForm />
                 </div>
               ) : null}
-              {activePanel === "accessibility" ? (
+              {activePanel === "shortcuts" ? (
                 <div className="w-[min(25rem,100%)] mx-auto">
                   <ShortcutsForm />
                 </div>

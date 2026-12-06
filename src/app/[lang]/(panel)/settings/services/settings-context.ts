@@ -11,7 +11,7 @@ export const SETTINGS_PANELS = [
   "workspaceMembers",
   "appearance",
   "languageRegion",
-  "accessibility",
+  "shortcuts",
   "privacyVisibility",
   "advanced",
 ] as const;
