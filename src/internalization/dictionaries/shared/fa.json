@@ -15,7 +15,10 @@
     "main": {
       "diningView": "نمای سالن‌ها",
       "tablesRack": "رک میزها",
-      "newOrder": "ثبت سفارش"
+      "newOrder": "ثبت سفارش",
+      "settings": "تنظیمات",
+      "organizations": "سازمان‌ها",
+      "workspaces": "فضاهای کاری"
     },
     "workspace": {
       "label": "فضاهای کاری",
@@ -161,6 +164,14 @@
     "title": "اطلاعات سازمان",
     "members": {
       "title": "اعضای سازمان",
+      "search": {
+        "placeholder": "جستجوی اعضا…",
+        "notFound": "عضوی با این جستجو یافت نشد."
+      },
+      "roleFilter": {
+        "label": "فیلتر نقش",
+        "all": "همه نقش‌ها"
+      },
       "columns": {
         "user": "کاربر",
         "role": "نقش",
@@ -327,6 +338,14 @@
     "title": "اطلاعات فضای کاری",
     "members": {
       "title": "اعضای فضای کاری",
+      "search": {
+        "placeholder": "جستجوی اعضا…",
+        "notFound": "عضوی با این جستجو یافت نشد."
+      },
+      "roleFilter": {
+        "label": "فیلتر نقش",
+        "all": "همه نقش‌ها"
+      },
       "columns": {
         "user": "کاربر",
         "role": "نقش",

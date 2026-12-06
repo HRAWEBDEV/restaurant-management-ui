@@ -16,11 +16,14 @@ import {
   SidebarMenuSubItem,
 } from "@/components/ui/sidebar";
 import { ChevronRightIcon } from "lucide-react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { IoIosSearch } from "react-icons/io";
 import { FaBookBookmark } from "react-icons/fa6";
 import Highlighter from "react-highlight-words";
 
 import { getNavIcon } from "@/app/[lang]/(panel)/utils/get-nav-icon";
+import { getTenantBasePath } from "@/app/[lang]/(panel)/utils/get-tenant-base-path";
 import { NoResults } from "@/app/[lang]/(panel)/components/NoResults";
 
 import type { NavMainItem } from "./app-sidebar";
@@ -187,6 +190,9 @@ export function NavMain({
     onlyBookmarks,
   );
   const isSearching = trimmedQuery.length > 0;
+  const tenantBasePath = getTenantBasePath(usePathname());
+  const buildHref = (url: string) =>
+    tenantBasePath ? `${tenantBasePath}/${url}` : null;
 
   return (
     <SidebarGroup>
@@ -221,11 +227,41 @@ export function NavMain({
                 <SidebarMenuSub>
                   {item.items.map((subItem) => (
                     <SidebarMenuSubItem key={subItem.title}>
-                      <SidebarMenuSubButton render={<a href={subItem.url} />}>
+                      <SidebarMenuSubButton
+                        render={
+                          buildHref(subItem.url) ? (
+                            <Link href={buildHref(subItem.url)!} />
+                          ) : undefined
+                        }
+                      >
                         <HighlightedTitle
                           title={subItem.title}
                           query={trimmedQuery}
                         />
+                        <span
+                          role="button"
+                          tabIndex={0}
+                          aria-label={bookmarkLabel}
+                          aria-pressed={bookmarkedUrls?.has(subItem.url) ?? false}
+                          onClick={(event) => {
+                            event.preventDefault();
+                            event.stopPropagation();
+                            onBookmarkToggle?.(subItem);
+                          }}
+                          onKeyDown={(event) => {
+                            if (event.key === "Enter" || event.key === " ") {
+                              event.preventDefault();
+                              event.stopPropagation();
+                              onBookmarkToggle?.(subItem);
+                            }
+                          }}
+                          className={cn(
+                            "ms-auto inline-flex shrink-0 items-center justify-center rounded-xs text-neutral-500/60 outline-hidden hover:text-neutral-500 focus-visible:ring-2 focus-visible:ring-sidebar-ring",
+                            bookmarkedUrls?.has(subItem.url) && "text-amber-500",
+                          )}
+                        >
+                          <FaBookBookmark className="size-4!" />
+                        </span>
                       </SidebarMenuSubButton>
                     </SidebarMenuSubItem>
                   ))}
@@ -237,6 +273,11 @@ export function NavMain({
               <SidebarMenuButton
                 tooltip={item.title}
                 className="gap-3 min-h-10"
+                render={
+                  buildHref(item.url) ? (
+                    <Link href={buildHref(item.url)!} />
+                  ) : undefined
+                }
               >
                 {getNavIcon(item.url, {
                   className: cn(
@@ -253,6 +294,7 @@ export function NavMain({
                   aria-label={bookmarkLabel}
                   aria-pressed={bookmarkedUrls?.has(item.url) ?? false}
                   onClick={(event) => {
+                    event.preventDefault();
                     event.stopPropagation();
                     onBookmarkToggle?.(item);
                   }}

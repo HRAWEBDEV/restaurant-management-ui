@@ -48,6 +48,7 @@ const { replace } = vi.hoisted(() => ({ replace: vi.fn() }));
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ replace, refresh: vi.fn(), push: vi.fn() }),
+  usePathname: () => "/fa/restaurant/main-branch",
 }));
 
 const organization: PanelOrganization = {

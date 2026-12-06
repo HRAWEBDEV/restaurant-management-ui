@@ -9,6 +9,10 @@ import { SidebarProvider } from "@/components/ui/sidebar";
 import { NavMain, NavSearch } from "../nav-main";
 import type { NavMainItem } from "../app-sidebar";
 
+const { usePathname } = vi.hoisted(() => ({ usePathname: vi.fn(() => "/") }));
+
+vi.mock("next/navigation", () => ({ usePathname }));
+
 const items: NavMainItem[] = [
   {
     title: "Dining view",
@@ -42,7 +46,10 @@ function renderNavMain(
   );
 }
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  usePathname.mockReturnValue("/");
+});
 
 function hasTitle(container: HTMLElement, title: string): boolean {
   return Array.from(container.querySelectorAll("span")).some(
@@ -56,6 +63,51 @@ test("renders all items when the query is empty", () => {
   expect(hasTitle(container, "Dining view")).toBe(true);
   expect(hasTitle(container, "New order")).toBe(true);
   expect(container.querySelector("mark")).toBeNull();
+});
+
+test("prefixes sub item hrefs with the tenant base path", () => {
+  usePathname.mockReturnValue("/fa/org-1/ws-1/dining-view");
+  const { container } = renderNavMain("dining");
+
+  const hrefs = Array.from(
+    container.querySelectorAll('a[data-slot="sidebar-menu-sub-button"]'),
+  ).map((anchor) => anchor.getAttribute("href"));
+
+  expect(hrefs).toEqual([
+    "/fa/org-1/ws-1/tables-rack",
+    "/fa/org-1/ws-1/kitchen-board",
+  ]);
+});
+
+test("renders sub item anchors without href when no tenant base path is present", () => {
+  usePathname.mockReturnValue("/fa");
+  const { container } = renderNavMain("dining");
+
+  const anchors = container.querySelectorAll(
+    'a[data-slot="sidebar-menu-sub-button"]',
+  );
+
+  expect(anchors.length).toBeGreaterThan(0);
+  for (const anchor of anchors) {
+    expect(anchor.getAttribute("href")).toBeNull();
+  }
+});
+
+test("renders flat items as links when the tenant base path is present", () => {
+  usePathname.mockReturnValue("/fa/org-1/ws-1");
+  const { container } = renderNavMain();
+
+  const flatLink = container.querySelector('a[data-slot="sidebar-menu-button"]');
+
+  expect(flatLink?.getAttribute("href")).toBe("/fa/org-1/ws-1/new-order");
+});
+
+test("renders flat items as buttons when no tenant base path is present", () => {
+  const { container } = renderNavMain();
+
+  const flatItem = container.querySelector('[data-slot="sidebar-menu-button"]');
+
+  expect(flatItem?.tagName).toBe("BUTTON");
 });
 
 test("renders an item with all its sub items when its title matches", () => {
@@ -144,6 +196,38 @@ test("marks the bookmark as pressed when the item url is bookmarked", () => {
     "aria-pressed",
     "true",
   );
+});
+
+test("invokes onBookmarkToggle with the sub item when its bookmark is clicked", () => {
+  const onBookmarkToggle = vi.fn();
+  const { container } = renderNavMain("dining", {
+    bookmarkLabel: "Bookmark",
+    onBookmarkToggle,
+  });
+
+  const subBookmark = container.querySelector(
+    'a[data-slot="sidebar-menu-sub-button"] [aria-label="Bookmark"]',
+  ) as HTMLElement | null;
+
+  fireEvent.click(subBookmark!);
+
+  expect(onBookmarkToggle).toHaveBeenCalledWith({
+    title: "Tables rack",
+    url: "tables-rack",
+  });
+});
+
+test("marks the sub item bookmark as pressed when the sub item url is bookmarked", () => {
+  const { container } = renderNavMain("dining", {
+    bookmarkLabel: "Bookmark",
+    bookmarkedUrls: new Set(["tables-rack"]),
+  });
+
+  const subBookmark = container.querySelector(
+    'a[data-slot="sidebar-menu-sub-button"] [aria-label="Bookmark"]',
+  );
+
+  expect(subBookmark).toHaveAttribute("aria-pressed", "true");
 });
 
 test("renders only bookmarked leaf items when onlyBookmarks is on", () => {

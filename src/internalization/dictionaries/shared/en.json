@@ -15,7 +15,10 @@
     "main": {
       "diningView": "Dining view",
       "tablesRack": "Tables rack",
-      "newOrder": "New order"
+      "newOrder": "New order",
+      "settings": "Settings",
+      "organizations": "Organizations",
+      "workspaces": "Workspaces"
     },
     "workspace": {
       "label": "Workspaces",
@@ -161,6 +164,14 @@
     "title": "Organization details",
     "members": {
       "title": "Organization members",
+      "search": {
+        "placeholder": "Search members…",
+        "notFound": "No members match this search."
+      },
+      "roleFilter": {
+        "label": "Filter by role",
+        "all": "All roles"
+      },
       "columns": {
         "user": "User",
         "role": "Role",
@@ -327,6 +338,14 @@
     "title": "Workspace details",
     "members": {
       "title": "Workspace members",
+      "search": {
+        "placeholder": "Search members…",
+        "notFound": "No members match this search."
+      },
+      "roleFilter": {
+        "label": "Filter by role",
+        "all": "All roles"
+      },
       "columns": {
         "user": "User",
         "role": "Role",
