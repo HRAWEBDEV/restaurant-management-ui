@@ -55,6 +55,7 @@ import {
 import { Spinner } from "@/components/ui/spinner";
 
 import { InviteUsersDialog } from "./InviteUsersDialog";
+import { CreateOrganizationUserDialog } from "./CreateOrganizationUserDialog";
 
 import {
   ORGANIZATION_MEMBER_ROLES,
@@ -368,7 +369,13 @@ function OrganizationMembersList({
             {new Intl.NumberFormat(localeTag).format(entries.length)}
           </Badge>
         </div>
-        <InviteUsersDialog organizationId={organizationId} />
+        <div className="flex items-center gap-2">
+          <InviteUsersDialog organizationId={organizationId} />
+          <CreateOrganizationUserDialog
+            organizationId={organizationId}
+            activeWorkspaceId={activeWorkspaceId}
+          />
+        </div>
       </div>
       <div
         className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3"

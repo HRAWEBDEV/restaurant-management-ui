@@ -84,6 +84,41 @@ type CreateOrganizationAccountBody = z.infer<
   typeof createOrganizationAccountBodySchema
 >;
 
+const ORGANIZATION_USERS_PATH = "/v1/organization/users";
+
+const createOrganizationUserBodySchema = z.object({
+  name: z.string().min(1).max(100),
+  firstName: z.string().min(1).max(100),
+  lastName: z.string().min(1).max(100),
+  username: z
+    .string()
+    .min(3)
+    .max(30)
+    .regex(/^[a-zA-Z0-9_.]+$/)
+    .optional(),
+  email: z.email(),
+  password: z.string().min(8).max(128),
+  workspaceId: z.uuid().optional(),
+});
+
+type CreateOrganizationUserBody = z.infer<
+  typeof createOrganizationUserBodySchema
+>;
+
+// Local mirror of the workspace member shape so this module does not import
+// from the workspaces feature (which already imports schemas from here).
+const ORGANIZATION_USER_WORKSPACE_ROLES = ["admin", "member"] as const;
+
+const organizationUserWorkspaceMemberSchema = z.object({
+  id: z.uuid(),
+  workspaceId: z.uuid(),
+  organizationMemberId: z.uuid(),
+  organizationId: z.uuid(),
+  role: z.enum(ORGANIZATION_USER_WORKSPACE_ROLES),
+  joinedAt: z.string(),
+  addedBy: z.string().nullable(),
+});
+
 const accountWorkspaceSchema = z.object({
   id: z.uuid(),
   organizationId: z.uuid(),
@@ -171,6 +206,16 @@ const createOrganizationAccountResponseSchema = z.object({
 
 type CreateOrganizationAccountResponse = z.infer<
   typeof createOrganizationAccountResponseSchema
+>;
+
+const createOrganizationUserResponseSchema = z.object({
+  user: userSchema,
+  member: organizationMemberSchema,
+  workspaceMember: organizationUserWorkspaceMemberSchema.nullable(),
+});
+
+type CreateOrganizationUserResponse = z.infer<
+  typeof createOrganizationUserResponseSchema
 >;
 
 type GetOrganizationsErrorStatus = 401;
@@ -374,14 +419,49 @@ async function createOrganizationAccount(
   return createOrganizationAccountResponseSchema.parse(data);
 }
 
+type CreateOrganizationUserErrorStatus = 400 | 401 | 403 | 404 | 409;
+
+function getCreateOrganizationUserErrorStatus(
+  error: unknown
+): CreateOrganizationUserErrorStatus | null {
+  if (!isAxiosError(error)) return null;
+
+  const status = error.response?.status;
+
+  if (
+    status === 400 ||
+    status === 401 ||
+    status === 403 ||
+    status === 404 ||
+    status === 409
+  ) {
+    return status;
+  }
+
+  return null;
+}
+
+async function createOrganizationUser(
+  input: CreateOrganizationUserBody
+): Promise<CreateOrganizationUserResponse> {
+  const body = createOrganizationUserBodySchema.parse(input);
+
+  const { data } = await api.post(ORGANIZATION_USERS_PATH, body);
+
+  return createOrganizationUserResponseSchema.parse(data);
+}
+
 export {
   ORGANIZATION_ACCOUNT_PATH,
+  ORGANIZATION_USERS_PATH,
   ORGANIZATION_LOGO_FILE_TYPES,
   ORGANIZATION_LOGO_MAX_SIZE,
   ORGANIZATION_MEMBER_ROLES,
   ORGANIZATIONS_PATH,
   createOrganizationAccount,
+  createOrganizationUser,
   getCreateOrganizationAccountErrorStatus,
+  getCreateOrganizationUserErrorStatus,
   getOrganization,
   getOrganizationErrorStatus,
   getOrganizationMembers,
@@ -406,6 +486,9 @@ export type {
   CreateOrganizationAccountBody,
   CreateOrganizationAccountErrorStatus,
   CreateOrganizationAccountResponse,
+  CreateOrganizationUserBody,
+  CreateOrganizationUserErrorStatus,
+  CreateOrganizationUserResponse,
   GetOrganizationErrorStatus,
   GetOrganizationMembersErrorStatus,
   GetOrganizationMembersResponse,

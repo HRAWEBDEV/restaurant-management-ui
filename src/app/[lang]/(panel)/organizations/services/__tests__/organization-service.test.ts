@@ -11,9 +11,12 @@ import type { UpdateOrganizationMemberRoleBody } from "../organization-service";
 import {
   ORGANIZATION_ACCOUNT_PATH,
   ORGANIZATION_LOGO_MAX_SIZE,
+  ORGANIZATION_USERS_PATH,
   ORGANIZATIONS_PATH,
   createOrganizationAccount,
+  createOrganizationUser,
   getCreateOrganizationAccountErrorStatus,
+  getCreateOrganizationUserErrorStatus,
   getOrganization,
   getOrganizationErrorStatus,
   getOrganizationMembers,
@@ -412,5 +415,112 @@ test("detects the create organization account error status", () => {
   ).toBeNull();
   expect(
     getCreateOrganizationAccountErrorStatus(axiosErrorWithStatus(401))
+  ).toBeNull();
+});
+
+const organizationUserWorkspaceMember = {
+  id: "5f2504e0-4f89-41d3-9a0c-0305e82c3301",
+  workspaceId: workspace.id,
+  organizationMemberId: ORGANIZATION_MEMBER_ID,
+  organizationId: ORGANIZATION_ID,
+  role: "member",
+  joinedAt: "2026-01-01T00:00:00.000Z",
+  addedBy: USER_ID,
+};
+
+test("posts the engine organization users endpoint and returns the parsed response", async () => {
+  const response = {
+    user,
+    member: membership,
+    workspaceMember: organizationUserWorkspaceMember,
+  };
+  api.post.mockResolvedValueOnce({ data: response } as AxiosResponse);
+
+  const input = {
+    name: "Jane Doe",
+    firstName: "Jane",
+    lastName: "Doe",
+    username: "jane.doe",
+    email: "jane@example.com",
+    password: "supersecret",
+    workspaceId: workspace.id,
+  };
+  const result = await createOrganizationUser(input);
+
+  expect(api.post).toHaveBeenCalledWith(ORGANIZATION_USERS_PATH, input);
+  expect(result).toEqual(response);
+});
+
+test("sends the user without username or workspaceId when not provided", async () => {
+  api.post.mockResolvedValueOnce({
+    data: { user, member: membership, workspaceMember: null },
+  } as AxiosResponse);
+
+  await createOrganizationUser({
+    name: "Jane Doe",
+    firstName: "Jane",
+    lastName: "Doe",
+    email: "jane@example.com",
+    password: "supersecret",
+  });
+
+  expect(api.post).toHaveBeenCalledWith(ORGANIZATION_USERS_PATH, {
+    name: "Jane Doe",
+    firstName: "Jane",
+    lastName: "Doe",
+    email: "jane@example.com",
+    password: "supersecret",
+  });
+});
+
+test("rejects invalid user input before sending the request", async () => {
+  await expect(
+    createOrganizationUser({
+      name: "",
+      firstName: "Jane",
+      lastName: "Doe",
+      email: "not-an-email",
+      password: "short",
+    })
+  ).rejects.toThrow();
+
+  expect(api.post).not.toHaveBeenCalled();
+});
+
+test("rejects when the create user response does not match the engine schema", async () => {
+  api.post.mockResolvedValueOnce({
+    data: { user: {}, member: membership, workspaceMember: null },
+  });
+
+  await expect(
+    createOrganizationUser({
+      name: "Jane Doe",
+      firstName: "Jane",
+      lastName: "Doe",
+      email: "jane@example.com",
+      password: "supersecret",
+    })
+  ).rejects.toThrow();
+});
+
+test("detects the create organization user error statuses", () => {
+  expect(
+    getCreateOrganizationUserErrorStatus(axiosErrorWithStatus(400))
+  ).toBe(400);
+  expect(
+    getCreateOrganizationUserErrorStatus(axiosErrorWithStatus(401))
+  ).toBe(401);
+  expect(
+    getCreateOrganizationUserErrorStatus(axiosErrorWithStatus(403))
+  ).toBe(403);
+  expect(
+    getCreateOrganizationUserErrorStatus(axiosErrorWithStatus(404))
+  ).toBe(404);
+  expect(
+    getCreateOrganizationUserErrorStatus(axiosErrorWithStatus(409))
+  ).toBe(409);
+  expect(getCreateOrganizationUserErrorStatus(new Error("boom"))).toBeNull();
+  expect(
+    getCreateOrganizationUserErrorStatus({ response: { status: 409 } })
   ).toBeNull();
 });

@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { UserPlusIcon, XIcon } from "lucide-react";
+import { MailPlusIcon, XIcon } from "lucide-react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Controller, useForm } from "react-hook-form";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -180,7 +180,7 @@ function InviteUsersDialog({ organizationId }: { organizationId: string }) {
       <DialogTrigger
         render={
           <Button size="sm" aria-label={invite.button}>
-            <UserPlusIcon />
+            <MailPlusIcon />
             {invite.button}
           </Button>
         }

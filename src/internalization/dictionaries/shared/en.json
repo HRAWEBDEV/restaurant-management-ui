@@ -170,6 +170,57 @@
           "generic": "Failed to send or cancel the invitation. Please try again."
         }
       },
+      "create": {
+        "button": "Create user",
+        "dialogTitle": "Create a new user",
+        "dialogDescription": "Enter the user's details to create an account and add it to this organization.",
+        "fields": {
+          "firstName": {
+            "label": "First name",
+            "placeholder": "User's first name"
+          },
+          "lastName": {
+            "label": "Last name",
+            "placeholder": "User's last name"
+          },
+          "username": {
+            "label": "Username",
+            "placeholder": "e.g. ali.rezaei"
+          },
+          "email": {
+            "label": "Email",
+            "placeholder": "name@example.com"
+          },
+          "password": {
+            "label": "Initial password",
+            "placeholder": "At least 8 characters",
+            "show": "Show password",
+            "hide": "Hide password"
+          }
+        },
+        "messages": {
+          "firstNameRequired": "Enter a first name.",
+          "lastNameRequired": "Enter a last name.",
+          "usernameInvalid": "Username must be 3 to 30 characters and contain only letters, numbers, dots or underscores.",
+          "emailRequired": "Enter an email.",
+          "emailInvalid": "The email is not valid.",
+          "passwordMin": "Password must be at least 8 characters.",
+          "passwordMax": "Password can be at most 128 characters."
+        },
+        "joinWorkspace": {
+          "label": "Auto-join the active workspace",
+          "description": "When enabled, the user is also added to the active workspace after creation."
+        },
+        "submit": "Create user",
+        "success": "New user created and joined the organization.",
+        "errors": {
+          "invalid": "The submitted details are invalid.",
+          "forbidden": "You are not allowed to create users in this organization.",
+          "notFound": "The target workspace could not be found.",
+          "conflict": "A user with this email or username already exists, or is already a member of this organization.",
+          "generic": "Creating the user failed. Please try again."
+        }
+      },
       "errors": {
         "forbidden": "You are not allowed to view or manage this organization's members.",
         "notFound": "The organization was not found.",
