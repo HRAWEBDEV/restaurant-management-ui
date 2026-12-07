@@ -23,7 +23,10 @@ import { FaBookBookmark } from "react-icons/fa6";
 import Highlighter from "react-highlight-words";
 
 import { getNavIcon } from "@/app/[lang]/(panel)/utils/get-nav-icon";
-import { getTenantBasePath } from "@/app/[lang]/(panel)/utils/get-tenant-base-path";
+import {
+  isActiveNavUrl,
+  resolveNavItemHref,
+} from "@/app/[lang]/(panel)/utils/active-nav";
 import { NoResults } from "@/app/[lang]/(panel)/components/NoResults";
 
 import type { NavMainItem } from "./app-sidebar";
@@ -191,19 +194,8 @@ export function NavMain({
   );
   const isSearching = trimmedQuery.length > 0;
   const pathname = usePathname();
-  const tenantBasePath = getTenantBasePath(pathname);
-  const buildHref = (url: string) =>
-    tenantBasePath ? `${tenantBasePath}/${url}` : null;
-
-  const isUrlActive = (url: string) => {
-    const href = buildHref(url);
-
-    if (!href) {
-      return false;
-    }
-
-    return pathname === href || pathname.startsWith(`${href}/`);
-  };
+  const buildHref = (url: string) => resolveNavItemHref(pathname, url);
+  const isUrlActive = (url: string) => isActiveNavUrl(pathname, url);
 
   const activeButtonClassName =
     "data-active:bg-primary data-active:text-primary-foreground data-active:hover:bg-primary data-active:hover:text-primary-foreground data-active:active:bg-primary data-active:active:text-primary-foreground";
