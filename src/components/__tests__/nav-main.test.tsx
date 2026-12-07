@@ -274,6 +274,54 @@ test("renders the not-found state when no bookmarked items match", () => {
   expect(container.textContent).toContain("No items found");
 });
 
+test("marks the flat item as active when its href matches the pathname", () => {
+  usePathname.mockReturnValue("/fa/org-1/ws-1/new-order");
+  const { container } = renderNavMain();
+
+  const button = container.querySelector('[data-slot="sidebar-menu-button"]');
+
+  expect(button).toHaveAttribute("data-active");
+  expect(button?.className).toContain("data-active:bg-primary");
+});
+
+test("does not mark items as active when the pathname does not match", () => {
+  usePathname.mockReturnValue("/fa/org-1/ws-1/dining-view");
+  const { container } = renderNavMain();
+
+  const trigger = container.querySelector(
+    '[data-slot="collapsible-trigger"]',
+  );
+  const flatButton = container.querySelector(
+    '[data-slot="sidebar-menu-button"]',
+  );
+
+  expect(trigger).not.toHaveAttribute("data-active");
+  expect(flatButton).not.toHaveAttribute("data-active");
+});
+
+test("marks the sub item as active when its href matches the pathname", () => {
+  usePathname.mockReturnValue("/fa/org-1/ws-1/tables-rack");
+  const { container } = renderNavMain("dining");
+
+  const subButtons = container.querySelectorAll(
+    'a[data-slot="sidebar-menu-sub-button"]',
+  );
+
+  expect(subButtons[0]).toHaveAttribute("data-active");
+  expect(subButtons[1]).not.toHaveAttribute("data-active");
+});
+
+test("does not mark the parent item as active when one of its sub items is active", () => {
+  usePathname.mockReturnValue("/fa/org-1/ws-1/kitchen-board");
+  const { container } = renderNavMain();
+
+  const trigger = container.querySelector(
+    '[data-slot="collapsible-trigger"]',
+  );
+
+  expect(trigger).not.toHaveAttribute("data-active");
+});
+
 test("toggles the bookmarks filter from the search bookmark button", () => {
   const onToggleBookmarks = vi.fn();
   const { getByRole } = render(

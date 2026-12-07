@@ -190,9 +190,23 @@ export function NavMain({
     onlyBookmarks,
   );
   const isSearching = trimmedQuery.length > 0;
-  const tenantBasePath = getTenantBasePath(usePathname());
+  const pathname = usePathname();
+  const tenantBasePath = getTenantBasePath(pathname);
   const buildHref = (url: string) =>
     tenantBasePath ? `${tenantBasePath}/${url}` : null;
+
+  const isUrlActive = (url: string) => {
+    const href = buildHref(url);
+
+    if (!href) {
+      return false;
+    }
+
+    return pathname === href || pathname.startsWith(`${href}/`);
+  };
+
+  const activeButtonClassName =
+    "data-active:bg-primary data-active:text-primary-foreground data-active:hover:bg-primary data-active:hover:text-primary-foreground data-active:active:bg-primary data-active:active:text-primary-foreground";
 
   return (
     <SidebarGroup>
@@ -208,13 +222,23 @@ export function NavMain({
           item.items?.length ? (
             <Collapsible
               key={item.title}
-              defaultOpen={item.isActive || isSearching || onlyBookmarks}
+              defaultOpen={
+                item.isActive ||
+                item.items.some((subItem) => isUrlActive(subItem.url)) ||
+                isSearching ||
+                onlyBookmarks
+              }
               className="group/collapsible"
               render={<SidebarMenuItem />}
             >
               <CollapsibleTrigger
                 className="gap-3 min-h-10"
-                render={<SidebarMenuButton tooltip={item.title} />}
+                render={
+                  <SidebarMenuButton
+                    tooltip={item.title}
+                    className="gap-3 min-h-10"
+                  />
+                }
               >
                 {getNavIcon(item.url, {
                   className: "size-7! group-data-[collapsible=icon]:size-4!",
@@ -229,7 +253,8 @@ export function NavMain({
                   {item.items.map((subItem) => (
                     <SidebarMenuSubItem key={subItem.title}>
                       <SidebarMenuSubButton
-                        className="min-h-10"
+                        className={cn("min-h-10", activeButtonClassName)}
+                        isActive={isUrlActive(subItem.url)}
                         render={
                           buildHref(subItem.url) ? (
                             <Link href={buildHref(subItem.url)!} />
@@ -277,7 +302,8 @@ export function NavMain({
             <SidebarMenuItem key={item.title} className="">
               <SidebarMenuButton
                 tooltip={item.title}
-                className="gap-3 min-h-10"
+                className={cn("gap-3 min-h-10", activeButtonClassName)}
+                isActive={isUrlActive(item.url)}
                 render={
                   buildHref(item.url) ? (
                     <Link href={buildHref(item.url)!} />
