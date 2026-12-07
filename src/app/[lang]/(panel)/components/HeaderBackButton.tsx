@@ -26,14 +26,14 @@ function HeaderBackButton({ label }: HeaderBackButtonProps) {
             type="button"
             variant="ghost"
             size="icon-lg"
-            className="-ms-1 rounded-full rtl:rotate-180 [&_svg]:size-5"
+            className="-ms-1 rounded-full rtl:rotate-180 [&_svg]:size-5 text-destructive"
             aria-label={label}
             disabled={!canBack}
             onClick={back}
           />
         }
       >
-        <ArrowLeftIcon />
+        <ArrowLeftIcon className="size-4" />
       </TooltipTrigger>
       <TooltipContent>{label}</TooltipContent>
     </Tooltip>
