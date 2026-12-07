@@ -350,6 +350,18 @@
   },
   "workspace": {
     "title": "Workspace details",
+    "list": {
+      "title": "Workspaces",
+      "columns": {
+        "name": "Workspace",
+        "organization": "Organization",
+        "slug": "Slug",
+        "createdAt": "Created at",
+        "actions": "Actions"
+      },
+      "edit": "Edit",
+      "empty": "You are not a member of any workspace."
+    },
     "members": {
       "title": "Workspace members",
       "search": {

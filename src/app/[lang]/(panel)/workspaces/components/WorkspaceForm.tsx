@@ -88,7 +88,7 @@ function WorkspaceForm({
   const { shared } = useDictionary();
   const dictionary = shared.workspace;
   const { activeOrganization, switchToWorkspace } = useActiveWorkspace();
-  const { canOrganization, canWorkspace } = usePermissions();
+  const { canOrganization, hasPermission } = usePermissions();
   const isCreateMode = workspaceId === null;
   const organizationId = activeOrganization?.id ?? null;
   const queryClient = useQueryClient();
@@ -114,7 +114,9 @@ function WorkspaceForm({
   const workspaceRole = detail?.workspaceMembership?.role ?? null;
   const effectiveRole = workspaceRole ?? (isOrganizationOwner ? "admin" : null);
   const canCreate = canOrganization("workspace:create");
-  const canEdit = canWorkspace("workspace:update");
+  const canEdit = effectiveRole
+    ? hasPermission("workspace", "workspace:update", effectiveRole)
+    : false;
 
   const schema = useMemo(
     () =>
