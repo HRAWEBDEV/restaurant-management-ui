@@ -103,7 +103,7 @@ function OrganizationForm({
   const organization = detail?.organization ?? null;
   const role = detail?.membership?.role ?? null;
   const { canOrganization } = usePermissions();
-  const canEdit = canOrganization("organization:update");
+  const canEdit = role ? canOrganization("organization:update", role) : false;
 
   const schema = useMemo(
     () =>

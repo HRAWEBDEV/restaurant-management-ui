@@ -59,12 +59,16 @@ function createPermissionsContextValue({
     role: Role,
   ): boolean => hasRolePermission(levels, level, permission, role);
 
-  const canOrganization = (permission: Parameters<
-    PermissionsContextValue["canOrganization"]
-  >[0]) =>
-    organizationRole
-      ? hasRolePermission(levels, "organization", permission, organizationRole)
+  const canOrganization = ((
+    permission: Parameters<PermissionsContextValue["canOrganization"]>[0],
+    role?: Parameters<PermissionsContextValue["canOrganization"]>[1],
+  ) => {
+    const effectiveRole = role ?? organizationRole;
+
+    return effectiveRole
+      ? hasRolePermission(levels, "organization", permission, effectiveRole)
       : false;
+  }) as PermissionsContextValue["canOrganization"];
 
   const canWorkspace = (permission: Parameters<
     PermissionsContextValue["canWorkspace"]

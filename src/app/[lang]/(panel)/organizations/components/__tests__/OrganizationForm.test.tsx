@@ -99,10 +99,13 @@ function Providers({
   );
 }
 
-function setupProviders(organization: PanelOrganization) {
+function setupProviders(
+  organization: PanelOrganization,
+  role: "owner" | "admin" | "member" = "owner",
+) {
   vi.mocked(getOrganization).mockResolvedValue({
     organization,
-    membership: { ...testMembership, role: "owner" },
+    membership: { ...testMembership, role },
   });
 }
 
@@ -350,6 +353,46 @@ describe("OrganizationForm", () => {
     expect(roleInput).toHaveValue(dictionary.roles.member);
     expect(roleInput).toBeDisabled();
     expect(screen.getByText(dictionary.memberHint)).toBeInTheDocument();
+  });
+
+  it("follows the fetched membership role instead of the active organization role", async () => {
+    setupProviders(testOrganization, "member");
+
+    const { container } = render(
+      <Providers organizationRole="owner">
+        <OrganizationForm organizationId={testOrganization.id} />
+      </Providers>
+    );
+
+    await waitFor(() => {
+      expect(getInput(container, "name")).toHaveValue(testOrganization.name);
+    });
+
+    expect(getInput(container, "name")).toBeDisabled();
+    expect(
+      screen.getByRole("button", { name: dictionary.submit })
+    ).toBeDisabled();
+    expect(screen.getByText(dictionary.memberHint)).toBeInTheDocument();
+  });
+
+  it("enables editing when the fetched membership role outranks the active role", async () => {
+    setupProviders(testOrganization, "owner");
+
+    const { container } = render(
+      <Providers organizationRole="member">
+        <OrganizationForm organizationId={testOrganization.id} />
+      </Providers>
+    );
+
+    await waitFor(() => {
+      expect(getInput(container, "name")).toHaveValue(testOrganization.name);
+    });
+
+    expect(getInput(container, "name")).toBeEnabled();
+    expect(
+      screen.getByRole("button", { name: dictionary.logo.upload })
+    ).toBeEnabled();
+    expect(screen.queryByText(dictionary.memberHint)).not.toBeInTheDocument();
   });
 
   it("renders nothing without an active organization", () => {

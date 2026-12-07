@@ -231,6 +231,12 @@ function PermissionsProbe() {
       <span data-testid="probe-can-organization">
         {String(canOrganization("organization:read"))}
       </span>
+      <span data-testid="probe-can-organization-explicit-allow">
+        {String(canOrganization("organization:user:create", "admin"))}
+      </span>
+      <span data-testid="probe-can-organization-explicit-deny">
+        {String(canOrganization("organization:read", "member"))}
+      </span>
       <span data-testid="probe-can-workspace">
         {String(canWorkspace("catalog:read"))}
       </span>
@@ -331,6 +337,12 @@ describe("PermissionsProvider", () => {
     );
     expect(getByTestId("probe-has-permission").textContent).toBe("true");
     expect(getByTestId("probe-can-organization").textContent).toBe("true");
+    expect(
+      getByTestId("probe-can-organization-explicit-allow").textContent
+    ).toBe("true");
+    expect(
+      getByTestId("probe-can-organization-explicit-deny").textContent
+    ).toBe("false");
     expect(getByTestId("probe-can-workspace").textContent).toBe("true");
     expect(getByTestId("probe-can").textContent).toBe("true");
     expect(getByTestId("probe-can-catalog").textContent).toBe("true");
@@ -355,6 +367,25 @@ describe("PermissionsProvider", () => {
     expect(getByTestId("probe-can-workspace").textContent).toBe("false");
     expect(getByTestId("probe-can").textContent).toBe("true");
     expect(getByTestId("probe-can-catalog").textContent).toBe("false");
+  });
+
+  test("checks an explicit organization role even when no organization is active", async () => {
+    getPermissions.mockResolvedValue(permissionsResponse);
+    getWorkspace.mockResolvedValue(workspaceDetailResponse);
+
+    const { getByTestId } = renderPanel(<PermissionsProbe />, {
+      withWorkspaces: false,
+    });
+
+    await waitFor(() =>
+      expect(getByTestId("probe-success").textContent).toBe("true")
+    );
+
+    expect(getByTestId("probe-org-role").textContent).toBe("none");
+    expect(getByTestId("probe-can-organization").textContent).toBe("false");
+    expect(
+      getByTestId("probe-can-organization-explicit-allow").textContent
+    ).toBe("true");
   });
 
   test("falls back to false when the active workspace membership is missing", async () => {

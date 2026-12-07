@@ -21,7 +21,10 @@ type HasPermission = {
   (level: "workspace", permission: WorkspacePermission, role: WorkspaceRole): boolean;
 };
 
-type CanOrganization = (permission: OrganizationPermission) => boolean;
+type CanOrganization = (
+  permission: OrganizationPermission,
+  role?: OrganizationRole,
+) => boolean;
 
 type CanWorkspace = (permission: WorkspacePermission) => boolean;
 

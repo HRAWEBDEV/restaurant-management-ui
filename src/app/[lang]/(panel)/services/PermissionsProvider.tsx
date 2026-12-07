@@ -92,11 +92,15 @@ function PermissionsProvider({ children }: PermissionsProviderProps) {
         : false) as unknown as PermissionsContextValue["hasPermission"];
 
     const canOrganization = ((
-      permission: Parameters<PermissionsContextValue["canOrganization"]>[0]
-    ) =>
-      activeOrganizationRole
-        ? hasPermission("organization", permission, activeOrganizationRole)
-        : false) as PermissionsContextValue["canOrganization"];
+      permission: Parameters<PermissionsContextValue["canOrganization"]>[0],
+      role?: Parameters<PermissionsContextValue["canOrganization"]>[1],
+    ) => {
+      const effectiveRole = role ?? activeOrganizationRole;
+
+      return effectiveRole
+        ? hasPermission("organization", permission, effectiveRole)
+        : false;
+    }) as PermissionsContextValue["canOrganization"];
 
     const canWorkspace = ((
       permission: Parameters<PermissionsContextValue["canWorkspace"]>[0]
