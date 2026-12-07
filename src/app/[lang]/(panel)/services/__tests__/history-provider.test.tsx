@@ -105,15 +105,31 @@ describe("HistoryProvider", () => {
     expect(screen.getByTestId("history-can-back").textContent).toBe("true");
   });
 
-  test("pushes a new entry when only the query string changes", () => {
+  test("replaces the current entry when only the query string changes", () => {
     pathname.current = "/fa/restaurant/main-branch/orders";
     const { navigate } = renderWithProvider();
 
     navigate("/fa/restaurant/main-branch/orders", "status=open");
 
     expect(screen.getByTestId("history-entries").textContent).toBe(
-      "/fa/restaurant/main-branch/orders|/fa/restaurant/main-branch/orders?status=open",
+      "/fa/restaurant/main-branch/orders?status=open",
     );
+    expect(screen.getByTestId("history-can-back").textContent).toBe("false");
+  });
+
+  test("query-only changes on a page with prior history keep the depth unchanged", () => {
+    pathname.current = "/fa/restaurant/main-branch/menu";
+
+    const { navigate } = renderWithProvider();
+
+    navigate("/fa/restaurant/main-branch/orders");
+    navigate("/fa/restaurant/main-branch/orders", "status=open");
+    navigate("/fa/restaurant/main-branch/orders", "status=closed");
+
+    expect(screen.getByTestId("history-entries").textContent).toBe(
+      "/fa/restaurant/main-branch/menu|/fa/restaurant/main-branch/orders?status=closed",
+    );
+    expect(screen.getByTestId("history-can-back").textContent).toBe("true");
   });
 
   test("ignores re-renders for the same location", () => {

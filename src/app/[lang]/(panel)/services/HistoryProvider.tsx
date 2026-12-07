@@ -57,7 +57,14 @@ function createHistoryStore(): HistoryStore {
         return;
       }
 
-      if (
+      const last = entries[entries.length - 1];
+
+      if (last && last.pathname === entry.pathname) {
+        entries = [
+          ...entries.slice(0, -1),
+          { ...last, href: entry.href, search: entry.search },
+        ];
+      } else if (
         entries.length > 1 &&
         entries[entries.length - 2].href === entry.href
       ) {
