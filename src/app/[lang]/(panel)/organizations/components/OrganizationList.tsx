@@ -120,7 +120,7 @@ function EditOrganizationAction({
       >
         <PencilIcon />
       </Button>
-      <DialogContent className="flex max-h-[min(90dvh,40rem)] w-[min(25rem,100%)] flex-col gap-0 overflow-hidden p-0">
+      <DialogContent className="flex max-h-[min(90dvh,40rem)] w-[min(35rem,100%)] flex-col gap-0 overflow-hidden p-0">
         <DialogHeader className="sr-only shrink-0">
           <DialogTitle>{dialogTitle}</DialogTitle>
         </DialogHeader>
