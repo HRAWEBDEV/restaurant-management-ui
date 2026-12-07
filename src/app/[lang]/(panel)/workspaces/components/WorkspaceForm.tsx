@@ -354,7 +354,7 @@ function WorkspaceForm({
             </>
           )}
           <div className="flex flex-col gap-2 md:flex-row md:justify-between">
-            {!isCreateMode && detail?.workspaceMembership && (
+            {!isCreateMode && detail?.workspaceMembership ? (
               <Button
                 type="button"
                 variant="destructive"
@@ -365,6 +365,8 @@ function WorkspaceForm({
                 <LogOutIcon />
                 {dictionary.leave.button}
               </Button>
+            ) : (
+              <div></div>
             )}
             <Button
               type="submit"
