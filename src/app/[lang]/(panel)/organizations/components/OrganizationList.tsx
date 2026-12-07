@@ -212,7 +212,7 @@ function OrganizationList({ className, ...props }: OrganizationListProps) {
   return (
     <div className={cn("flex flex-col gap-4", className)} {...props}>
       <h2 className="text-lg font-semibold">{list.title}</h2>
-      <div className="overflow-hidden rounded-lg">
+      <div className="overflow-hidden rounded-md">
         <Table className="border-collapse">
           <TableHeader>
             {table.getHeaderGroups().map((headerGroup) => (
