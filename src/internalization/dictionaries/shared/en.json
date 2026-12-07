@@ -162,6 +162,20 @@
   },
   "organization": {
     "title": "Organization details",
+    "list": {
+      "title": "Organizations",
+      "columns": {
+        "name": "Organization",
+        "slug": "Slug",
+        "createdAt": "Created at",
+        "actions": "Actions"
+      },
+      "edit": "Edit",
+      "empty": "You are not a member of any organization yet.",
+      "errors": {
+        "generic": "Failed to load the organizations. Please try again."
+      }
+    },
     "members": {
       "title": "Organization members",
       "search": {
