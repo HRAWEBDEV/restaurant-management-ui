@@ -42,6 +42,7 @@
   },
   "header": {
     "root": "خانه",
+    "back": "بازگشت",
     "tools": {
       "locale": {
         "label": "زبان"

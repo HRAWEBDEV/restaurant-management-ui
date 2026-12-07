@@ -3,12 +3,6 @@ import { notFound } from "next/navigation";
 import { UtensilsCrossedIcon } from "lucide-react";
 
 import { AppSidebar } from "@/components/app-sidebar";
-import {
-  Breadcrumb,
-  BreadcrumbItem,
-  BreadcrumbList,
-  BreadcrumbPage,
-} from "@/components/ui/breadcrumb";
 import { Separator } from "@/components/ui/separator";
 import {
   SidebarInset,
@@ -24,10 +18,13 @@ import { ActiveWorkspaceProvider } from "./services/ActiveWorkspaceProvider";
 import { PermissionsProvider } from "./services/PermissionsProvider";
 import { BookmarksProvider } from "./services/BookmarksProvider";
 import { UserProvider } from "./services/UserProvider";
+import { HistoryProvider } from "./services/HistoryProvider";
 import { SettingsProvider } from "./settings/services/SettingsProvider";
 import { WorkspaceProvider } from "./workspaces/services/WorkspaceProvider";
 import { HeaderTools } from "./components/HeaderTools";
+import { HeaderBackButton } from "./components/HeaderBackButton";
 import { GlobalShortcuts } from "./components/GlobalShortcuts";
+import { PanelBreadcrumb } from "./components/PanelBreadcrumb";
 
 export default async function PanelLayout({
   children,
@@ -47,63 +44,63 @@ export default async function PanelLayout({
       <OrganizationProvider>
         <WorkspaceProvider>
           <Suspense fallback={null}>
-            <ActiveWorkspaceProvider>
-              <PermissionsProvider>
-                <BookmarksProvider>
-                  <SettingsProvider>
-                  <SidebarProvider>
-                    <GlobalShortcuts />
-                    <AppSidebar
-                      labels={{
-                        workspace: {
-                          label: dictionary.sidebar.workspace.label,
-                          add: dictionary.sidebar.workspace.add,
-                        },
-                        user: dictionary.sidebar.user,
-                        search: dictionary.sidebar.search,
-                        status: dictionary.sidebar.status,
-                      }}
-                      icon={<UtensilsCrossedIcon className="size-4" />}
-                      navItems={getNavItems(dictionary.sidebar.main)}
-                    />
-                    <SidebarInset>
-                      <header
-                        data-slot="panel-header"
-                        className="flex h-14 shrink-0 items-center gap-2 border-b transition-[width,height] ease-linear group-has-data-[collapsible=icon]/sidebar-wrapper:h-12"
-                      >
-                        <div className="flex items-center gap-2 px-4">
-                          <SidebarTrigger
-                            size="icon-lg"
-                            className="-ms-1 rounded-full [&_svg]:size-5"
-                          />
-                          <Separator
-                            orientation="vertical"
-                            className="me-2 data-vertical:h-4 data-vertical:self-auto"
-                          />
-                          <Breadcrumb>
-                            <BreadcrumbList>
-                              <BreadcrumbItem>
-                                <BreadcrumbPage>
-                                  {dictionary.header.root}
-                                </BreadcrumbPage>
-                              </BreadcrumbItem>
-                            </BreadcrumbList>
-                          </Breadcrumb>
-                        </div>
-                        <HeaderTools
+            <HistoryProvider>
+              <ActiveWorkspaceProvider>
+                <PermissionsProvider>
+                  <BookmarksProvider>
+                    <SettingsProvider>
+                      <SidebarProvider>
+                        <GlobalShortcuts />
+                        <AppSidebar
                           labels={{
-                            locale: dictionary.header.tools.locale,
-                            theme: dictionary.header.tools.theme,
+                            workspace: {
+                              label: dictionary.sidebar.workspace.label,
+                              add: dictionary.sidebar.workspace.add,
+                            },
+                            user: dictionary.sidebar.user,
+                            search: dictionary.sidebar.search,
+                            status: dictionary.sidebar.status,
                           }}
+                          icon={<UtensilsCrossedIcon className="size-4" />}
+                          navItems={getNavItems(dictionary.sidebar.main)}
                         />
-                      </header>
-                      {children}
-                    </SidebarInset>
-                  </SidebarProvider>
-                  </SettingsProvider>
-                </BookmarksProvider>
-              </PermissionsProvider>
-            </ActiveWorkspaceProvider>
+                        <SidebarInset>
+                          <header
+                            data-slot="panel-header"
+                            className="flex h-14 shrink-0 items-center gap-2 border-b transition-[width,height] ease-linear group-has-data-[collapsible=icon]/sidebar-wrapper:h-12"
+                          >
+                            <div className="flex items-center gap-2 px-4">
+                              <HeaderBackButton
+                                label={dictionary.header.back}
+                              />
+                              <SidebarTrigger
+                                size="icon-lg"
+                                className="-ms-1 rounded-full [&_svg]:size-5"
+                              />
+                              <Separator
+                                orientation="vertical"
+                                className="me-2 data-vertical:h-4 data-vertical:self-auto"
+                              />
+                              <PanelBreadcrumb
+                                items={getNavItems(dictionary.sidebar.main)}
+                                rootLabel={dictionary.header.root}
+                              />
+                            </div>
+                            <HeaderTools
+                              labels={{
+                                locale: dictionary.header.tools.locale,
+                                theme: dictionary.header.tools.theme,
+                              }}
+                            />
+                          </header>
+                          {children}
+                        </SidebarInset>
+                      </SidebarProvider>
+                    </SettingsProvider>
+                  </BookmarksProvider>
+                </PermissionsProvider>
+              </ActiveWorkspaceProvider>
+            </HistoryProvider>
           </Suspense>
         </WorkspaceProvider>
       </OrganizationProvider>

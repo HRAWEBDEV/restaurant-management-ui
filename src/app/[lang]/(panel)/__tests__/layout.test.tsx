@@ -21,6 +21,7 @@ vi.mock("next/navigation", () => ({
   notFound: () => {},
   useRouter: () => ({ replace: vi.fn(), refresh: vi.fn(), push: vi.fn() }),
   usePathname: () => "/fa/restaurant/main-branch",
+  useSearchParams: () => new URLSearchParams(""),
 }));
 
 vi.mock("../user/services/user-service", async (importOriginal) => {
