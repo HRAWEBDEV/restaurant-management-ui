@@ -1,6 +1,7 @@
 import { isAxiosError } from "axios";
 import { z } from "zod";
 
+import type { ApiJsonResponse } from "@/api-spec/api-operations";
 import { api } from "@/utils/axios";
 
 const ORGANIZATION_ROLES = ["owner", "admin", "member"] as const;
@@ -72,12 +73,18 @@ type WorkspacePermission = (typeof WORKSPACE_PERMISSIONS)[number];
 type Permission = OrganizationPermission | WorkspacePermission;
 type PermissionLevel = "organization" | "workspace";
 
-const organizationRoleGrantsSchema = z.record(
+/**
+ * Role grants as the engine's permission catalog emits them: every role key
+ * of the level may be present, but a role without grants may be omitted —
+ * hence `partialRecord` rather than `record` (zod's `record` infers every
+ * literal key as required, which the engine does not guarantee).
+ */
+const organizationRoleGrantsSchema = z.partialRecord(
   z.enum(ORGANIZATION_ROLES),
   z.array(z.string())
 );
 
-const workspaceRoleGrantsSchema = z.record(
+const workspaceRoleGrantsSchema = z.partialRecord(
   z.enum(WORKSPACE_ROLES),
   z.array(z.string())
 );
@@ -93,8 +100,8 @@ const getPermissionsResponseSchema = z.object({
   }),
 });
 
-type PermissionsLevels = z.infer<typeof getPermissionsResponseSchema>["levels"];
-type GetPermissionsResponse = z.infer<typeof getPermissionsResponseSchema>;
+type GetPermissionsResponse = ApiJsonResponse<"getPermissions">;
+type PermissionsLevels = GetPermissionsResponse["levels"];
 
 const PERMISSIONS_PATH = "/v1/permissions";
 

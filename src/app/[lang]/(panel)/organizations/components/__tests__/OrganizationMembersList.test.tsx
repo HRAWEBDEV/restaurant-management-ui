@@ -128,6 +128,10 @@ const testWorkspace: PanelWorkspace = {
   createdBy: null,
   createdAt: "2026-01-01T00:00:00.000Z",
   updatedAt: "2026-01-01T00:00:00.000Z",
+  currency: "EUR",
+  timezone: "Europe/Berlin",
+  businessDayBoundary: "04:00",
+  minorUnits: 2,
 };
 
 const workspaceMemberEntry: GetWorkspaceMembersResponse["members"][number] = {

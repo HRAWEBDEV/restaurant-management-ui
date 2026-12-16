@@ -2,6 +2,10 @@ import { isAxiosError } from "axios";
 import { z } from "zod";
 
 import { userSchema } from "@/app/[lang]/(panel)/user/services/user-service";
+import type {
+  ApiJsonResponse,
+  ApiRequestBody,
+} from "@/api-spec/api-operations";
 import { api } from "@/utils/axios";
 
 const ORGANIZATION_MEMBER_ROLES = ["owner", "admin", "member"] as const;
@@ -25,16 +29,15 @@ const organizationMemberSchema = z.object({
   addedBy: z.string().nullable(),
 });
 
-type PanelOrganization = z.infer<typeof organizationSchema>;
-type PanelOrganizationMember = z.infer<typeof organizationMemberSchema>;
-
 const updateOrganizationBodySchema = z.object({
   name: z.string().min(1).max(100).optional(),
   logo: z.string().nullable().optional(),
   description: z.string().nullable().optional(),
 });
 
-type UpdateOrganizationBody = z.infer<typeof updateOrganizationBodySchema>;
+type PanelOrganization = ApiJsonResponse<"getOrganizations">["organizations"][number];
+type PanelOrganizationMember = ApiJsonResponse<"updateOrganizationMemberRole">["member"];
+type UpdateOrganizationBody = ApiRequestBody<"updateOrganization">;
 
 const ORGANIZATIONS_PATH = "/v1/organizations";
 
@@ -60,9 +63,7 @@ const updateOrganizationMemberRoleBodySchema = z.object({
   role: z.enum(ORGANIZATION_MEMBER_ROLES),
 });
 
-type UpdateOrganizationMemberRoleBody = z.infer<
-  typeof updateOrganizationMemberRoleBodySchema
->;
+type UpdateOrganizationMemberRoleBody = ApiRequestBody<"updateOrganizationMemberRole">;
 
 const ORGANIZATION_ACCOUNT_PATH = "/v1/organizations/account";
 
@@ -80,9 +81,7 @@ const createOrganizationAccountBodySchema = z.object({
     .optional(),
 });
 
-type CreateOrganizationAccountBody = z.infer<
-  typeof createOrganizationAccountBodySchema
->;
+type CreateOrganizationAccountBody = ApiRequestBody<"createAccount">;
 
 const ORGANIZATION_USERS_PATH = "/v1/organization/users";
 
@@ -101,12 +100,12 @@ const createOrganizationUserBodySchema = z.object({
   workspaceId: z.uuid().optional(),
 });
 
-type CreateOrganizationUserBody = z.infer<
-  typeof createOrganizationUserBodySchema
->;
+type CreateOrganizationUserBody = ApiRequestBody<"createOrganizationUser">;
 
-// Local mirror of the workspace member shape so this module does not import
+// Local mirror of the full workspace entity so this module does not import
 // from the workspaces feature (which already imports schemas from here).
+// Matches the engine's `workspaceWithMinorUnitsSchema`; locked to the same
+// generated OpenAPI shape by src/api-spec/contract-checks.ts.
 const ORGANIZATION_USER_WORKSPACE_ROLES = ["admin", "member"] as const;
 
 const organizationUserWorkspaceMemberSchema = z.object({
@@ -125,25 +124,23 @@ const accountWorkspaceSchema = z.object({
   name: z.string(),
   slug: z.string(),
   description: z.string().nullable(),
+  currency: z.string(),
+  timezone: z.string(),
+  businessDayBoundary: z.string(),
   createdBy: z.string().nullable(),
   createdAt: z.string(),
   updatedAt: z.string(),
+  minorUnits: z.number().int().min(0).max(4),
 });
 
 const organizationsResponseSchema = z.object({
   organizations: z.array(organizationSchema),
 });
 
-type GetOrganizationsResponse = z.infer<typeof organizationsResponseSchema>;
-
 const organizationWithMembershipResponseSchema = z.object({
   organization: organizationSchema.nullable(),
   membership: organizationMemberSchema.nullable(),
 });
-
-type GetOrganizationWithMembershipResponse = z.infer<
-  typeof organizationWithMembershipResponseSchema
->;
 
 const organizationMembersFullResponseSchema = z.object({
   members: z.array(
@@ -173,40 +170,18 @@ const organizationMembersResponseSchema = z.union([
   organizationMembersLimitedResponseSchema,
 ]);
 
-type OrganizationMemberWithRelations = z.infer<
-  typeof organizationMembersFullResponseSchema
->["members"][number];
-type LimitedOrganizationMember = z.infer<
-  typeof organizationMembersLimitedResponseSchema
->["members"][number];
-type GetOrganizationMembersResponse = z.infer<
-  typeof organizationMembersResponseSchema
->;
-
 const updateOrganizationResponseSchema = z.object({
   organization: organizationSchema.nullable(),
 });
-
-type UpdateOrganizationResponse = z.infer<
-  typeof updateOrganizationResponseSchema
->;
 
 const organizationMemberResponseSchema = z.object({
   member: organizationMemberSchema,
 });
 
-type OrganizationMemberResponse = z.infer<
-  typeof organizationMemberResponseSchema
->;
-
 const createOrganizationAccountResponseSchema = z.object({
   organization: organizationSchema,
   workspace: accountWorkspaceSchema,
 });
-
-type CreateOrganizationAccountResponse = z.infer<
-  typeof createOrganizationAccountResponseSchema
->;
 
 const createOrganizationUserResponseSchema = z.object({
   user: userSchema,
@@ -214,9 +189,21 @@ const createOrganizationUserResponseSchema = z.object({
   workspaceMember: organizationUserWorkspaceMemberSchema.nullable(),
 });
 
-type CreateOrganizationUserResponse = z.infer<
-  typeof createOrganizationUserResponseSchema
->;
+type GetOrganizationsResponse = ApiJsonResponse<"getOrganizations">;
+type GetOrganizationWithMembershipResponse = ApiJsonResponse<"getOrganizationById">;
+type GetOrganizationMembersResponse = ApiJsonResponse<"getOrganizationMembers">;
+type OrganizationMemberWithRelations = Extract<
+  GetOrganizationMembersResponse,
+  { members: { member: unknown }[] }
+>["members"][number];
+type LimitedOrganizationMember = Extract<
+  GetOrganizationMembersResponse,
+  { members: { user: unknown }[] }
+>["members"][number];
+type UpdateOrganizationResponse = ApiJsonResponse<"updateOrganization">;
+type OrganizationMemberResponse = ApiJsonResponse<"updateOrganizationMemberRole">;
+type CreateOrganizationAccountResponse = ApiJsonResponse<"createAccount", 201>;
+type CreateOrganizationUserResponse = ApiJsonResponse<"createOrganizationUser", 201>;
 
 type GetOrganizationsErrorStatus = 401;
 
@@ -459,7 +446,11 @@ export {
   ORGANIZATION_MEMBER_ROLES,
   ORGANIZATIONS_PATH,
   createOrganizationAccount,
+  createOrganizationAccountBodySchema,
+  createOrganizationAccountResponseSchema,
   createOrganizationUser,
+  createOrganizationUserBodySchema,
+  createOrganizationUserResponseSchema,
   getCreateOrganizationAccountErrorStatus,
   getCreateOrganizationUserErrorStatus,
   getOrganization,
@@ -472,6 +463,7 @@ export {
   getUpdateOrganizationErrorStatus,
   getUpdateOrganizationLogoErrorStatus,
   getUpdateOrganizationMemberRoleErrorStatus,
+  organizationMemberResponseSchema,
   organizationMemberSchema,
   organizationMembersResponseSchema,
   organizationSchema,
@@ -479,8 +471,11 @@ export {
   organizationsResponseSchema,
   removeOrganizationMember,
   updateOrganization,
+  updateOrganizationBodySchema,
   updateOrganizationLogo,
   updateOrganizationMemberRole,
+  updateOrganizationMemberRoleBodySchema,
+  updateOrganizationResponseSchema,
 };
 export type {
   CreateOrganizationAccountBody,

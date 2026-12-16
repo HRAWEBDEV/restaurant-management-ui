@@ -43,9 +43,13 @@ const workspace = {
   name: "Main branch",
   slug: "main-branch",
   description: null,
+  currency: "EUR",
+  timezone: "Europe/Berlin",
+  businessDayBoundary: "04:00",
   createdBy: user.id,
   createdAt: "2026-01-01T00:00:00.000Z",
   updatedAt: "2026-01-01T00:00:00.000Z",
+  minorUnits: 2,
 };
 
 const response = { user, organization, workspace };

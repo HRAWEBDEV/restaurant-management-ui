@@ -70,6 +70,10 @@ const workspace: PanelWorkspace = {
   createdBy: null,
   createdAt: "",
   updatedAt: "",
+  currency: "EUR",
+  timezone: "Europe/Berlin",
+  businessDayBoundary: "04:00",
+  minorUnits: 2,
 };
 
 const member: GetWorkspacesResponse["workspaces"][number]["member"] = {

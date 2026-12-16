@@ -4,6 +4,7 @@ import { z } from "zod";
 import { organizationSchema } from "@/app/[lang]/(panel)/organizations/services/organization-service";
 import { userSchema } from "@/app/[lang]/(panel)/user/services/user-service";
 import { workspaceSchema } from "@/app/[lang]/(panel)/workspaces/services/workspace-service";
+import type { ApiJsonResponse } from "@/api-spec/api-operations";
 import { api } from "@/utils/axios";
 
 import { signUpFormSchema } from "../schemas/sign-up-schema";
@@ -15,10 +16,10 @@ const createAccountResponseSchema = z.object({
   workspace: workspaceSchema,
 });
 
-type SignUpUser = z.infer<typeof userSchema>;
-type SignUpOrganization = z.infer<typeof organizationSchema>;
-type SignUpWorkspace = z.infer<typeof workspaceSchema>;
-type CreateAccountResponse = z.infer<typeof createAccountResponseSchema>;
+type CreateAccountResponse = ApiJsonResponse<"createAccountWithOrganization", 201>;
+type SignUpUser = CreateAccountResponse["user"];
+type SignUpOrganization = CreateAccountResponse["organization"];
+type SignUpWorkspace = CreateAccountResponse["workspace"];
 
 const CREATE_ACCOUNT_PATH = "/v1/auth/account";
 
@@ -84,6 +85,7 @@ async function createAccount(
 export {
   CREATE_ACCOUNT_PATH,
   createAccount,
+  createAccountResponseSchema,
   getSignUpErrorStatus,
   toCreateAccountBody,
 };

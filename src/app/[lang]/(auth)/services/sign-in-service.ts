@@ -2,6 +2,7 @@ import { isAxiosError } from "axios";
 import { z } from "zod";
 
 import { userSchema } from "@/app/[lang]/(panel)/user/services/user-service";
+import type { ApiJsonResponse } from "@/api-spec/api-operations";
 import { api } from "@/utils/axios";
 
 import { signInFormSchema } from "../schemas/sign-in-schema";
@@ -14,8 +15,8 @@ const signInWithEmailResponseSchema = z.object({
   user: userSchema,
 });
 
-type SignInUser = z.infer<typeof userSchema>;
-type SignInWithEmailResponse = z.infer<typeof signInWithEmailResponseSchema>;
+type SignInWithEmailResponse = ApiJsonResponse<"signInWithEmail">;
+type SignInUser = SignInWithEmailResponse["user"];
 
 const SIGN_IN_EMAIL_PATH = "/v1/auth/sign-in/email";
 
@@ -45,7 +46,7 @@ const signOutResponseSchema = z.object({
   success: z.boolean(),
 });
 
-type SignOutResponse = z.infer<typeof signOutResponseSchema>;
+type SignOutResponse = ApiJsonResponse<"signOut">;
 
 const SIGN_OUT_PATH = "/v1/auth/sign-out";
 
@@ -60,7 +61,9 @@ export {
   SIGN_OUT_PATH,
   getSignInErrorStatus,
   signInWithEmail,
+  signInWithEmailResponseSchema,
   signOut,
+  signOutResponseSchema,
 };
 export type {
   SignInEmailErrorStatus,

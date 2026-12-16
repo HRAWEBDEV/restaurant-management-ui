@@ -59,10 +59,18 @@ const workspace = {
   name: "Main branch",
   slug: "main-branch",
   description: null,
+  currency: "EUR",
+  timezone: "Europe/Berlin",
+  businessDayBoundary: "04:00",
   createdBy: USER_ID,
   createdAt: "2026-01-01T00:00:00.000Z",
   updatedAt: "2026-01-01T00:00:00.000Z",
+  minorUnits: 2,
 };
+
+// The engine's members join embeds the base workspace without the currency's
+// minor-unit exponent — only the direct workspace responses carry it.
+const membersWorkspace = { ...workspace, minorUnits: undefined };
 
 const workspaceMembership = {
   id: WORKSPACE_MEMBER_ID,
@@ -276,7 +284,7 @@ test("gets the engine workspace members endpoint and returns the parsed response
     members: [
       {
         member: workspaceMembership,
-        workspace,
+        workspace: membersWorkspace,
         organization,
         user,
         addedByUser: null,

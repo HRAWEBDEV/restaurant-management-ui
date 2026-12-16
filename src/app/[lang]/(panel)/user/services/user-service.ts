@@ -1,6 +1,10 @@
 import { isAxiosError } from "axios";
 import { z } from "zod";
 
+import type {
+  ApiJsonResponse,
+  ApiRequestBody,
+} from "@/api-spec/api-operations";
 import { api } from "@/utils/axios";
 
 const userSchema = z.object({
@@ -21,9 +25,6 @@ const userResponseSchema = z.object({
   user: userSchema.nullable(),
 });
 
-type PanelUser = z.infer<typeof userSchema>;
-type UserResponse = z.infer<typeof userResponseSchema>;
-
 const updateUserInfoBodySchema = z.object({
   name: z.string().min(1).max(100).optional(),
   firstName: z.string().min(1).max(100).optional(),
@@ -37,7 +38,9 @@ const updateUserInfoBodySchema = z.object({
   image: z.string().nullable().optional(),
 });
 
-type UpdateUserInfoBody = z.infer<typeof updateUserInfoBodySchema>;
+type PanelUser = NonNullable<ApiJsonResponse<"getUserInfo">["user"]>;
+type UserResponse = ApiJsonResponse<"getUserInfo">;
+type UpdateUserInfoBody = ApiRequestBody<"updateUserInfo">;
 
 const USER_INFO_PATH = "/v1/users/info";
 
@@ -70,14 +73,13 @@ const changePasswordBodySchema = z.object({
   revokeOtherSessions: z.boolean().optional(),
 });
 
-type ChangePasswordBody = z.infer<typeof changePasswordBodySchema>;
-
 const changePasswordResponseSchema = z.object({
   token: z.string().nullable().optional(),
   user: userSchema,
 });
 
-type ChangePasswordResponse = z.infer<typeof changePasswordResponseSchema>;
+type ChangePasswordBody = ApiRequestBody<"changePassword">;
+type ChangePasswordResponse = ApiJsonResponse<"changePassword">;
 
 const CHANGE_PASSWORD_PATH = "/v1/auth/change-password";
 
@@ -102,8 +104,8 @@ const listSessionsResponseSchema = z.object({
   sessions: z.array(authSessionSchema),
 });
 
-type AuthSession = z.infer<typeof authSessionSchema>;
-type ListSessionsResponse = z.infer<typeof listSessionsResponseSchema>;
+type ListSessionsResponse = ApiJsonResponse<"listSessions">;
+type AuthSession = ListSessionsResponse["sessions"][number];
 
 const LIST_SESSIONS_PATH = "/v1/auth/sessions";
 
@@ -111,13 +113,12 @@ const revokeSessionBodySchema = z.object({
   id: z.string().min(1),
 });
 
-type RevokeSessionBody = z.infer<typeof revokeSessionBodySchema>;
-
 const revokeSessionResponseSchema = z.object({
   success: z.boolean(),
 });
 
-type RevokeSessionResponse = z.infer<typeof revokeSessionResponseSchema>;
+type RevokeSessionBody = ApiRequestBody<"revokeSession">;
+type RevokeSessionResponse = ApiJsonResponse<"revokeSession">;
 
 const REVOKE_SESSION_PATH = "/v1/auth/sessions/revoke";
 
@@ -268,6 +269,8 @@ export {
   USER_INFO_PATH,
   authSessionSchema,
   changePassword,
+  changePasswordBodySchema,
+  changePasswordResponseSchema,
   getChangePasswordErrorStatus,
   getListSessionsErrorStatus,
   getRevokeSessionErrorStatus,
@@ -276,9 +279,13 @@ export {
   getUserInfo,
   getUserInfoErrorStatus,
   listSessions,
+  listSessionsResponseSchema,
   revokeSession,
+  revokeSessionBodySchema,
+  revokeSessionResponseSchema,
   updateUserImage,
   updateUserInfo,
+  updateUserInfoBodySchema,
   userResponseSchema,
   userSchema,
 };

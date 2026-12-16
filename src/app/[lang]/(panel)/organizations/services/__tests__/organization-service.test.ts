@@ -76,9 +76,13 @@ const workspace = {
   name: "Main branch",
   slug: "main-branch",
   description: null,
+  currency: "EUR",
+  timezone: "Europe/Berlin",
+  businessDayBoundary: "04:00",
   createdBy: USER_ID,
   createdAt: "2026-01-01T00:00:00.000Z",
   updatedAt: "2026-01-01T00:00:00.000Z",
+  minorUnits: 2,
 };
 
 function createImageFile(

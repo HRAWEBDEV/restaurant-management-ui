@@ -6,20 +6,40 @@ import {
   organizationSchema,
 } from "@/app/[lang]/(panel)/organizations/services/organization-service";
 import { userSchema } from "@/app/[lang]/(panel)/user/services/user-service";
+import type {
+  ApiJsonResponse,
+  ApiRequestBody,
+} from "@/api-spec/api-operations";
 import { api } from "@/utils/axios";
 
 const WORKSPACE_MEMBER_ROLES = ["admin", "member"] as const;
 
+/**
+ * Mirrors the engine's workspace entity (`selectWorkspaceSchema` extended
+ * with the currency's minor-unit exponent, so clients can scale amounts
+ * without their own currency table). Locked to the generated OpenAPI shape
+ * by src/api-spec/contract-checks.ts.
+ */
 const workspaceSchema = z.object({
   id: z.uuid(),
   organizationId: z.uuid(),
   name: z.string(),
   slug: z.string(),
   description: z.string().nullable(),
+  currency: z.string(),
+  timezone: z.string(),
+  businessDayBoundary: z.string(),
   createdBy: z.string().nullable(),
   createdAt: z.string(),
   updatedAt: z.string(),
+  minorUnits: z.number().int().min(0).max(4),
 });
+
+/**
+ * The members join embeds the base workspace without `minorUnits` — the
+ * engine only attaches the exponent to the direct workspace responses.
+ */
+const workspaceMembersViewSchema = workspaceSchema.omit({ minorUnits: true });
 
 const workspaceMemberSchema = z.object({
   id: z.uuid(),
@@ -31,38 +51,25 @@ const workspaceMemberSchema = z.object({
   addedBy: z.string().nullable(),
 });
 
-type PanelWorkspace = z.infer<typeof workspaceSchema>;
-type PanelWorkspaceMember = z.infer<typeof workspaceMemberSchema>;
-
 const createWorkspaceBodySchema = z.object({
   organizationId: z.uuid(),
   name: z.string().min(1).max(100),
   description: z.string().nullable().optional(),
 });
 
-type CreateWorkspaceBody = z.infer<typeof createWorkspaceBodySchema>;
-
 const updateWorkspaceBodySchema = z.object({
   name: z.string().min(1).max(100).optional(),
   description: z.string().nullable().optional(),
 });
 
-type UpdateWorkspaceBody = z.infer<typeof updateWorkspaceBodySchema>;
-
 const updateWorkspaceMemberRoleBodySchema = z.object({
   role: z.enum(WORKSPACE_MEMBER_ROLES),
 });
-
-type UpdateWorkspaceMemberRoleBody = z.infer<
-  typeof updateWorkspaceMemberRoleBodySchema
->;
 
 const addWorkspaceMemberBodySchema = z.object({
   userId: z.string().min(1),
   role: z.enum(WORKSPACE_MEMBER_ROLES).optional(),
 });
-
-type AddWorkspaceMemberBody = z.infer<typeof addWorkspaceMemberBodySchema>;
 
 const WORKSPACES_PATH = "/v1/workspaces";
 
@@ -76,8 +83,6 @@ const workspacesResponseSchema = z.object({
   ),
 });
 
-type GetWorkspacesResponse = z.infer<typeof workspacesResponseSchema>;
-
 const workspaceWithMembershipResponseSchema = z.object({
   workspace: workspaceSchema.nullable(),
   organization: organizationSchema.nullable(),
@@ -85,15 +90,11 @@ const workspaceWithMembershipResponseSchema = z.object({
   workspaceMembership: workspaceMemberSchema.nullable(),
 });
 
-type GetWorkspaceWithMembershipResponse = z.infer<
-  typeof workspaceWithMembershipResponseSchema
->;
-
 const workspaceMembersResponseSchema = z.object({
   members: z.array(
     z.object({
       member: workspaceMemberSchema,
-      workspace: workspaceSchema,
+      workspace: workspaceMembersViewSchema,
       organization: organizationSchema,
       user: userSchema,
       addedByUser: userSchema.nullable(),
@@ -101,24 +102,26 @@ const workspaceMembersResponseSchema = z.object({
   ),
 });
 
-type WorkspaceMemberWithRelations = z.infer<
-  typeof workspaceMembersResponseSchema
->["members"][number];
-type GetWorkspaceMembersResponse = z.infer<
-  typeof workspaceMembersResponseSchema
->;
-
 const workspaceResponseSchema = z.object({
   workspace: workspaceSchema.nullable(),
 });
-
-type WorkspaceResponse = z.infer<typeof workspaceResponseSchema>;
 
 const workspaceMemberResponseSchema = z.object({
   member: workspaceMemberSchema,
 });
 
-type WorkspaceMemberResponse = z.infer<typeof workspaceMemberResponseSchema>;
+type PanelWorkspace = ApiJsonResponse<"getWorkspaces">["workspaces"][number]["workspace"];
+type PanelWorkspaceMember = ApiJsonResponse<"updateWorkspaceMemberRole">["member"];
+type GetWorkspacesResponse = ApiJsonResponse<"getWorkspaces">;
+type CreateWorkspaceBody = ApiRequestBody<"createWorkspace">;
+type UpdateWorkspaceBody = ApiRequestBody<"updateWorkspace">;
+type UpdateWorkspaceMemberRoleBody = ApiRequestBody<"updateWorkspaceMemberRole">;
+type AddWorkspaceMemberBody = ApiRequestBody<"addWorkspaceMember">;
+type GetWorkspaceWithMembershipResponse = ApiJsonResponse<"getWorkspaceById">;
+type GetWorkspaceMembersResponse = ApiJsonResponse<"getWorkspaceMembers">;
+type WorkspaceMemberWithRelations = GetWorkspaceMembersResponse["members"][number];
+type WorkspaceResponse = ApiJsonResponse<"createWorkspace", 201>;
+type WorkspaceMemberResponse = ApiJsonResponse<"updateWorkspaceMemberRole">;
 
 type GetWorkspacesErrorStatus = 401;
 
@@ -350,7 +353,9 @@ export {
   WORKSPACES_PATH,
   WORKSPACE_MEMBER_ROLES,
   addWorkspaceMember,
+  addWorkspaceMemberBodySchema,
   createWorkspace,
+  createWorkspaceBodySchema,
   getAddWorkspaceMemberErrorStatus,
   getCreateWorkspaceErrorStatus,
   getLeaveWorkspaceErrorStatus,
@@ -367,6 +372,9 @@ export {
   removeWorkspaceMember,
   updateWorkspace,
   updateWorkspaceMemberRole,
+  updateWorkspaceBodySchema,
+  updateWorkspaceMemberRoleBodySchema,
+  workspaceMemberResponseSchema,
   workspaceMemberSchema,
   workspaceMembersResponseSchema,
   workspaceResponseSchema,

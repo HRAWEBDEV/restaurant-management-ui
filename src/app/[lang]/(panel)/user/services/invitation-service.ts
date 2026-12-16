@@ -6,6 +6,11 @@ import {
   organizationSchema,
 } from "@/app/[lang]/(panel)/organizations/services/organization-service";
 import { userSchema } from "@/app/[lang]/(panel)/user/services/user-service";
+import type {
+  ApiJsonResponse,
+  ApiPathParams,
+  ApiRequestBody,
+} from "@/api-spec/api-operations";
 import { api } from "@/utils/axios";
 
 const ORGANIZATION_INVITATION_STATUSES = [
@@ -31,27 +36,15 @@ const organizationInvitationSchema = z.object({
   createdAt: z.string(),
 });
 
-type PanelOrganizationInvitation = z.infer<
-  typeof organizationInvitationSchema
->;
-
 const invitationsWithRelationsEntrySchema = z.object({
   invitation: organizationInvitationSchema,
   organization: organizationSchema,
   invitedByUser: userSchema,
 });
 
-type OrganizationInvitationWithRelations = z.infer<
-  typeof invitationsWithRelationsEntrySchema
->;
-
 const organizationInvitationsResponseSchema = z.object({
   invitations: z.array(invitationsWithRelationsEntrySchema),
 });
-
-type GetOrganizationInvitationsResponse = z.infer<
-  typeof organizationInvitationsResponseSchema
->;
 
 const INVITATIONS_PATH = "/v1/invitations";
 const ORGANIZATION_INVITATIONS_PATH = "/v1/organization/invitations";
@@ -63,15 +56,17 @@ const acceptInviteParamsSchema = z.object({
   invitationId: z.uuid(),
 });
 
-type AcceptInviteParams = z.infer<typeof acceptInviteParamsSchema>;
-type DeclineInviteParams = AcceptInviteParams;
-
 const acceptInviteResponseSchema = z.object({
   invitation: organizationInvitationSchema,
   member: organizationMemberSchema,
 });
 
-type AcceptInviteResponse = z.infer<typeof acceptInviteResponseSchema>;
+type PanelOrganizationInvitation = ApiJsonResponse<"getMyInvitations">["invitations"][number]["invitation"];
+type OrganizationInvitationWithRelations = ApiJsonResponse<"getMyInvitations">["invitations"][number];
+type GetOrganizationInvitationsResponse = ApiJsonResponse<"getMyInvitations">;
+type AcceptInviteParams = ApiPathParams<"acceptInvite">;
+type DeclineInviteParams = AcceptInviteParams;
+type AcceptInviteResponse = ApiJsonResponse<"acceptInvite">;
 
 type AcceptInviteErrorStatus = 400 | 401 | 403 | 404 | 409;
 
@@ -151,13 +146,12 @@ const sendInviteBodySchema = z.object({
   invitedUserEmail: z.email().max(255),
 });
 
-type SendInviteBody = z.infer<typeof sendInviteBodySchema>;
-
 const invitationResponseSchema = z.object({
   invitation: organizationInvitationSchema,
 });
 
-type InvitationResponse = z.infer<typeof invitationResponseSchema>;
+type SendInviteBody = ApiRequestBody<"sendInvite">;
+type InvitationResponse = ApiJsonResponse<"revokeInvite">;
 
 type GetMyInvitationsErrorStatus = 401;
 
@@ -277,6 +271,8 @@ export {
   ORGANIZATION_INVITATIONS_PATH,
   ORGANIZATION_INVITATION_STATUSES,
   acceptInvite,
+  acceptInviteParamsSchema,
+  acceptInviteResponseSchema,
   declineInvite,
   getAcceptInviteErrorStatus,
   getDeclineInviteErrorStatus,
@@ -286,11 +282,13 @@ export {
   getOrganizationInvitationsErrorStatus,
   getRevokeInviteErrorStatus,
   getSendInviteErrorStatus,
+  invitationResponseSchema,
   organizationInvitationSchema,
   organizationInvitationsResponseSchema,
   organizationInvitationStatusSchema,
   revokeInvite,
   sendInvite,
+  sendInviteBodySchema,
 };
 export type {
   AcceptInviteErrorStatus,
