@@ -1,0 +1,424 @@
+# Implementation Plan — UI Pages & Functionalities
+
+Derived from the engine's API surface (165 operationIds across 34 route files in
+`restaurant-management-engine/src/v1/api/routes/`), its permission model, and the
+state machines documented in `restaurant-management-engine/docs/`. This is the
+source-of-truth plan for every page we will implement.
+
+---
+
+## 1. Current state (what is already built)
+
+| Area | Status |
+| --- | --- |
+| Auth (sign-in / sign-up, session) | ✅ Built |
+| Organizations list + create + logo, members, role management | ✅ Built |
+| Workspaces list + create/edit dialog, members | ✅ Built |
+| Invitations (send / inbox accept–decline) | ✅ Built (org side + dialogs) |
+| Panel shell: sidebar, workspace switcher, search, bookmarks, settings dialog (appearance / language / shortcuts / devices), theme, RTL | ✅ Built |
+| Tenant header sync, permissions provider, user provider, history, shortcuts | ✅ Built |
+| **Workspace home** | ❌ Placeholder (`<>test</>`) |
+| **All operational pages** | ❌ Not started |
+
+Current sidebar nav (`(panel)/utils/nav-items.ts`): `dining-view`, `tables-rack`,
+`new-order`, `settings` (→ organizations, workspaces). This plan expands that list.
+
+### URL convention
+
+All operational pages live under
+`/[lang]/(panel)/[organizationSlug]/[workspaceSlug]/…` so the active org/workspace
+is URL-derived (as today). `fa` is the default locale, RTL, Jalali dates.
+
+---
+
+## 2. Engine surface summary (what we can build against)
+
+| Domain | Engine status | Feeds UI |
+| --- | --- | --- |
+| Auth, profile, sessions | Built | Account pages |
+| Organizations / workspaces / members / invitations | Built | Settings pages |
+| Permissions catalog (`GET /permissions`) | Built | Role gating in UI |
+| Catalog (categories, tax classes, stations, items, variants, modifier groups + nesting, attachments, availability, 86) | Built | Menu management + POS |
+| Composite POS menu (`GET /workspace/catalog/menu`) | Built | POS ordering |
+| Floor (sections, tables, state machine, seat, merge/split, layout, reservations) | Built | Dining view, tables rack, reservations |
+| Orders (lifecycle, items, coursing, void/comp, discounts, checks) | Built | POS + orders list |
+| Public order status (token, no auth) | Built | Guest status page |
+| Kitchen (tickets, start/bump/recall/reroute) | Built | KDS screen |
+| Inventory (ingredients, conversions, stock ledger, waste/adjustments, suppliers, POs, recipes, modifier depletion links, par levels, counts) | Built | Inventory pages |
+| Activity log, SSE events, webhooks | Built | Settings pages + live updates |
+| **Payments, staff/labor, reporting** | **Not built yet** | **Out of scope — do not build pages** |
+
+### Global rules that shape every page
+
+- **Tenancy headers** (`x-organization-id` / `x-workspace-id`) are injected by the
+  axios interceptor from `tenant-headers.ts`; operational pages must render inside
+  `ActiveWorkspaceGate` so the holder is populated before requests fire.
+- **Zones:** session-scoped (orgs/users/workspaces/inbox), org-scoped
+  (`x-organization-id`: org invitations, org user creation), workspace-scoped
+  (everything operational — requires both headers).
+- **Money** is integer minor units everywhere; format via workspace
+  `currency` + `minorUnits` (ISO exponent 0–4). Tax rates are basis points (825 = 8.25%).
+- **Errors:** `{ message, code, description? }`; 401 not signed in, 403
+  forbidden/missing tenant header, 404 (hides existence from non-members), 409 conflict.
+- **List shapes:** only `getMenuItems` is offset-paginated (`limit` default 50,
+  `offset`, `total`). Activity feed and webhook deliveries use keyset cursor
+  (`before` = last-seen id). **Everything else is a flat array** — no pagination needed.
+- **SSE:** `GET /workspace/events` — browser `EventSource` cannot send tenant
+  headers/cookies → build a **fetch-based SSE client**. Payloads are
+  notification-only; react by refetching the relevant query (`@tanstack/react-query`
+  invalidation keyed on event type). `since` / `Last-Event-ID` for resume.
+- **Validation limits for forms:** names ≤100 (tables ≤50), phones ≤30–50,
+  notes ≤2000 (line-item note ≤500), reasons ≤255 (void/comp/discount/waste)
+  or ≤500 (table transitions), order-line quantity 1–999, percent discount
+  ≤10000 bp, images ≤2 MB png/jpeg/webp, password ≥8, username 3–30.
+- **Optimistic concurrency & idempotency** (orders only): mutations send `version`
+  (409 on mismatch) and optionally `Idempotency-Key` (replay-safe; reuse with a
+  different body → 409).
+
+---
+
+## 3. Pages to implement
+
+### 3.0 Workspace home — Dashboard
+
+**Route:** `[organizationSlug]/[workspaceSlug]/` (replace the placeholder)
+
+- At-a-glance cards: today's reservations, active orders (by type/status),
+  tables by state, below-par stock count, open POs.
+- Quick actions: New order, Seat walk-in, New reservation.
+- Live: invalidates from SSE (`order.*`, `floor.*`, `inventory.*`).
+- Endpoints: `listOrders`, `getFloorGrid`, `getReservations`, `getStock` (`belowPar=true`),
+  `getPurchaseOrders`, `getTickets`.
+
+---
+
+### 3.1 Dining View (floor operations)
+
+**Route:** `[organizationSlug]/[workspaceSlug]/dining-view` *(nav already exists)*
+
+Interactive floor grid — the host/manager screen.
+
+- Render sections → tables from `getFloorGrid` (position layout, merged children hidden).
+- Table tile shows: name, seats, **state** (`free | seated | ordered | bill_requested | dirty`), party size, elapsed time since state change.
+- **Walk-in seating:** pick a free table → `seatTable { partySize }` (only free→seated entry).
+- **Merge / split:** drag or picker → `mergeTables` / `splitTable` (perms `floor:table:merge|split`).
+- **State transitions:** `transitionTableState { to, reason? }` — reason mandatory for the walk-out edge (`seated → free`).
+- **Saved layout mode:** drag-and-drop editor → `saveLayout` (bulk PUT of `{tableId,posX,posY}`).
+- Live: SSE `floor.table.*` revalidates the grid; append-only history is server-side.
+- Endpoints: `getFloorGrid`, `getSections`, `seatTable`, `mergeTables`, `splitTable`,
+  `transitionTableState`, `saveLayout`.
+
+### 3.2 Tables Rack (management)
+
+**Route:** `[organizationSlug]/[workspaceSlug]/tables-rack` *(nav already exists)*
+
+- Sections: list/create/edit/archive (`createSection`, `updateSection`, `deleteSection` — archive).
+- Tables: CRUD incl. section assignment, seat count, position; archive only when free & unmerged (409 otherwise).
+- Every table incl. archived/merged via `getTables` (unlike the operational grid).
+- Endpoints: `getFloorGrid`, `getTables`, `createTable`, `updateTable`, `deleteTable`,
+  `getSections`, `createSection`, `updateSection`, `deleteSection`.
+
+### 3.3 Reservations
+
+**Route:** `[organizationSlug]/[workspaceSlug]/reservations`
+
+- List (earliest scheduled first) with status chips; Jalali date pickers for `scheduledFor`.
+- Create/edit: `guestName` (1–100), `guestPhone` (≤30), `partySize ≥1`, `tableId?`, `notes?` (≤2000).
+- Lifecycle buttons per status map: pending → confirm/cancel/no-show; confirmed → seat/cancel/no-show; `seated` terminal (via seat endpoint).
+- **Seat:** choose a free table → `seatReservation { tableId }`; capacity check (`seatCount ≥ partySize`) with override + mandatory reason.
+- Delete = hard delete (planning record) with confirm.
+- Endpoints: `getReservations`, `createReservation`, `getReservation`, `updateReservation`, `deleteReservation`, `seatReservation`.
+- Status enum: `pending | confirmed | seated | cancelled | no_show` — terminal = frozen.
+
+---
+
+### 3.4 New Order / POS (order entry)
+
+**Route:** `[organizationSlug]/[workspaceSlug]/new-order` *(nav already exists)*
+
+The most complex page. Powered by **one poll snapshot**: `getPosMenu`
+(active categories → orderable items → variants → flat-by-parent modifier tree,
+max 3 levels, server-filtered for archived/86/out-of-window).
+
+- **Order type** selector: `dine_in | takeaway | delivery`.
+  - Dine-in requires selecting a **seated** table (`createOrder { tableId }`).
+  - Customer name/phone attach (`updateOrderCustomer`).
+- **Cart:** menu item → variant → modifiers (respect group `minSelects`/`maxSelects`,
+  nested groups up to depth 3) → quantity (1–999), seat number, per-line note (≤500).
+  Prices are raw deltas; totals resolve server-side — **never compute money client-side for submission**.
+- **Add items** (`addItems { version, items[] }`) → lands on first open check.
+- **Courses:** create named courses (`createCourse`), assign lines, **fire on demand**
+  (`fireCourse` — also flushes courseless "fire with next" lines; first fire flips order
+  to `in_progress`). Show fired/unfired split visually.
+- **Checks:** create (`createCheck`), split by lines (`splitCheck`), merge (`mergeCheck`),
+  move a line to another order (`transferItem` → returns both orders).
+- **Voids / comps / discounts:** reason-coded modals (reason ≤255 mandatory);
+  percent = basis points ≤10000, amount = minor units; approver = session user.
+  Perms: `order:item:void`, `order:item:comp`, `order:discount:apply`.
+- **Lifecycle:** place (`placeOrder` — drives table seated→ordered),
+  cancel only while nothing fired (409 otherwise), edit/remove items **pre-fire only**.
+- Every mutation sends `version`; every send of a cart batch carries `Idempotency-Key`.
+- Endpoints: `getPosMenu`, `listOrders`, `createOrder`, `placeOrder`, `cancelOrder`,
+  `getOrder`, `addItems`, `editItem`, `removeItem`, `voidItem`, `compItem`,
+  `createCourse`, `fireCourse`, `addDiscount`, `createCheck`, `splitCheck`,
+  `mergeCheck`, `transferItem`, `updateOrderCustomer`, `updateOrderNotes`.
+
+### 3.5 Orders List
+
+**Route:** `[organizationSlug]/[workspaceSlug]/orders`
+
+- Flat list, newest first; filters: `status`, `type`, `tableId` (query params).
+- Status chips: `draft | open | in_progress | completed | cancelled`; type icons;
+  per-workspace order number; check/status summary.
+- Row → order detail (drawer or dedicated page `[workspaceSlug]/orders/[orderId]`):
+  full aggregate from `getOrder` — line items with frozen modifier snapshots,
+  courses, checks with line assignments, discounts.
+- Detail supports the same mutations as the POS (void/comp/discount/checks) for
+  after-the-fact management; state-guarded buttons per the lifecycle machine.
+- Endpoints: `listOrders`, `getOrder` + the mutation set from §3.4.
+
+### 3.6 Kitchen Display (KDS)
+
+**Route:** `[organizationSlug]/[workspaceSlug]/kitchen`
+
+Full-screen, touch-first. Tickets are created by the engine on course fire — the page is read + transitions only.
+
+- **Queue view** (`getTickets`, default active states `queued|preparing|ready`,
+  oldest first) with station filter; per-item elapsed timers.
+- Ticket card: routed station, order number, items with frozen snapshots (name,
+  variant, modifiers, quantity, seat).
+- Actions: **Start** (`startTicket`), **Item start/bump** (`startItem`/`bumpItem`
+  — ticket auto-flips when all items ready), **Ticket bump** (1st → ready, 2nd → served/expo),
+  **Recall** (served → recalled, 30-minute window — disable the button beyond it),
+  **Re-route** item to another station (`rerouteItem { stationId }`, un-bumped only).
+- Ticket state enum: `queued | preparing | ready | served | recalled`.
+- Live: SSE `kitchen.ticket.*` revalidates; elapsed timers tick client-side.
+- Endpoints: `getTickets`, `startTicket`, `bumpTicket`, `recallTicket`,
+  `startItem`, `bumpItem`, `rerouteItem`; station list from `getStations`.
+
+### 3.7 Public Order Status (no auth)
+
+**Route:** outside the panel — `/[lang]/status/[token]` (or `[lang]/(public)/order-status/[token]`)
+
+- Token IS the credential. Minimal read-only card: order number, status, type,
+  customer name — from `getOrderStatus` (`/workspace/orders/public/{token}`).
+- Shared dictionary strings only; no tenant headers, no auth.
+- Poll every ~15s (or link QR from POS to generate traffic).
+
+---
+
+### 3.8 Menu Management (catalog back office)
+
+**Route group:** `[organizationSlug]/[workspaceSlug]/menu/…`
+
+All workspace-scoped; DELETE = **archive** (categories, items, modifier groups, modifiers)
+vs **hard delete** (tax classes, variants, stations). Every mutation writes audit + `catalog.*` events.
+
+| Sub-page | Functionality | Endpoints |
+| --- | --- | --- |
+| `menu/categories` | CRUD + **drag reorder** (`reorderCategories` — full ordered list, 409 on stale/dup) + archive; name 1–100, 409 name conflict | `getCategories`, `createCategory`, `updateCategory`, `archiveCategory`, `reorderCategories` |
+| `menu/items` | Paginated grid (`limit` default 50 — the **only** paginated list): filters `categoryId`, `active`, `q`; create/edit (name, description, category, tax class, station, `basePrice` in minor units); archive; image upload ≤2 MB (`updateMenuItemImage` — shows `previousImage`) | `getMenuItems`, `createMenuItem`, `getMenuItemById`, `updateMenuItem`, `updateMenuItemImage`, `archiveMenuItem` |
+| `menu/items/[itemId]` | **Item editor** with tabs: basics; **variants** (name, signed `priceDelta`, default — first is default, can't unset, hard delete); **modifier groups** attach/detach; **availability windows** (`daysOfWeek` 0–6 Sun-first, `HH:MM` start/end, overnight wrap when end < start, seasonal `effectiveFrom/Until`; **immutable — delete & recreate**); **86 switch** (`setSoldOut { until? }` auto-expiry / `restockMenuItem`) | `getItemVariants`, `createItemVariant`, `updateItemVariant`, `deleteItemVariant`, `getItemModifierGroups`, `attachModifierGroup`, `detachModifierGroup`, `getAvailabilityWindows`, `createAvailabilityWindow`, `deleteAvailabilityWindow`, `setSoldOut`, `restockMenuItem` |
+| `menu/modifier-groups` | CRUD (`name`, `minSelects ≥0`, `maxSelects?` null = unlimited; required = min>0; merged rules keep min ≤ max); archive; **per-group modifiers** CRUD (name, signed `priceDelta`); **nesting** (`getChildModifierGroups` / attach child — 409 self-nest, cycle, depth > 3, duplicate pair; detach) | `getModifierGroups`, `createModifierGroup`, `updateModifierGroup`, `archiveModifierGroup`, `getGroupModifiers`, `createModifier`, `updateModifier`, `archiveModifier`, `getChildModifierGroups`, `attachChildModifierGroup`, `detachChildModifierGroup` |
+| `menu/settings` | **Tax classes** (name, rate in basis points, `isDefault`; first is default; can't unset default — promote another; hard delete promotes oldest; oldest-first list) · **Kitchen stations** (name; hard delete → items lose routing via set-null) | `getTaxClasses`, `createTaxClass`, `updateTaxClass`, `deleteTaxClass`, `getStations`, `createStation`, `updateStation`, `deleteStation` |
+
+Static asset URLs for item/user images resolve via `getStaticAssetUrl`
+(`NEXT_PUBLIC_STATIC_URL`, dev `http://localhost:8080/static`).
+
+---
+
+### 3.9 Inventory (back office)
+
+**Route group:** `[organizationSlug]/[workspaceSlug]/inventory/…`
+
+| Sub-page | Functionality | Endpoints |
+| --- | --- | --- |
+| `inventory/ingredients` | CRUD (name 1–100, `baseUnit: gram\|ml\|each`, `costPerBaseUnit` minor units, supplier); **base-unit change rejected 409 once movements exist** (disable the field with a hint); delete is hard if unreferenced, otherwise server archives (show `isActive`) | `getIngredients`, `createIngredient`, `updateIngredient`, `deleteIngredient` |
+| `inventory/unit-conversions` | List/create/delete explicit directional conversions (`fromUnit`→`toUnit`, `factor > 0`; no inverse implied; 409 dup pair, 400 self); "seed system units" button (idempotent bulk) | `getConversions`, `createConversion`, `addSystemUnitConversion`, `deleteConversion` |
+| `inventory/stock` | On-hand projection (base unit) + par row; toggle **below-par only** (`belowPar=true`); movement-type legend; drill-in to ledger movements per ingredient | `getStock` |
+| `inventory/waste-adjustments` | Waste (`quantity > 0`, unit, reason 1–255) and manual adjustment (**signed** quantity) modals — both admin-only perms (`inventory:waste:record`, `inventory:adjust:create`); unit-pair 409 → show conversion hint | `recordWaste`, `recordAdjustment` |
+| `inventory/suppliers` | CRUD-ish: create/update; **no delete — deactivate** (`isActive=false`) | `getSuppliers`, `createSupplier`, `updateSupplier` |
+| `inventory/purchase-orders` | List (newest first, supplierName; lines only on detail); create wizard (supplier, `expectedAt`, reference ≤100, lines: ingredient, quantity, unit, unitCost — 409 dup ingredient, unconvertible unit); **status machine** `draft → sent → received → closed` / `cancel` from draft/sent; **receive** dialog (additive partial, over-receive allowed) | `getPurchaseOrders`, `createPurchaseOrder`, `getPurchaseOrder`, `sendPurchaseOrder`, `receivePurchaseOrder`, `closePurchaseOrder`, `cancelPurchaseOrder` |
+| `inventory/recipes` | Versioned BOMs per menu item (+ optional variant, null = all variants): `yieldQty` portions/batch, lines with `quantity`, `unit`, `wastePercent 0–100`; each line snapshots ingredient cost; **update inserts next version** (clone-addressed-version semantics), history read via `?version=N`; filter by `menuItemId` | `getRecipes`, `createRecipe`, `getRecipe`, `updateRecipe` |
+| `inventory/modifier-links` | Per-modifier depletion links editor: full-list replace (PUT `replaceModifierLinks` — empty clears) | `replaceModifierLinks` |
+| `inventory/par-levels` | Par + reorder threshold editor — **full-state PUT** (absent rows deleted; warn on removals) | `getParLevels`, `replaceParLevels` |
+| `inventory/counts` | List (newest first); **start count** (no body; one open per workspace, 409 otherwise; sheet held client-side); complete → lines `{ingredientId, quantity ≥0, unit}` → server computes theoretical + variance and writes `count_adjustment` movements; show variance report on completion | `getStockCounts`, `createStockCount`, `completeStockCount` |
+
+Ledger types: `receipt | depletion | waste | count_adjustment | manual_adjustment`
+(sources: `purchase_order | stock_count | order`). Depletion happens server-side from
+order fire events — the UI only displays projections.
+
+---
+
+### 3.10 Workspace Settings (workspace-scoped section)
+
+**Route group:** `[organizationSlug]/[workspaceSlug]/settings/…`
+
+| Sub-page | Functionality | Endpoints |
+| --- | --- | --- |
+| `settings/general` | Workspace name/description + **money-time**: `currency` (3-letter ISO), `timezone` (IANA — searchable select), `businessDayBoundary` (`HH:MM`) via `updateWorkspace` | `getWorkspaceById`, `updateWorkspace` |
+| `settings/members` | List joined rows (user/org/addedBy); **add existing org member** (`userId`, role default member; 409 already member); role change admin↔member (can't change own); remove; **leave workspace** (`members/me` — sole explicit admin can't leave, 403) | `getWorkspaceMembers`, `addWorkspaceMember`, `updateWorkspaceMemberRole`, `removeWorkspaceMember`, `leaveWorkspace` |
+| `settings/permissions` | **Reference page** from `getPermissions` — who can do what per level/role (org: owner/admin/member; workspace: admin/member); used to explain disabled buttons elsewhere (link from tooltips) | `getPermissions` |
+| `settings/webhooks` | Admin-only (`webhook:manage`): list (no secret shown); create (`url`, `eventTypes` filter — multi-select from the event-type registry below, empty = all; **secret shown exactly once** with copy warning); update/activate; delete (hard, cascades deliveries); **deliveries** drawer (keyset `before` cursor, status `pending\|delivered\|dead_letter`) + **redeliver** | `listWebhooks`, `createWebhook`, `updateWebhook`, `deleteWebhook`, `listWebhookDeliveries`, `redeliverWebhookDelivery` |
+| `settings/activity` | Audit feed: keyset pagination (`before` = last id), newest first, filters `entityType`/`entityId`; org-level rows never appear here | `getActivity` |
+
+**Webhook event-type registry** (for the filter multi-select — ship as a static typed
+constant in `src/lib` mirroring `engine/src/events/eventTypes.ts`, 60+ types):
+`catalog.*` (category/tax_class/station/item/item_variant/modifier_group/modifier/availability_window),
+`inventory.*` (ingredient/movement/recipe/modifier_ingredient/supplier/purchase_order/stock_count),
+`floor.*` (section/table/reservation), `order.*` (created/placed/items/courses/discounts/checks),
+`kitchen.ticket.*`.
+
+---
+
+### 3.11 Account (session-scoped)
+
+**Route group:** `[lang]/(panel)/account/…` (accessible from any org, uses `/users/*` + `/auth/*`)
+
+| Sub-page | Functionality | Endpoints |
+| --- | --- | --- |
+| `account/profile` | Edit firstName/lastName/username (3–30, 409 taken), image upload ≤2 MB (`updateUserImage`); email not mutable here — display only | `getUserInfo`, `updateUserInfo`, `updateUserImage` |
+| `account/security` | Change password (currentPassword required, `revokeOtherSessions` checkbox) | `changePassword` |
+| `account/sessions` | Active sessions list (`isCurrent` badge, ip/ua/dates); revoke one (revoking current signs out) | `listSessions`, `revokeSession` |
+| `account/invitations` | Invitee inbox across all orgs (joined with org + inviter), `status` filter (pending/accepted/declined/expired/revoked — lazy expiry); **accept** (creates org membership) / **decline** from the row | `getMyInvitations`, `acceptInvite`, `declineInvite` |
+
+Existing settings dialog (appearance/language/shortcuts/devices) stays as-is.
+
+### 3.12 Organization extras (org header-scoped)
+
+Extends the existing `organizations` pages:
+
+- **Org invitations management** (`getOrganizationInvitations` with `status` filter,
+  `sendInvite`, `revokeInvite`) — likely integrated into the existing members tab.
+- **Direct staff account creation** (`createOrganizationUser` — creates a full user with
+  initial password + org membership, optional `workspaceId`) — owner/admin only,
+  complementing email invitations.
+- Org member role update / removal already exist; wire the 409 last-owner guards into
+  the existing lists (disable actions that would demote/remove the final owner).
+
+---
+
+## 4. Sidebar information architecture (proposed)
+
+```
+Workspace switcher
+├─ Dining View            /{org}/{ws}/dining-view
+├─ Tables Rack            /{org}/{ws}/tables-rack
+├─ Reservations           /{org}/{ws}/reservations
+├─ New Order              /{org}/{ws}/new-order
+├─ Orders                 /{org}/{ws}/orders
+├─ Kitchen                /{org}/{ws}/kitchen
+├─ Menu                   /{org}/{ws}/menu            (sub: items, categories, modifier groups, settings)
+├─ Inventory              /{org}/{ws}/inventory       (sub: ingredients, stock, purchase orders, recipes, counts, suppliers, settings)
+└─ Settings               /{org}/{ws}/settings        (sub: general, members, webhooks, activity, permissions)
+Account (user menu)       profile · security · sessions · invitations
+Public                    /[lang]/status/[token]      (not in nav — shared links/QR)
+```
+
+Reuse the existing nav icons (`OrdersBoard`, `KitchenBoard`, `ReceptionIcon`,
+`ReservationIcon`, `DishIcon`, `DinningTableIcon`, `DinnerIcon`) — extend
+`nav-items.ts` / `get-nav-icon.tsx` and the `sidebar.main` dictionary namespace.
+
+**Permission-aware nav:** read grants from `PermissionsProvider` (seeded by
+`GET /permissions` + membership roles); hide items the active workspace role cannot
+use (e.g. webhooks/activity admin-only pages stay visible for read-permitted roles
+per engine grants: webhooks = admin only, activity/event read = every role).
+
+---
+
+## 5. Build order (phases)
+
+Dependency-driven: POS needs menu; orders need floor seats; kitchen needs orders.
+
+| Phase | Deliverables | Why this order |
+| --- | --- | --- |
+| **1 — Catalog back office** | Menu management pages (§3.8) + `getPosMenu` consumers | Nothing operational works without catalog data |
+| **2 — Floor** | Dining view, tables rack, reservations (§3.1–3.3) | Orders require seated tables; reservations independent |
+| **3 — Orders** | POS (§3.4) + orders list/detail (§3.5) + public status (§3.7) | Core revenue flow |
+| **4 — Kitchen** | KDS (§3.6) + station management polish | Consumes fired courses from Phase 3 |
+| **5 — Inventory** | All inventory pages (§3.9) | Depletion already wired engine-side; standalone read/write domain |
+| **6 — Workspace settings depth** | Workspace general/members/webhooks/activity/permissions (§3.10) + org extras (§3.12) | Admin surface; webhooks benefit from live ops knowledge |
+| **7 — Account** | Profile/security/sessions/invitations inbox (§3.11) | Independent; slot in whenever |
+| **8 — Dashboard** | Workspace home (§3.0) | Aggregates everything; do last |
+
+Within every phase, per feature: zod schemas co-located in the route group
+(`schemas/`), services in `services/`, dictionaries as a new namespace under
+`src/internalization/dictionaries/<feature>/`, RTL-safe utilities, tokens only,
+and the verification gate (`lint` → `tsc --noEmit` → `test:run`).
+
+---
+
+## 6. Cross-cutting work (new infrastructure)
+
+1. **Money formatting util** — `formatMinorUnits(amount, currency, minorUnits)` for
+   all price displays (workspace `minorUnits` from workspace / POS-menu responses).
+2. **Basis-points formatting** — tax rates and percent discounts (825 → 8.25%).
+3. **Fetch-based SSE client** — singleton hook `useWorkspaceEvents(onEvent)` with
+   fetch + `ReadableStream` parsing (cookies + tenant headers), `Last-Event-ID`
+   resume, keep-alive tolerance; wire into react-query invalidation by event-type map.
+4. **Optimistic-concurrency helper** — wrapper that attaches `version` to order
+   mutations and maps 409 → "refresh & retry" UX.
+5. **Idempotency-Key helper** — generate per logical mutation batch (POS submissions).
+6. **Keyset pagination hook** — `before`-cursor infinite scroll for activity feed
+   and webhook deliveries.
+7. **Event-type registry** — typed constant for webhook filters (mirror of engine registry).
+8. **State-machine badges & guards** — shared enums/maps (table, reservation, order,
+   check, line item, PO, count, ticket, invitation statuses) with Jalali-safe date labels.
+9. **Permission gate component** — `<Can permission="order:item:comp">` reading
+   `PermissionsProvider`; also drives disabled-state tooltips.
+10. **Static asset URLs** — already have `getStaticAssetUrl`; use for item/user images.
+
+---
+
+## 7. Explicitly out of scope (engine not built yet)
+
+Do **not** build pages for these — re-check the engine's `docs/plan.md` before adding:
+
+- **Payments & billing** (tender, split/partial payments, refunds, cash drawer, EOD close)
+  — `completed` order status and `bill_requested` table state arrive with engine Phase 6.
+- **Staff & labor** (shifts, clock in/out, schedules, tips) — Phase 7.
+- **Reporting** (sales, COGS, labor %, menu engineering, waste/variance, turn times) — Phase 8;
+  derived projections of the event stream.
+- Webhook secret rotation, email verification flows, per-location price overrides,
+  offline sync, printer/terminal/delivery-aggregator integrations.
+- Per-seat check roll-ups (current split is item/line-based).
+
+---
+
+## 8. Page → endpoint traceability matrix
+
+| Page | Primary reads | Mutations |
+| --- | --- | --- |
+| Dining View | `getFloorGrid` | `seatTable`, `mergeTables`, `splitTable`, `transitionTableState`, `saveLayout` |
+| Tables Rack | `getTables`, `getSections` | table/section CRUD |
+| Reservations | `getReservations`, `getReservation` | `createReservation`, `updateReservation`, `deleteReservation`, `seatReservation` |
+| POS | `getPosMenu`, `getOrder` | `createOrder`, `placeOrder`, `cancelOrder`, `addItems`, `editItem`, `removeItem`, `voidItem`, `compItem`, `createCourse`, `fireCourse`, `addDiscount`, `createCheck`, `splitCheck`, `mergeCheck`, `transferItem`, `updateOrderCustomer`, `updateOrderNotes` |
+| Orders List | `listOrders`, `getOrder` | same mutation set as POS |
+| Kitchen | `getTickets`, `getStations` | `startTicket`, `bumpTicket`, `recallTicket`, `startItem`, `bumpItem`, `rerouteItem` |
+| Public Status | `getOrderStatus` (no auth) | — |
+| Menu: categories | `getCategories` | create/update/archive/reorder |
+| Menu: items | `getMenuItems`, `getMenuItemById` | create/update/archive/image/86/restock |
+| Menu: item editor | variants, modifier-group attachments, availability | variant CRUD, attach/detach, window create/delete, 86 |
+| Menu: modifier groups | `getModifierGroups`, group modifiers, children | group/modifier CRUD, attach/detach child |
+| Menu: settings | `getTaxClasses`, `getStations` | tax class CRUD, station CRUD |
+| Inventory: ingredients | `getIngredients` | create/update/delete |
+| Inventory: conversions | `getConversions` | create/delete, seed system |
+| Inventory: stock | `getStock` (belowPar) | `recordWaste`, `recordAdjustment` |
+| Inventory: suppliers | `getSuppliers` | create/update (deactivate) |
+| Inventory: POs | `getPurchaseOrders`, `getPurchaseOrder` | create/send/receive/close/cancel |
+| Inventory: recipes | `getRecipes`, `getRecipe` | create/update (new version) |
+| Inventory: modifier links | — | `replaceModifierLinks` |
+| Inventory: par levels | `getParLevels` | `replaceParLevels` |
+| Inventory: counts | `getStockCounts` | `createStockCount`, `completeStockCount` |
+| WS Settings: general | `getWorkspaceById` | `updateWorkspace` |
+| WS Settings: members | `getWorkspaceMembers` | add/role/remove/leave |
+| WS Settings: permissions | `getPermissions` | — |
+| WS Settings: webhooks | `listWebhooks`, `listWebhookDeliveries` | create/update/delete, redeliver |
+| WS Settings: activity | `getActivity` (keyset) | — |
+| Account: profile | `getUserInfo` | `updateUserInfo`, `updateUserImage` |
+| Account: security | — | `changePassword` |
+| Account: sessions | `listSessions` | `revokeSession` |
+| Account: invitations | `getMyInvitations` | `acceptInvite`, `declineInvite` |
+| Org: invitations | `getOrganizationInvitations` | `sendInvite`, `revokeInvite` |
+| Org: staff accounts | — | `createOrganizationUser` |
+| Dashboard | orders, floor grid, reservations, stock, POs, tickets | quick actions above |
