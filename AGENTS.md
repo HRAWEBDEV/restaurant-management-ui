@@ -28,6 +28,7 @@ Full reference: `docs/design-system.md`. The `ui-guidelines` skill (`.opencode/s
 - **RTL discipline** — `fa` is RTL: use logical utilities (`ms/me`, `ps/pe`, `start/end`, `text-start/end`, `rounded-s/e`, `border-s/e`); never `ml/mr`, `pl/pr`, `left/right`, `text-left/right`.
 - **Components** — primitives only via the shadcn CLI (`base-vega`) into `src/components/ui`; composed app components in `src/components` (PascalCase); providers split into `<name>-context.ts` + `<Name>Provider.tsx`.
 - **i18n** — no user-facing string literals in JSX; dictionary namespaces only (`src/internalization/dictionaries/`), loaders are server-only; `fa` dates via `date-fns-jalali` / `@daypicker/persian`.
+- **Icon buttons need tooltips** — every icon-only button is wrapped in `Tooltip` → `TooltipTrigger render={<Button/>}` → `TooltipContent` (`src/components/ui/tooltip`) with text matching its localized `aria-label`; never a `title` attribute.
 - **Verification gate** — `npm run lint` → `npx tsc --noEmit` → `npm run test:run` before declaring UI work done.
 
 ## Proxy (middleware)

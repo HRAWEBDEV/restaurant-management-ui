@@ -24,6 +24,11 @@ import {
 } from "@/components/ui/dialog";
 import { Spinner } from "@/components/ui/spinner";
 import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
+import {
   Table,
   TableBody,
   TableCell,
@@ -113,14 +118,21 @@ function EditOrganizationAction({
 
   return (
     <Dialog open={isOpen} onOpenChange={setIsOpen}>
-      <Button
-        variant="ghost"
-        size="icon-sm"
-        aria-label={editLabel}
-        onClick={() => setIsOpen(true)}
-      >
-        <PencilIcon />
-      </Button>
+      <Tooltip>
+        <TooltipTrigger
+          render={
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              aria-label={editLabel}
+              onClick={() => setIsOpen(true)}
+            >
+              <PencilIcon />
+            </Button>
+          }
+        />
+        <TooltipContent>{editLabel}</TooltipContent>
+      </Tooltip>
       <DialogContent className="flex max-h-[min(90dvh,40rem)] w-[min(35rem,100%)] flex-col gap-0 overflow-hidden p-0">
         <DialogHeader className="sr-only shrink-0">
           <DialogTitle>{dialogTitle}</DialogTitle>
@@ -150,17 +162,24 @@ function ViewWorkspacesAction({
     : null;
 
   return (
-    <Button
-      variant="ghost"
-      size="icon-sm"
-      aria-label={label}
-      disabled={workspacesHref === null}
-      onClick={() => {
-        if (workspacesHref) router.push(workspacesHref);
-      }}
-    >
-      <LayoutGridIcon />
-    </Button>
+    <Tooltip>
+      <TooltipTrigger
+        render={
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            aria-label={label}
+            disabled={workspacesHref === null}
+            onClick={() => {
+              if (workspacesHref) router.push(workspacesHref);
+            }}
+          >
+            <LayoutGridIcon />
+          </Button>
+        }
+      />
+      <TooltipContent>{label}</TooltipContent>
+    </Tooltip>
   );
 }
 

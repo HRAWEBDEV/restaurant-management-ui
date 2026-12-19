@@ -35,6 +35,11 @@ import { useWorkspaces } from "../services/workspace-context";
 import type { GetWorkspacesResponse } from "../services/workspace-service";
 import { WorkspaceForm } from "./WorkspaceForm";
 import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
+import {
   Combobox,
   ComboboxContent,
   ComboboxEmpty,
@@ -108,14 +113,21 @@ function EditWorkspaceAction({
 
   return (
     <Dialog open={isOpen} onOpenChange={setIsOpen}>
-      <Button
-        variant="ghost"
-        size="icon-sm"
-        aria-label={editLabel}
-        onClick={() => setIsOpen(true)}
-      >
-        <PencilIcon />
-      </Button>
+      <Tooltip>
+        <TooltipTrigger
+          render={
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              aria-label={editLabel}
+              onClick={() => setIsOpen(true)}
+            >
+              <PencilIcon />
+            </Button>
+          }
+        />
+        <TooltipContent>{editLabel}</TooltipContent>
+      </Tooltip>
       <DialogContent className="flex max-h-[min(90dvh,40rem)] w-[min(35rem,100%)] flex-col gap-0 overflow-hidden p-0">
         <DialogHeader className="sr-only shrink-0">
           <DialogTitle>{dialogTitle}</DialogTitle>
@@ -144,28 +156,40 @@ function SetActiveWorkspaceAction({
 
   if (isActive) {
     return (
-      <Button
-        variant="secondary"
-        size="icon-sm"
-        aria-label={activeLabel}
-        title={activeLabel}
-        disabled
-      >
-        <CheckIcon className="text-primary" />
-      </Button>
+      <Tooltip>
+        <TooltipTrigger
+          render={
+            <Button
+              variant="secondary"
+              size="icon-sm"
+              aria-label={activeLabel}
+              disabled
+            >
+              <CheckIcon className="text-primary" />
+            </Button>
+          }
+        />
+        <TooltipContent>{activeLabel}</TooltipContent>
+      </Tooltip>
     );
   }
 
   return (
-    <Button
-      variant="ghost"
-      size="icon-sm"
-      aria-label={setActiveLabel}
-      title={setActiveLabel}
-      onClick={() => switchToWorkspace(organizationId, workspaceId)}
-    >
-      <CircleCheckIcon />
-    </Button>
+    <Tooltip>
+      <TooltipTrigger
+        render={
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            aria-label={setActiveLabel}
+            onClick={() => switchToWorkspace(organizationId, workspaceId)}
+          >
+            <CircleCheckIcon />
+          </Button>
+        }
+      />
+      <TooltipContent>{setActiveLabel}</TooltipContent>
+    </Tooltip>
   );
 }
 

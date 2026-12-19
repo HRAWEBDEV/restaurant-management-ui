@@ -39,6 +39,7 @@ Load these rules whenever touching UI. The full reference with examples lives in
 - Tailwind v4 CSS-first: global theme/variants live in `src/app/globals.css`; no `tailwind.config`.
 - Animations via `tw-animate-css` utilities; keep durations subtle and consistent.
 - Focus visibility: interactive elements keep the default `outline-ring/50` treatment — do not remove focus styles.
+- Icon-only buttons always get a tooltip: wrap the button in `Tooltip` → `TooltipTrigger render={<Button/>}` → `TooltipContent` (from `src/components/ui/tooltip`), with the tooltip text equal to the button's localized `aria-label`. Never use a `title` attribute instead.
 - `cn()` from `src/lib` (or wherever the project's `cn` helper lives) for conditional classes; never string-concatenate class names.
 
 ## 6. Verification gate — run before declaring any UI work done

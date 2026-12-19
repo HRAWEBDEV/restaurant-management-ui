@@ -98,6 +98,7 @@ Arrows/chevrons from lucide point one way. For `dir="rtl"` they must flip (e.g. 
 - **Spacing:** Tailwind scale only (`gap-2`, `p-4`, `mt-6`). Consistent rhythm beats pixel perfection.
 - **Typography:** use `text-*` size utilities and token colors (`text-foreground`, `text-muted-foreground`). Don't set `font-size` in px, don't add new font families without registering them via `next/font/local` in `src/app/[lang]/layout.tsx` and exposing them in `@theme inline`.
 - **Icons:** lucide only (`lucide-react`), sized with Tailwind (`size-4`), stroked by default.
+- **Icon buttons need tooltips:** every icon-only interactive element is wrapped in a `Tooltip` from `src/components/ui/tooltip` (`Tooltip` → `TooltipTrigger render={<Button/>}` → `TooltipContent`), and the tooltip text matches the button's localized `aria-label` (pattern: `src/app/[lang]/(panel)/settings/components/inbox/InboxList.tsx`). A raw `title` attribute is not a substitute.
 - **Motion:** `tw-animate-css` utilities for enter/exit animations (already wired into the primitives). Keep durations subtle; no bounce/spring theatrics in an admin UI.
 - **Focus:** never remove focus styles. The base layer applies `outline-ring/50` globally — keep it that way.
 
