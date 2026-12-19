@@ -5,7 +5,8 @@ import { isActiveLocale } from "@/internalization/localications";
 import { getDictionary } from "@/internalization/dictionaries/meta/dictionary";
 import { OrganizationList } from "@/app/[lang]/(panel)/organizations/components/OrganizationList";
 
-type OrganizationsPageProps = PageProps<"/[lang]/[organizationSlug]/[workspaceSlug]/organizations">;
+type OrganizationsPageProps =
+  PageProps<"/[lang]/[organizationSlug]/[workspaceSlug]/organizations">;
 
 export const instant = false;
 
@@ -29,7 +30,7 @@ export default async function OrganizationsPage({
   if (!isActiveLocale(lang)) notFound();
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-4 p-4 md:p-6">
+    <div className="flex min-h-0 flex-1 flex-col gap-4 p-4">
       <OrganizationList />
     </div>
   );
