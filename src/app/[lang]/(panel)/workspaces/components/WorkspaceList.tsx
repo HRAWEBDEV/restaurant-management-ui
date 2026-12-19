@@ -31,8 +31,29 @@ import {
 import { useWorkspaces } from "../services/workspace-context";
 import type { GetWorkspacesResponse } from "../services/workspace-service";
 import { WorkspaceForm } from "./WorkspaceForm";
+import {
+  Combobox,
+  ComboboxContent,
+  ComboboxEmpty,
+  ComboboxInput,
+  ComboboxItem,
+  ComboboxList,
+} from "@/components/ui/combobox";
+import { Combobox as ComboboxPrimitive } from "@base-ui/react";
 
 type WorkspaceListItem = GetWorkspacesResponse["workspaces"][number];
+type OrganizationFilterValue = "all" | string;
+
+type OrganizationFilterOption = {
+  value: OrganizationFilterValue;
+  label: string;
+};
+
+const ORGANIZATION_FILTER_ALL: OrganizationFilterValue = "all";
+
+function getAllOption(allLabel: string): OrganizationFilterOption {
+  return { value: ORGANIZATION_FILTER_ALL, label: allLabel };
+}
 
 const features = tableFeatures({});
 const helper = createColumnHelper<typeof features, WorkspaceListItem>();
@@ -111,6 +132,44 @@ function WorkspaceList({ className, ...props }: WorkspaceListProps) {
   const dictionary = shared.workspace;
   const list = dictionary.list;
   const { workspaces } = useWorkspaces();
+  const [organizationFilter, setOrganizationFilter] =
+    React.useState<OrganizationFilterValue>(ORGANIZATION_FILTER_ALL);
+
+  const organizationOptions = React.useMemo<OrganizationFilterOption[]>(() => {
+    if (workspaces === null) return [];
+
+    const options = new Map<string, OrganizationFilterOption>();
+
+    for (const item of workspaces) {
+      if (!options.has(item.organization.id)) {
+        options.set(item.organization.id, {
+          value: item.organization.id,
+          label: item.organization.name,
+        });
+      }
+    }
+
+    return [getAllOption(list.organizationFilter.all), ...options.values()];
+  }, [workspaces, list.organizationFilter.all]);
+
+  const organizationFilterItems = React.useMemo(
+    () =>
+      ComboboxPrimitive.createItems(organizationOptions, {
+        getValue: (option) => option.value,
+        getLabel: (option) => option.label,
+      }),
+    [organizationOptions],
+  );
+
+  const visibleWorkspaces = React.useMemo(() => {
+    if (workspaces === null) return EMPTY_WORKSPACES;
+
+    if (organizationFilter === ORGANIZATION_FILTER_ALL) return workspaces;
+
+    return workspaces.filter(
+      (item) => item.organization.id === organizationFilter,
+    );
+  }, [workspaces, organizationFilter]);
 
   const columns = React.useMemo(
     () =>
@@ -163,7 +222,7 @@ function WorkspaceList({ className, ...props }: WorkspaceListProps) {
   const table = useTable({
     features,
     columns,
-    data: workspaces ?? EMPTY_WORKSPACES,
+    data: visibleWorkspaces,
   });
 
   if (workspaces === null) {
@@ -185,48 +244,82 @@ function WorkspaceList({ className, ...props }: WorkspaceListProps) {
   return (
     <div className={cn("flex flex-col gap-4", className)} {...props}>
       <h2 className="text-lg font-semibold">{list.title}</h2>
-      <div className="overflow-hidden rounded-md">
-        <Table className="border-collapse">
-          <TableHeader>
-            {table.getHeaderGroups().map((headerGroup) => (
-              <TableRow key={headerGroup.id}>
-                {headerGroup.headers.map((header) => (
-                  <TableHead
-                    key={header.id}
-                    className={
-                      header.column.id === "actions"
-                        ? "w-12 border bg-muted/50 text-center"
-                        : "border bg-muted/50 text-start"
-                    }
-                  >
-                    {header.isPlaceholder ? null : (
-                      <table.FlexRender header={header} />
-                    )}
-                  </TableHead>
-                ))}
-              </TableRow>
-            ))}
-          </TableHeader>
-          <TableBody>
-            {table.getRowModel().rows.map((row) => (
-              <TableRow key={row.id}>
-                {row.getAllCells().map((cell) => (
-                  <TableCell
-                    key={cell.id}
-                    className={
-                      cell.column.id === "actions"
-                        ? "border text-center"
-                        : "border"
-                    }
-                  >
-                    <table.FlexRender cell={cell} />
-                  </TableCell>
-                ))}
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-      </div>
+      {true ? (
+        <Combobox
+          items={organizationFilterItems}
+          value={organizationFilter}
+          onValueChange={(value) =>
+            setOrganizationFilter(value ?? ORGANIZATION_FILTER_ALL)
+          }
+        >
+          <ComboboxInput
+            className="w-full sm:w-64"
+            placeholder={list.organizationFilter.label}
+            aria-label={list.organizationFilter.label}
+            showClear
+          />
+          <ComboboxContent>
+            <ComboboxList>
+              {organizationOptions.map((option) => (
+                <ComboboxItem key={option.value} value={option.value}>
+                  {option.label}
+                </ComboboxItem>
+              ))}
+            </ComboboxList>
+            <ComboboxEmpty>{list.organizationFilter.notFound}</ComboboxEmpty>
+          </ComboboxContent>
+        </Combobox>
+      ) : null}
+      {visibleWorkspaces.length === 0 ? (
+        <div className="flex justify-center py-8">
+          <p className="text-sm text-muted-foreground">
+            {list.organizationFilter.notFound}
+          </p>
+        </div>
+      ) : (
+        <div className="overflow-hidden rounded-md">
+          <Table className="border-collapse">
+            <TableHeader>
+              {table.getHeaderGroups().map((headerGroup) => (
+                <TableRow key={headerGroup.id}>
+                  {headerGroup.headers.map((header) => (
+                    <TableHead
+                      key={header.id}
+                      className={
+                        header.column.id === "actions"
+                          ? "w-12 border bg-muted/50 text-center"
+                          : "border bg-muted/50 text-start"
+                      }
+                    >
+                      {header.isPlaceholder ? null : (
+                        <table.FlexRender header={header} />
+                      )}
+                    </TableHead>
+                  ))}
+                </TableRow>
+              ))}
+            </TableHeader>
+            <TableBody>
+              {table.getRowModel().rows.map((row) => (
+                <TableRow key={row.id}>
+                  {row.getAllCells().map((cell) => (
+                    <TableCell
+                      key={cell.id}
+                      className={
+                        cell.column.id === "actions"
+                          ? "border text-center"
+                          : "border"
+                      }
+                    >
+                      <table.FlexRender cell={cell} />
+                    </TableCell>
+                  ))}
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </div>
+      )}
     </div>
   );
 }

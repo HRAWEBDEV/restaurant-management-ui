@@ -1,6 +1,7 @@
 import "@testing-library/jest-dom/vitest";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
+  act,
   cleanup,
   fireEvent,
   render,
@@ -100,6 +101,47 @@ const testWorkspaces = [
       userId: "user-1",
       role: "owner" as const,
       joinedAt: "2026-01-01T00:00:00.000Z",
+      addedBy: null,
+    },
+  },
+];
+
+const testOrganizationB: PanelOrganization = {
+  id: "org-2",
+  name: "کافه دُن",
+  slug: "done",
+  logo: null,
+  description: null,
+  createdAt: "2026-03-01T00:00:00.000Z",
+  updatedAt: "2026-03-01T00:00:00.000Z",
+};
+
+const testWorkspaceC: PanelWorkspace = {
+  id: "workspace-3",
+  organizationId: "org-2",
+  name: "کافه مرکزی",
+  slug: "cafe-central",
+  description: null,
+  createdBy: null,
+  createdAt: "2026-03-05T00:00:00.000Z",
+  updatedAt: "2026-03-05T00:00:00.000Z",
+  currency: "EUR",
+  timezone: "Europe/Berlin",
+  businessDayBoundary: "04:00",
+  minorUnits: 2,
+};
+
+const testWorkspacesMultiOrg = [
+  ...testWorkspaces,
+  {
+    workspace: testWorkspaceC,
+    organization: testOrganizationB,
+    member: {
+      id: "member-2",
+      organizationId: "org-2",
+      userId: "user-1",
+      role: "owner" as const,
+      joinedAt: "2026-03-05T00:00:00.000Z",
       addedBy: null,
     },
   },
@@ -242,6 +284,51 @@ describe("WorkspaceList", () => {
 
     expect(getWorkspace).not.toHaveBeenCalled();
     expect(container).not.toBeEmptyDOMElement();
+  });
+
+  it("filters workspaces by organization through the organization combobox", async () => {
+    render(
+      <Providers workspaces={testWorkspacesMultiOrg}>
+        <WorkspaceList />
+      </Providers>,
+    );
+
+    expect(screen.getAllByRole("row")).toHaveLength(4); // 3 data rows + 1 header row
+
+    const filter = screen.getByRole("combobox", {
+      name: sharedFa.workspace.list.organizationFilter.label,
+    });
+
+    act(() => {
+      fireEvent.mouseDown(filter);
+    });
+
+    fireEvent.click(
+      await screen.findByRole("option", { name: testOrganizationB.name }),
+    );
+
+    expect(screen.getByText("کافه مرکزی")).toBeInTheDocument();
+    expect(screen.queryByText("شعبه مرکزی")).not.toBeInTheDocument();
+    expect(screen.queryByText("شعبه شمال")).not.toBeInTheDocument();
+    expect(screen.getAllByRole("row")).toHaveLength(2);
+
+    act(() => {
+      fireEvent.mouseDown(
+        screen.getByRole("combobox", {
+          name: sharedFa.workspace.list.organizationFilter.label,
+        }),
+      );
+    });
+
+    fireEvent.click(
+      await screen.findByRole("option", {
+        name: sharedFa.workspace.list.organizationFilter.all,
+      }),
+    );
+
+    expect(screen.getByText("شعبه مرکزی")).toBeInTheDocument();
+    expect(screen.getByText("کافه مرکزی")).toBeInTheDocument();
+    expect(screen.getAllByRole("row")).toHaveLength(4);
   });
 
   it("opens the edit dialog with the workspace form when the edit action is clicked", async () => {

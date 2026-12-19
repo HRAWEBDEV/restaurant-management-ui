@@ -361,7 +361,12 @@
         "actions": "Actions"
       },
       "edit": "Edit",
-      "empty": "You are not a member of any workspace."
+      "empty": "You are not a member of any workspace.",
+      "organizationFilter": {
+        "label": "Organization filter",
+        "all": "All organizations",
+        "notFound": "No workspaces found for this organization."
+      }
     },
     "members": {
       "title": "Workspace members",
