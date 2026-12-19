@@ -1,4 +1,8 @@
 {
+  "pages": {
+    "organizations": "سازمان‌ها",
+    "workspaces": "فضاهای کاری"
+  },
   "notFound": {
     "title": "صفحه پیدا نشد",
     "description": "صفحه‌ای که به دنبال آن هستید وجود ندارد."

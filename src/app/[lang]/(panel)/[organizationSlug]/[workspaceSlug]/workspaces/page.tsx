@@ -1,11 +1,29 @@
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
 import { isActiveLocale } from "@/internalization/localications";
+import { getDictionary } from "@/internalization/dictionaries/meta/dictionary";
 import { WorkspaceList } from "@/app/[lang]/(panel)/workspaces/components/WorkspaceList";
+
+type WorkspacesPageProps = PageProps<"/[lang]/[organizationSlug]/[workspaceSlug]/workspaces">;
+
+export const instant = false;
+
+export async function generateMetadata({
+  params,
+}: WorkspacesPageProps): Promise<Metadata> {
+  const { lang } = await params;
+
+  if (!isActiveLocale(lang)) return {};
+
+  const dictionary = getDictionary(lang);
+
+  return { title: dictionary.pages.workspaces };
+}
 
 export default async function WorkspacesPage({
   params,
-}: PageProps<"/[lang]/[organizationSlug]/[workspaceSlug]/workspaces">) {
+}: WorkspacesPageProps) {
   const { lang } = await params;
 
   if (!isActiveLocale(lang)) notFound();
