@@ -49,7 +49,7 @@ export default async function PanelLayout({
                 <PermissionsProvider>
                   <BookmarksProvider>
                     <SettingsProvider>
-                      <SidebarProvider>
+                      <SidebarProvider className="h-svh overflow-hidden">
                         <GlobalShortcuts />
                         <AppSidebar
                           labels={{
@@ -64,7 +64,7 @@ export default async function PanelLayout({
                           icon={<UtensilsCrossedIcon className="size-4" />}
                           navItems={getNavItems(dictionary.sidebar.main)}
                         />
-                        <SidebarInset>
+                        <SidebarInset className="min-h-0 overflow-hidden">
                           <header
                             data-slot="panel-header"
                             className="flex h-14 shrink-0 items-center gap-2 border-b transition-[width,height] ease-linear group-has-data-[collapsible=icon]/sidebar-wrapper:h-12"
@@ -93,7 +93,12 @@ export default async function PanelLayout({
                               }}
                             />
                           </header>
-                          {children}
+                          <main
+                            data-slot="panel-content"
+                            className="flex min-h-0 flex-1 flex-col overflow-y-auto"
+                          >
+                            {children}
+                          </main>
                         </SidebarInset>
                       </SidebarProvider>
                     </SettingsProvider>
