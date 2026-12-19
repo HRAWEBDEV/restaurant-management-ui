@@ -11,7 +11,13 @@ function Table({ className, ...props }: React.ComponentProps<"table">) {
     >
       <table
         data-slot="table"
-        className={cn("w-full caption-bottom text-sm", className)}
+        // border-separate (vs Tailwind preflight's border-collapse) so cells own
+        // their borders: sticky headers keep the divide-x separators visible,
+        // and spacing-0 keeps the layout identical to collapse.
+        className={cn(
+          "w-full caption-bottom border-separate border-spacing-0 text-sm",
+          className
+        )}
         {...props}
       />
     </div>
@@ -22,7 +28,8 @@ function TableHeader({ className, ...props }: React.ComponentProps<"thead">) {
   return (
     <thead
       data-slot="table-header"
-      className={cn("[&_tr]:border-b", className)}
+      // border-separate ignores borders on <tr>, so target the header cells
+      className={cn("[&_tr>th]:border-b", className)}
       {...props}
     />
   )
@@ -32,7 +39,9 @@ function TableBody({ className, ...props }: React.ComponentProps<"tbody">) {
   return (
     <tbody
       data-slot="table-body"
-      className={cn("[&_tr:last-child]:border-0", className)}
+      // border-separate ignores borders on <tr>; row separators come from the
+      // cells (see TableRow), so the old last-child border-0 kill is obsolete
+      className={className}
       {...props}
     />
   )
@@ -55,8 +64,10 @@ function TableRow({ className, ...props }: React.ComponentProps<"tr">) {
   return (
     <tr
       data-slot="table-row"
+      // border-separate ignores borders on <tr>, so the row separator is
+      // painted by each cell instead
       className={cn(
-        "border-b transition-colors hover:bg-muted/50 has-aria-expanded:bg-muted/50 data-[state=selected]:bg-muted",
+        "[&>td]:border-b transition-colors hover:bg-muted/50 has-aria-expanded:bg-muted/50 data-[state=selected]:bg-muted",
         className
       )}
       {...props}

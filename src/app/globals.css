@@ -43,6 +43,7 @@
   --color-popover: var(--popover);
   --color-card-foreground: var(--card-foreground);
   --color-card: var(--card);
+  --color-table-header: var(--table-header-background);
   --radius-sm: calc(var(--radius) * 0.6);
   --radius-md: calc(var(--radius) * 0.8);
   --radius-lg: var(--radius);
@@ -93,6 +94,8 @@
   --palette-purple-foreground: oklch(0.985 0.001 293.009);
   --palette-green: oklch(0.596 0.145 163.225);
   --palette-green-foreground: oklch(0.985 0 0);
+  --table-header-background: color-mix(in oklab, var(--muted) 50%, var(--background));
+  --table-header-z-index: 10;
 }
 
 .dark {
@@ -132,6 +135,7 @@
   --palette-sky: oklch(0.443 0.11 240.79);
   --palette-purple: oklch(0.5 0.23 293.009);
   --palette-green: oklch(0.55 0.12 163.225);
+  --table-header-background: color-mix(in oklab, var(--muted) 50%, var(--background));
 }
 
 html[data-accent="purple"] {

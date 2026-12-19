@@ -380,8 +380,8 @@ function WorkspaceList({ className, ...props }: WorkspaceListProps) {
         </div>
       ) : (
         <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-md border [&>[data-slot=table-container]]:min-h-0 [&>[data-slot=table-container]]:flex-1">
-          <Table className="border-collapse">
-            <TableHeader className="sticky top-0 z-10 bg-background">
+          <Table>
+            <TableHeader className="sticky top-0 z-(--table-header-z-index)">
               {table.getHeaderGroups().map((headerGroup) => (
                 <TableRow key={headerGroup.id} className="divide-x">
                   {headerGroup.headers.map((header) => (
@@ -389,8 +389,8 @@ function WorkspaceList({ className, ...props }: WorkspaceListProps) {
                       key={header.id}
                       className={
                         header.column.id === "actions"
-                          ? "w-24 bg-muted/50 text-center"
-                          : "bg-muted/50 text-start"
+                          ? "w-24 bg-table-header text-center"
+                          : "bg-table-header text-start"
                       }
                     >
                       {header.isPlaceholder ? null : (
@@ -401,7 +401,7 @@ function WorkspaceList({ className, ...props }: WorkspaceListProps) {
                 </TableRow>
               ))}
             </TableHeader>
-            <TableBody className="[&_tr:last-child]:border-b">
+            <TableBody>
               {table.getRowModel().rows.map((row) => (
                 <TableRow key={row.id} className="divide-x">
                   {row.getAllCells().map((cell) => (
