@@ -1,7 +1,8 @@
 "use client";
 
 import * as React from "react";
-import { PencilIcon } from "lucide-react";
+import { LayoutGridIcon, PencilIcon } from "lucide-react";
+import { usePathname, useRouter } from "next/navigation";
 import {
   createColumnHelper,
   tableFeatures,
@@ -132,6 +133,37 @@ function EditOrganizationAction({
   );
 }
 
+function ViewWorkspacesAction({
+  organizationId,
+  label,
+}: {
+  organizationId: string;
+  label: string;
+}) {
+  const router = useRouter();
+  const pathname = usePathname();
+
+  // The list is rendered under /[lang]/[organizationSlug]/[workspaceSlug]/organizations;
+  // swap the last segment for the workspaces page of the same scope.
+  const workspacesHref = pathname
+    ? `${pathname.slice(0, pathname.lastIndexOf("/"))}/workspaces?organization=${encodeURIComponent(organizationId)}`
+    : null;
+
+  return (
+    <Button
+      variant="ghost"
+      size="icon-sm"
+      aria-label={label}
+      disabled={workspacesHref === null}
+      onClick={() => {
+        if (workspacesHref) router.push(workspacesHref);
+      }}
+    >
+      <LayoutGridIcon />
+    </Button>
+  );
+}
+
 type OrganizationListProps = React.ComponentProps<"div">;
 
 function OrganizationList({ className, ...props }: OrganizationListProps) {
@@ -143,7 +175,7 @@ function OrganizationList({ className, ...props }: OrganizationListProps) {
   const canEdit = canOrganization("organization:update");
 
   const columns = React.useMemo(() => {
-    const baseColumns = helper.columns([
+    return helper.columns([
       helper.accessor("name", {
         header: list.columns.name,
         cell: ({ row }) => (
@@ -163,28 +195,26 @@ function OrganizationList({ className, ...props }: OrganizationListProps) {
           <OrganizationCreatedAtCell createdAt={row.original.createdAt} />
         ),
       }),
-    ]);
-
-    if (!canEdit) {
-      return baseColumns;
-    }
-
-    return [
-      ...baseColumns,
       helper.display({
         id: "actions",
         header: list.columns.actions,
         cell: ({ row }) => (
-          <div className="flex justify-center">
-            <EditOrganizationAction
+          <div className="flex justify-center gap-1">
+            <ViewWorkspacesAction
               organizationId={row.original.id}
-              editLabel={list.edit}
-              dialogTitle={list.title}
+              label={list.viewWorkspaces}
             />
+            {canEdit ? (
+              <EditOrganizationAction
+                organizationId={row.original.id}
+                editLabel={list.edit}
+                dialogTitle={list.title}
+              />
+            ) : null}
           </div>
         ),
       }),
-    ];
+    ]);
   }, [dictionary, list, canEdit]);
 
   const table = useTable({
@@ -222,7 +252,7 @@ function OrganizationList({ className, ...props }: OrganizationListProps) {
                     key={header.id}
                     className={
                       header.column.id === "actions"
-                        ? "w-12 border bg-muted/50 text-center"
+                        ? "w-24 border bg-muted/50 text-center"
                         : "border bg-muted/50 text-start"
                     }
                   >

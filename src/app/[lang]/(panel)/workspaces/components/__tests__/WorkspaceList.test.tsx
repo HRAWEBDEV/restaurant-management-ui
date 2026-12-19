@@ -21,6 +21,17 @@ import { ActiveWorkspaceContext } from "@/app/[lang]/(panel)/services/active-wor
 import type { ActiveWorkspaceContextValue } from "@/app/[lang]/(panel)/services/active-workspace-context";
 import { createPermissionsContextValue } from "@/test/permissions";
 
+const navigation = vi.hoisted(() => ({
+  search: "",
+  replace: vi.fn(),
+}));
+
+vi.mock("next/navigation", () => ({
+  usePathname: () => "/fa/mehr/central/workspaces",
+  useRouter: () => ({ replace: navigation.replace }),
+  useSearchParams: () => new URLSearchParams(navigation.search),
+}));
+
 vi.mock("../../services/workspace-service", async (importOriginal) => {
   const actual = await importOriginal<
     typeof import("../../services/workspace-service")
@@ -224,6 +235,7 @@ function Providers({
 describe("WorkspaceList", () => {
   beforeEach(() => {
     vi.mocked(getWorkspace).mockResolvedValue(workspaceDetail);
+    navigation.search = "";
   });
 
   afterEach(() => {
@@ -335,6 +347,65 @@ describe("WorkspaceList", () => {
     expect(screen.getByText("شعبه مرکزی")).toBeInTheDocument();
     expect(screen.getByText("کافه مرکزی")).toBeInTheDocument();
     expect(screen.getAllByRole("row")).toHaveLength(4);
+  });
+
+  it("pre-filters the table to the organization passed in the ?organization query", () => {
+    navigation.search = "organization=org-2";
+
+    render(
+      <Providers workspaces={testWorkspacesMultiOrg}>
+        <WorkspaceList />
+      </Providers>,
+    );
+
+    expect(screen.getByText("کافه مرکزی")).toBeInTheDocument();
+    expect(screen.queryByText("شعبه مرکزی")).not.toBeInTheDocument();
+    expect(screen.queryByText("شعبه شمال")).not.toBeInTheDocument();
+    expect(screen.getAllByRole("row")).toHaveLength(2);
+  });
+
+  it("keeps the ?organization query in sync when the filter changes", async () => {
+    render(
+      <Providers workspaces={testWorkspacesMultiOrg}>
+        <WorkspaceList />
+      </Providers>,
+    );
+
+    const filter = screen.getByRole("combobox", {
+      name: sharedFa.workspace.list.organizationFilter.label,
+    });
+
+    act(() => {
+      fireEvent.mouseDown(filter);
+    });
+
+    fireEvent.click(
+      await screen.findByRole("option", { name: testOrganizationB.name }),
+    );
+
+    expect(navigation.replace).toHaveBeenCalledWith(
+      "/fa/mehr/central/workspaces?organization=org-2",
+      { scroll: false },
+    );
+
+    act(() => {
+      fireEvent.mouseDown(
+        screen.getByRole("combobox", {
+          name: sharedFa.workspace.list.organizationFilter.label,
+        }),
+      );
+    });
+
+    fireEvent.click(
+      await screen.findByRole("option", {
+        name: sharedFa.workspace.list.organizationFilter.all,
+      }),
+    );
+
+    expect(navigation.replace).toHaveBeenLastCalledWith(
+      "/fa/mehr/central/workspaces",
+      { scroll: false },
+    );
   });
 
   it("opens the edit dialog with the workspace form when the edit action is clicked", async () => {

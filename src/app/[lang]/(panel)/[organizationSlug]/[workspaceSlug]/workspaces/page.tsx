@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
@@ -30,7 +31,9 @@ export default async function WorkspacesPage({
 
   return (
     <main className="flex flex-col gap-4 p-4 md:p-6">
-      <WorkspaceList />
+      <Suspense fallback={null}>
+        <WorkspaceList />
+      </Suspense>
     </main>
   );
 }

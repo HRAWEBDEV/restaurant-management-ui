@@ -18,6 +18,15 @@ import { LocaleProvider } from "@/internalization/LocaleProvider";
 import { PermissionsContext } from "@/app/[lang]/(panel)/services/permissions-context";
 import { createPermissionsContextValue } from "@/test/permissions";
 
+const navigation = vi.hoisted(() => ({
+  push: vi.fn(),
+}));
+
+vi.mock("next/navigation", () => ({
+  usePathname: () => "/fa/mehr/central/organizations",
+  useRouter: () => ({ push: navigation.push }),
+}));
+
 vi.mock("../../services/organization-service", async (importOriginal) => {
   const actual = await importOriginal<
     typeof import("../../services/organization-service")
@@ -171,20 +180,43 @@ describe("OrganizationList", () => {
     expect(container).not.toBeEmptyDOMElement();
   });
 
-  it("hides the actions column when the user cannot update organizations", () => {
+  it("hides the edit action when the user cannot update organizations", () => {
     render(
       <Providers organizationRole="member">
         <OrganizationList />
       </Providers>,
     );
 
-    const headers = screen.getAllByRole("columnheader");
-    expect(headers).toHaveLength(3);
     expect(
       screen.queryByRole("button", {
         name: sharedFa.organization.list.edit,
       }),
     ).not.toBeInTheDocument();
+    // Viewing workspaces is available to every member.
+    expect(
+      screen.getAllByRole("button", {
+        name: sharedFa.organization.list.viewWorkspaces,
+      }),
+    ).toHaveLength(2);
+  });
+
+  it("navigates to the workspaces page filtered by the organization when the view-workspaces action is clicked", () => {
+    render(
+      <Providers>
+        <OrganizationList />
+      </Providers>,
+    );
+
+    const viewButtons = screen.getAllByRole("button", {
+      name: sharedFa.organization.list.viewWorkspaces,
+    });
+    expect(viewButtons).toHaveLength(2);
+
+    fireEvent.click(viewButtons[0]);
+
+    expect(navigation.push).toHaveBeenCalledWith(
+      "/fa/mehr/central/workspaces?organization=org-1",
+    );
   });
 
   it("opens the edit dialog with the organization form when the edit action is clicked", async () => {

@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { CheckIcon, CircleCheckIcon, PencilIcon } from "lucide-react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
   createColumnHelper,
   tableFeatures,
@@ -175,8 +176,36 @@ function WorkspaceList({ className, ...props }: WorkspaceListProps) {
   const dictionary = shared.workspace;
   const list = dictionary.list;
   const { workspaces } = useWorkspaces();
+  const searchParams = useSearchParams();
+  const router = useRouter();
+  const pathname = usePathname();
+
+  // The organizations list links here with ?organization=<id> to pre-filter
+  // the table to a single organization.
   const [organizationFilter, setOrganizationFilter] =
-    React.useState<OrganizationFilterValue>(ORGANIZATION_FILTER_ALL);
+    React.useState<OrganizationFilterValue>(
+      () => searchParams.get("organization") ?? ORGANIZATION_FILTER_ALL,
+    );
+
+  function handleOrganizationFilterChange(value: string | null) {
+    const next = value ?? ORGANIZATION_FILTER_ALL;
+
+    setOrganizationFilter(next);
+
+    const params = new URLSearchParams(searchParams.toString());
+
+    if (next === ORGANIZATION_FILTER_ALL) {
+      params.delete("organization");
+    } else {
+      params.set("organization", next);
+    }
+
+    const query = params.toString();
+
+    router.replace(query ? `${pathname}?${query}` : pathname, {
+      scroll: false,
+    });
+  }
 
   const organizationOptions = React.useMemo<OrganizationFilterOption[]>(() => {
     if (workspaces === null) return [];
@@ -298,7 +327,7 @@ function WorkspaceList({ className, ...props }: WorkspaceListProps) {
           items={organizationFilterItems}
           value={organizationFilter}
           onValueChange={(value) =>
-            setOrganizationFilter(value ?? ORGANIZATION_FILTER_ALL)
+            handleOrganizationFilterChange(value as string | null)
           }
         >
           <ComboboxInput
