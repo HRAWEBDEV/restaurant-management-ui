@@ -11,6 +11,14 @@
     "confirm": "خروج",
     "cancel": "انصراف"
   },
+  "overlays": {
+    "workspacePicker": {
+      "title": "انتخاب فضای کاری"
+    },
+    "createOrganization": {
+      "title": "ایجاد سازمان"
+    }
+  },
   "sidebar": {
     "main": {
       "diningView": "نمای سالن‌ها",

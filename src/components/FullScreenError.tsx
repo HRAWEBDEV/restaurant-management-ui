@@ -17,7 +17,7 @@ function FullScreenError({ onRetry }: FullScreenErrorProps) {
       <div className="flex size-12 items-center justify-center rounded-full bg-muted">
         <TriangleAlertIcon className="size-6 text-muted-foreground" />
       </div>
-      <div className="space-y-1">
+      <div className="flex flex-col gap-1">
         <h1 className="text-2xl font-bold">{shared.fullScreenError.title}</h1>
         <p className="text-muted-foreground">
           {shared.fullScreenError.description}

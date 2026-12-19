@@ -11,6 +11,14 @@
     "confirm": "Log out",
     "cancel": "Cancel"
   },
+  "overlays": {
+    "workspacePicker": {
+      "title": "Pick a workspace"
+    },
+    "createOrganization": {
+      "title": "Create organization"
+    }
+  },
   "sidebar": {
     "main": {
       "diningView": "Dining view",

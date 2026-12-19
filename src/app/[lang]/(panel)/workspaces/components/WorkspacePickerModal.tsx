@@ -8,7 +8,11 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 
+import { useDictionary } from "@/services/dictionary-context";
+
 function WorkspacePickerModal() {
+  const { shared } = useDictionary();
+
   return (
     <Dialog open>
       <DialogContent
@@ -17,7 +21,9 @@ function WorkspacePickerModal() {
       >
         <DialogHeader>
           {/* placeholder — picker content will be completed later */}
-          <DialogTitle />
+          <DialogTitle className="sr-only">
+            {shared.overlays.workspacePicker.title}
+          </DialogTitle>
           <DialogDescription />
         </DialogHeader>
       </DialogContent>

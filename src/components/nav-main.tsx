@@ -145,7 +145,7 @@ export function NavSearch({
                     aria-pressed={onlyBookmarks}
                     data-only-bookmarks={onlyBookmarks}
                     onClick={onToggleBookmarks}
-                    className="text-neutral-500/60 data-[only-bookmarks='true']:text-amber-500"
+                    className="text-neutral-500/60 data-[only-bookmarks='true']:text-bookmark"
                   >
                     <FaBookBookmark className="size-4" />
                   </Button>
@@ -279,7 +279,7 @@ export function NavMain({
                           className={cn(
                             "ms-auto inline-flex shrink-0 items-center justify-center rounded-xs text-neutral-500/60 outline-hidden hover:text-neutral-500 focus-visible:ring-2 focus-visible:ring-sidebar-ring",
                             bookmarkedUrls?.has(subItem.url) &&
-                              "text-amber-500",
+                              "text-bookmark",
                           )}
                         >
                           <FaBookBookmark className="size-4!" />
@@ -330,7 +330,7 @@ export function NavMain({
                   }}
                   className={cn(
                     "ms-auto inline-flex shrink-0 items-center justify-center rounded-xs text-neutral-500/60 outline-hidden hover:text-neutral-500 focus-visible:ring-2 focus-visible:ring-sidebar-ring",
-                    bookmarkedUrls?.has(item.url) && "text-amber-500",
+                    bookmarkedUrls?.has(item.url) && "text-bookmark",
                   )}
                 >
                   <FaBookBookmark className="size-4! group-data-[collapsible=icon]:size-3!" />

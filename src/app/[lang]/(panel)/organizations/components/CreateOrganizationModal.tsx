@@ -8,7 +8,11 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 
+import { useDictionary } from "@/services/dictionary-context";
+
 function CreateOrganizationModal() {
+  const { shared } = useDictionary();
+
   return (
     <Dialog open>
       <DialogContent
@@ -17,7 +21,9 @@ function CreateOrganizationModal() {
       >
         <DialogHeader>
           {/* placeholder — organization creation form will be completed later */}
-          <DialogTitle />
+          <DialogTitle className="sr-only">
+            {shared.overlays.createOrganization.title}
+          </DialogTitle>
           <DialogDescription />
         </DialogHeader>
       </DialogContent>

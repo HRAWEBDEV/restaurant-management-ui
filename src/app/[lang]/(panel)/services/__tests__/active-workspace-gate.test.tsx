@@ -1,6 +1,11 @@
 import "@testing-library/jest-dom/vitest";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { cleanup, render, screen } from "@testing-library/react";
+import metaFa from "@/internalization/dictionaries/meta/fa.json";
+import settingsFa from "@/internalization/dictionaries/settings/fa.json";
+import shortcutsFa from "@/internalization/dictionaries/shortcuts/fa.json";
+import sharedFa from "@/internalization/dictionaries/shared/fa.json";
+import { DictionaryProvider } from "@/services/DictionaryProvider";
 
 import type { PanelOrganization } from "../../organizations/services/organization-service";
 
@@ -52,20 +57,27 @@ function renderGate(
   } = {},
 ) {
   return render(
-    <OrganizationContext.Provider
-      value={{
-        ...organizationContextValue,
-        ...options.organizationContextValue,
-      }}
+    <DictionaryProvider
+      meta={metaFa}
+      shared={sharedFa}
+      settings={settingsFa}
+      shortcuts={shortcutsFa}
     >
-      <WorkspaceContext.Provider
-        value={{ ...workspaceContextValue, ...options.workspaceContextValue }}
+      <OrganizationContext.Provider
+        value={{
+          ...organizationContextValue,
+          ...options.organizationContextValue,
+        }}
       >
-        <ActiveWorkspaceGate>
-          <div data-testid="gate-children">panel</div>
-        </ActiveWorkspaceGate>
-      </WorkspaceContext.Provider>
-    </OrganizationContext.Provider>,
+        <WorkspaceContext.Provider
+          value={{ ...workspaceContextValue, ...options.workspaceContextValue }}
+        >
+          <ActiveWorkspaceGate>
+            <div data-testid="gate-children">panel</div>
+          </ActiveWorkspaceGate>
+        </WorkspaceContext.Provider>
+      </OrganizationContext.Provider>
+    </DictionaryProvider>,
   );
 }
 
