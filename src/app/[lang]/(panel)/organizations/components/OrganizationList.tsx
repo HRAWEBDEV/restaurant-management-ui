@@ -283,7 +283,7 @@ function OrganizationList({ className, ...props }: OrganizationListProps) {
               </TableRow>
             ))}
           </TableHeader>
-          <TableBody>
+          <TableBody className="[&_tr:last-child]:border-b">
             {table.getRowModel().rows.map((row) => (
               <TableRow key={row.id} className="divide-x">
                 {row.getAllCells().map((cell) => (
