@@ -18,6 +18,7 @@ import { DictionaryProvider } from "@/services/DictionaryProvider";
 import { LocaleProvider } from "@/internalization/LocaleProvider";
 import { PermissionsContext } from "@/app/[lang]/(panel)/services/permissions-context";
 import { ActiveWorkspaceContext } from "@/app/[lang]/(panel)/services/active-workspace-context";
+import type { ActiveWorkspaceContextValue } from "@/app/[lang]/(panel)/services/active-workspace-context";
 import { createPermissionsContextValue } from "@/test/permissions";
 
 vi.mock("../../services/workspace-service", async (importOriginal) => {
@@ -171,10 +172,15 @@ const workspaceDetail = {
 
 type ProvidersProps = {
   workspaces?: typeof testWorkspaces | null;
+  switchToWorkspace?: ActiveWorkspaceContextValue["switchToWorkspace"];
   children: React.ReactNode;
 };
 
-function Providers({ workspaces = testWorkspaces, children }: ProvidersProps) {
+function Providers({
+  workspaces = testWorkspaces,
+  switchToWorkspace = vi.fn(),
+  children,
+}: ProvidersProps) {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
   });
@@ -193,7 +199,7 @@ function Providers({ workspaces = testWorkspaces, children }: ProvidersProps) {
               value={{
                 activeOrganization: testOrganization,
                 activeWorkspace: testWorkspaceA,
-                switchToWorkspace: vi.fn(),
+                switchToWorkspace,
               }}
             >
               <WorkspaceContext.Provider
@@ -358,5 +364,43 @@ describe("WorkspaceList", () => {
     );
     expect(nameInput).toHaveValue("شعبه مرکزی");
     expect(nameInput).toBeEnabled();
+  });
+
+  it("switches to a workspace through the set-active action of a non-active row", () => {
+    const switchToWorkspace = vi.fn();
+
+    render(
+      <Providers switchToWorkspace={switchToWorkspace}>
+        <WorkspaceList />
+      </Providers>,
+    );
+
+    // `testWorkspaceA` is the active workspace, so only the other row
+    // offers a clickable set-active action.
+    const setActiveButtons = screen.getAllByRole("button", {
+      name: sharedFa.workspace.list.setActive,
+    });
+    expect(setActiveButtons).toHaveLength(1);
+
+    fireEvent.click(setActiveButtons[0]);
+
+    expect(switchToWorkspace).toHaveBeenCalledWith(
+      testWorkspaceB.organizationId,
+      testWorkspaceB.id,
+    );
+  });
+
+  it("renders the set-active action of the active workspace disabled", () => {
+    render(
+      <Providers>
+        <WorkspaceList />
+      </Providers>,
+    );
+
+    const activeButtons = screen.getAllByRole("button", {
+      name: sharedFa.workspace.list.active,
+    });
+    expect(activeButtons).toHaveLength(1);
+    expect(activeButtons[0]).toBeDisabled();
   });
 });

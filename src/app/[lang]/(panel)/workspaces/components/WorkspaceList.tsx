@@ -1,12 +1,14 @@
 "use client";
 
 import * as React from "react";
-import { PencilIcon } from "lucide-react";
+import { CheckIcon, CircleCheckIcon, PencilIcon } from "lucide-react";
 import {
   createColumnHelper,
   tableFeatures,
   useTable,
 } from "@tanstack/react-table";
+
+import { useActiveWorkspace } from "@/app/[lang]/(panel)/services/active-workspace-context";
 
 import { useDateFns } from "@/hooks/use-date-fns";
 import { cn } from "@/lib/utils";
@@ -125,6 +127,47 @@ function EditWorkspaceAction({
   );
 }
 
+function SetActiveWorkspaceAction({
+  workspaceId,
+  organizationId,
+  setActiveLabel,
+  activeLabel,
+}: {
+  workspaceId: string;
+  organizationId: string;
+  setActiveLabel: string;
+  activeLabel: string;
+}) {
+  const { activeWorkspace, switchToWorkspace } = useActiveWorkspace();
+  const isActive = activeWorkspace?.id === workspaceId;
+
+  if (isActive) {
+    return (
+      <Button
+        variant="secondary"
+        size="icon-sm"
+        aria-label={activeLabel}
+        title={activeLabel}
+        disabled
+      >
+        <CheckIcon className="text-primary" />
+      </Button>
+    );
+  }
+
+  return (
+    <Button
+      variant="ghost"
+      size="icon-sm"
+      aria-label={setActiveLabel}
+      title={setActiveLabel}
+      onClick={() => switchToWorkspace(organizationId, workspaceId)}
+    >
+      <CircleCheckIcon />
+    </Button>
+  );
+}
+
 type WorkspaceListProps = React.ComponentProps<"div">;
 
 function WorkspaceList({ className, ...props }: WorkspaceListProps) {
@@ -206,7 +249,13 @@ function WorkspaceList({ className, ...props }: WorkspaceListProps) {
           id: "actions",
           header: list.columns.actions,
           cell: ({ row }) => (
-            <div className="flex justify-center">
+            <div className="flex justify-center gap-1">
+              <SetActiveWorkspaceAction
+                workspaceId={row.original.workspace.id}
+                organizationId={row.original.organization.id}
+                setActiveLabel={list.setActive}
+                activeLabel={list.active}
+              />
               <EditWorkspaceAction
                 workspaceId={row.original.workspace.id}
                 editLabel={list.edit}
@@ -287,7 +336,7 @@ function WorkspaceList({ className, ...props }: WorkspaceListProps) {
                       key={header.id}
                       className={
                         header.column.id === "actions"
-                          ? "w-12 border bg-muted/50 text-center"
+                          ? "w-24 border bg-muted/50 text-center"
                           : "border bg-muted/50 text-start"
                       }
                     >

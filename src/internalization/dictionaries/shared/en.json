@@ -361,6 +361,8 @@
         "actions": "Actions"
       },
       "edit": "Edit",
+      "setActive": "Set active",
+      "active": "Active",
       "empty": "You are not a member of any workspace.",
       "organizationFilter": {
         "label": "Organization filter",

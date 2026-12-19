@@ -361,6 +361,8 @@
         "actions": "عملیات"
       },
       "edit": "ویرایش",
+      "setActive": "فعال‌سازی",
+      "active": "فعال",
       "empty": "شما عضو هیچ فضای کاری نیستید.",
       "organizationFilter": {
         "label": "فیلتر سازمان",
