@@ -26,7 +26,7 @@ Full reference: `docs/design-system.md`. The `ui-guidelines` skill (`.opencode/s
 
 - **Tokens only** — never hardcode colors/radii/shadows/fonts in components; rebrand by editing the token values in `src/app/globals.css` (`:root` / `.dark`).
 - **RTL discipline** — `fa` is RTL: use logical utilities (`ms/me`, `ps/pe`, `start/end`, `text-start/end`, `rounded-s/e`, `border-s/e`); never `ml/mr`, `pl/pr`, `left/right`, `text-left/right`.
-- **Components** — primitives only via the shadcn CLI (`base-vega`) into `src/components/ui`; composed app components in `src/components` (PascalCase); providers split into `<name>-context.ts` + `<Name>Provider.tsx`.
+- **Components** — primitives only via the shadcn CLI (`base-vega`) into `src/components/ui`; composed app components in `src/components` (kebab-case files); providers split into `<name>-context.ts` + `<Name>Provider.tsx`.
 - **i18n** — no user-facing string literals in JSX; dictionary namespaces only (`src/internalization/dictionaries/`), loaders are server-only; `fa` dates via `date-fns-jalali` / `@daypicker/persian`.
 - **Icon buttons need tooltips** — every icon-only button is wrapped in `Tooltip` → `TooltipTrigger render={<Button/>}` → `TooltipContent` (`src/components/ui/tooltip`) with text matching its localized `aria-label`; never a `title` attribute.
 - **Verification gate** — `npm run lint` → `npx tsc --noEmit` → `npm run test:run` before declaring UI work done.
@@ -66,9 +66,9 @@ Full reference: `docs/design-system.md`. The `ui-guidelines` skill (`.opencode/s
 
 ## i18n (hard-won)
 
-- Locales: `fa` is default and the only **active** locale; `en` exists but `active: false`. `fa` is **RTL** with a **Jalali calendar** — use `date-fns-jalali` / `@daypicker/persian` for fa date work, not plain `date-fns`/`react-day-picker`.
+- Locales: `fa` is default (RTL, Jalali calendar); `en` is also active (LTR). Use `date-fns-jalali` / `@daypicker/persian` for fa date work, not plain `date-fns`/`react-day-picker`.
 - Config in `src/internalization/localications.ts` (note the misspelling — don't "fix" without renaming imports). Dictionaries per namespace: `src/internalization/dictionaries/<namespace>/` containing `fa.json`, `en.json`, and a `dictionary.ts` that imports `server-only` and exports `getDictionary(locale)`. Dictionary types are derived from the **`fa` JSON shape** (so an `en.json` that drifts from `fa.json` fails typecheck at build).
-- Shared dictionaries (`meta`, `shared`) reach client components via `<DictionaryProvider>` (`src/services/DictionaryProvider.tsx`, split into `dictionary-context.ts`), mounted in `src/app/[lang]/layout.tsx` — server layout calls the `server-only` loaders and passes the plain objects as props; consume with `useDictionary()` from `src/services/dictionary-context.ts`. To share another namespace: add the dictionary namespace, import its `Dictionary` type in `dictionary-context.ts` (type-only — erased, so `server-only` never leaks), add a prop/context key, and pass it in the `[lang]` layout.
+- Shared dictionaries (`meta`, `shared`, `settings`, `shortcuts`) reach client components via `<DictionaryProvider>` (`src/services/DictionaryProvider.tsx`, split into `dictionary-context.ts`), mounted in `src/app/[lang]/layout.tsx` — server layout calls the `server-only` loaders and passes the plain objects as props; consume with `useDictionary()` from `src/services/dictionary-context.ts`. To share another namespace: add the dictionary namespace, import its `Dictionary` type in `dictionary-context.ts` (type-only — erased, so `server-only` never leaks), add a prop/context key, and pass it in the `[lang]` layout.
 - Adding translated strings = create a new namespace directory in that pattern; loaders are server-only so dictionaries cannot leak into client components.
 - Zod default validation messages are English — never let them surface in the UI. Build form schemas through a factory that takes localized messages from the dictionary (see `createSignInFormSchema` in `(auth)/schemas/sign-in-schema.ts`).
 
@@ -78,14 +78,14 @@ Full reference: `docs/design-system.md`. The `ui-guidelines` skill (`.opencode/s
 - Commits/PR titles follow [Conventional Commits](https://www.conventionalcommits.org): `feat:`, `fix:`, `chore:`, `docs:`, etc. (scope optional). `feat:` → MINOR, `fix:` → PATCH, `BREAKING CHANGE:` footer → MAJOR.
 - Releases are automated by release-please (`.github/workflows/release-please.yml`): it opens/updates a Release PR with the version bump + `CHANGELOG.md` entries; a release happens when a human merges that PR. Do not bump versions or write changelog sections manually.
 - This requires the repo setting "Allow GitHub Actions to create and approve pull requests" (Settings → Actions → General → Workflow permissions); if it gets disabled (or overridden by an org-level policy), release-please fails with "GitHub Actions is not permitted to create or approve pull requests".
-- The app version is injected at build time: `next.config.ts` reads `package.json` and exposes it as `process.env.APP_VERSION` (via the `env` config, always bundled). Read it in app code through `getAppVersion()` from `src/lib/version.ts` (fallback `"unknown"` when unset); UI display via `<AppVersion />` in `src/components`.
+- The app version is injected at build time: `next.config.ts` reads `package.json` and exposes it as `process.env.APP_VERSION` (via the `env` config, always bundled). Read it in app code through `getAppVersion()` from `src/lib/version.ts` (fallback `"unknown"` when unset); UI display is available via `<AppVersion />` in `src/components` (not mounted on any page yet).
 
 ## Conventions (hard rules)
 
 1. Always create a `__tests__` directory inside the directory being tested (e.g. tests for `src/utils/cookies.ts` go in `src/utils/__tests__/`).
 2. Export at the end of the file when there are multiple exports.
 3. Always export types separately (a dedicated `export type { ... }` statement, not inline with value exports).
-4. Create React components with PascalCase naming (files named after the component, e.g. `src/components/AppVersion.tsx`).
+4. Create React components with files named after the component in kebab-case (e.g. `src/components/app-version.tsx`); provider components keep PascalCase filenames (see rule 5).
 5. Providers are always split into two files: `<name>Context` and `<name>Provider`. Only the provider is a React component (PascalCase file, e.g. `src/internalization/LocaleProvider.tsx`); the context file is a plain `.ts` module (kebab-case, e.g. `src/internalization/locale-context.ts`) that creates the context and its utilities (context object, hook, types).
 6. Keep docs in sync: if a change makes `README.md` or any section of this file outdated, update it, and document any new setup, conventions, or features worth remembering in the appropriate place (`README.md` for user-facing setup, `AGENTS.md` for agent-facing conventions) in the same change set.
 7. Doc audit after significant milestones (new route group, new infrastructure, dependency changes, or an accumulation of feature work): re-scan the project and verify every claim in `README.md` and this file against reality — update stale claims, document missed additions, and prune over-grown sections. Don't audit after every small change.

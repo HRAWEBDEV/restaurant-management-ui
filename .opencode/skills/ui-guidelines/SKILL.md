@@ -24,7 +24,7 @@ Load these rules whenever touching UI. The full reference with examples lives in
 ## 3. Component layering
 
 - UI primitives: ONLY via the shadcn CLI (`npx shadcn add ...`) into `src/components/ui`, style `base-vega`. Do not hand-write primitives or copy from other registries.
-- Composed app components: `src/components/`, PascalCase files named after the component (e.g. `AppVersion.tsx`).
+- Composed app components: `src/components/`, kebab-case files named after the component (e.g. `app-version.tsx`); provider components are the PascalCase exception (`<Name>Provider.tsx`).
 - Providers are always split: `<name>Context` (plain kebab-case `.ts` context module with hook + types) and `<Name>Provider.tsx` (the only React component).
 - Client vs server: components that need state/handlers are `"use client"`; pages/layouts stay server components by default.
 
@@ -32,7 +32,7 @@ Load these rules whenever touching UI. The full reference with examples lives in
 
 - All user-facing strings come from a dictionary namespace under `src/internalization/dictionaries/<namespace>/` (`fa.json`, `en.json`, `dictionary.ts` with `getDictionary`). Create a new namespace following the existing pattern when needed.
 - Dictionary loaders are server-only (`server-only` import) — translated strings must be passed down as props to client components, never imported there.
-- `en` exists but `active: false`; keep dictionaries in sync anyway.
+- `en` is active too (LTR); keep dictionaries in sync anyway.
 
 ## 5. Styling conventions
 

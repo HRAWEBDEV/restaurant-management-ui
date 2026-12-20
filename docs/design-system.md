@@ -2,7 +2,7 @@
 
 The deep reference for UI rules in this project. Agents get the short version via the `ui-guidelines` skill (`.opencode/skills/ui-guidelines/SKILL.md`); this document explains the "why" and gives examples.
 
-**Stack:** Next.js 16 (Turbopack) · React 19 · Tailwind CSS v4 (CSS-first, no config file) · shadcn/ui (`base-vega` style, with a brand-blue `--primary` token override) · Radix primitives · lucide icons.
+**Stack:** Next.js 16 (Turbopack) · React 19 · Tailwind CSS v4 (CSS-first, no config file) · shadcn/ui (`base-vega` style, with a brand-blue `--primary` token override) · Base UI primitives (`@base-ui/react`) · lucide icons.
 
 ---
 
@@ -11,13 +11,13 @@ The deep reference for UI rules in this project. Agents get the short version vi
 ```
 src/app/            → routes, layouts, pages (server components by default)
 src/components/ui/  → UI primitives (shadcn CLI output — DO NOT hand-edit beyond thin glue)
-src/components/     → composed app components (PascalCase, e.g. AppVersion.tsx)
+src/components/     → composed app components (kebab-case, e.g. app-version.tsx)
 ```
 
 Rules:
 
 - **Primitives** are added only through the shadcn CLI: `npx shadcn@latest add button`. The registry style is `base-vega` (see `components.json`). Do not copy component code from other registries or older shadcn versions.
-- **Composed components** combine primitives + app logic. PascalCase file named after the component. Co-located tests go in a `__tests__/` directory *inside the component's directory* (e.g. `src/components/__tests__/`).
+- **Composed components** combine primitives + app logic. Kebab-case file named after the component (providers are the PascalCase exception, e.g. `ActiveWorkspaceProvider.tsx`). Co-located tests go in a `__tests__/` directory *inside the component's directory* (e.g. `src/components/__tests__/`).
 - **Providers** are always split into two files:
   - `<name>-context.ts` — plain `.ts` module: context object, `useXxx()` hook, types.
   - `<Name>Provider.tsx` — the only React component, PascalCase file.
@@ -71,7 +71,7 @@ All values are `oklch` (light in `:root`, dark in `.dark`). The `.dark` class va
 
 ## 3. RTL discipline (the default locale is `fa`, RTL)
 
-Persian is the primary and only active locale (`en` exists but `active: false`). The `<html dir>` is RTL — physical-direction utilities will silently break for Persian users.
+Persian (`fa`) is the primary locale (RTL) and the redirect default; `en` is also active (LTR). The `<html dir>` is RTL for `fa` — physical-direction utilities will silently break for Persian users.
 
 ### Use logical utilities, always
 

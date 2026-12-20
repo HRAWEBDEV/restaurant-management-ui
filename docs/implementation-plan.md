@@ -1,6 +1,6 @@
 # Implementation Plan — UI Pages & Functionalities
 
-Derived from the engine's API surface (165 operationIds across 34 route files in
+Derived from the engine's API surface (166 operationIds across 34 route files in
 `restaurant-management-engine/src/v1/api/routes/`), its permission model, and the
 state machines documented in `restaurant-management-engine/docs/`. This is the
 source-of-truth plan for every page we will implement.
@@ -15,13 +15,14 @@ source-of-truth plan for every page we will implement.
 | Organizations list + create + logo, members, role management | ✅ Built |
 | Workspaces list + create/edit dialog, members | ✅ Built |
 | Invitations (send / inbox accept–decline) | ✅ Built (org side + dialogs) |
-| Panel shell: sidebar, workspace switcher, search, bookmarks, settings dialog (appearance / language / shortcuts / devices), theme, RTL | ✅ Built |
+| Panel shell: sidebar, workspace switcher, search, bookmarks, settings dialog (appearance / language / shortcuts / devices / invitations inbox), theme, RTL | ✅ Built |
 | Tenant header sync, permissions provider, user provider, history, shortcuts | ✅ Built |
 | **Workspace home** | ❌ Placeholder (`<>test</>`) |
 | **All operational pages** | ❌ Not started |
 
 Current sidebar nav (`(panel)/utils/nav-items.ts`): `dining-view`, `tables-rack`,
-`new-order`, `settings` (→ organizations, workspaces). This plan expands that list.
+`new-order`, `settings` (→ organizations, workspaces, members, workspace-members).
+This plan expands that list.
 
 ### URL convention
 
