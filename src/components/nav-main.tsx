@@ -241,7 +241,7 @@ export function NavMain({
                 <ChevronRightIcon className="ms-auto transition-transform duration-200 group-data-open/collapsible:rotate-90 rtl:-scale-x-100 rtl:group-data-open/collapsible:-rotate-90" />
               </CollapsibleTrigger>
               <CollapsibleContent>
-                <SidebarMenuSub className="pe-0">
+                <SidebarMenuSub className="pe-0 border-0">
                   {item.items.map((subItem) => (
                     <SidebarMenuSubItem key={subItem.title}>
                       <SidebarMenuSubButton
@@ -278,8 +278,7 @@ export function NavMain({
                           }}
                           className={cn(
                             "ms-auto inline-flex shrink-0 items-center justify-center rounded-xs text-neutral-500/60 outline-hidden hover:text-neutral-500 focus-visible:ring-2 focus-visible:ring-sidebar-ring",
-                            bookmarkedUrls?.has(subItem.url) &&
-                              "text-bookmark",
+                            bookmarkedUrls?.has(subItem.url) && "text-bookmark",
                           )}
                         >
                           <FaBookBookmark className="size-4!" />
