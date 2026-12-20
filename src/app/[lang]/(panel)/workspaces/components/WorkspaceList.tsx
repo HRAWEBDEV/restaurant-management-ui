@@ -391,9 +391,12 @@ function WorkspaceList({ className, ...props }: WorkspaceListProps) {
   }
 
   return (
-    <div className={cn("flex min-h-0 flex-1 flex-col gap-4", className)} {...props}>
+    <div
+      className={cn("flex min-h-0 flex-1 flex-col gap-4", className)}
+      {...props}
+    >
       <h2 className="text-lg font-semibold">{list.title}</h2>
-      {true ? (
+      <div className="grid gap-3 sm:grid-cols-3">
         <Combobox
           items={organizationFilterItems}
           value={organizationFilter}
@@ -402,7 +405,6 @@ function WorkspaceList({ className, ...props }: WorkspaceListProps) {
           }
         >
           <ComboboxInput
-            className="w-full sm:w-64"
             placeholder={list.organizationFilter.label}
             aria-label={list.organizationFilter.label}
             showClear
@@ -418,7 +420,7 @@ function WorkspaceList({ className, ...props }: WorkspaceListProps) {
             <ComboboxEmpty>{list.organizationFilter.notFound}</ComboboxEmpty>
           </ComboboxContent>
         </Combobox>
-      ) : null}
+      </div>
       {visibleWorkspaces.length === 0 ? (
         <div className="flex justify-center py-8">
           <p className="text-sm text-muted-foreground">
@@ -454,7 +456,9 @@ function WorkspaceList({ className, ...props }: WorkspaceListProps) {
                   {row.getAllCells().map((cell) => (
                     <TableCell
                       key={cell.id}
-                      className={cell.column.id === "actions" ? "text-center" : undefined}
+                      className={
+                        cell.column.id === "actions" ? "text-center" : undefined
+                      }
                     >
                       <table.FlexRender cell={cell} />
                     </TableCell>
