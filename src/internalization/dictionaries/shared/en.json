@@ -183,6 +183,7 @@
       },
       "edit": "Edit",
       "viewWorkspaces": "View workspaces",
+      "viewMembers": "View members",
       "empty": "You are not a member of any organization yet.",
       "errors": {
         "generic": "Failed to load the organizations. Please try again."
@@ -381,6 +382,7 @@
       "edit": "Edit",
       "setActive": "Set active",
       "active": "Active",
+      "viewMembers": "View members",
       "empty": "You are not a member of any workspace.",
       "organizationFilter": {
         "label": "Organization filter",

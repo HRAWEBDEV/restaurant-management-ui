@@ -1,7 +1,12 @@
 "use client";
 
 import * as React from "react";
-import { CheckIcon, CircleCheckIcon, PencilIcon } from "lucide-react";
+import {
+  CheckIcon,
+  CircleCheckIcon,
+  PencilIcon,
+  UsersIcon,
+} from "lucide-react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
   createColumnHelper,
@@ -193,6 +198,44 @@ function SetActiveWorkspaceAction({
   );
 }
 
+function ViewWorkspaceMembersAction({
+  workspaceId,
+  label,
+}: {
+  workspaceId: string;
+  label: string;
+}) {
+  const router = useRouter();
+  const pathname = usePathname();
+
+  // The list is rendered under /[lang]/[organizationSlug]/[workspaceSlug]/workspaces;
+  // swap the last segment for the workspace members page of the same scope.
+  const membersHref = pathname
+    ? `${pathname.slice(0, pathname.lastIndexOf("/"))}/workspace-members?workspace=${encodeURIComponent(workspaceId)}`
+    : null;
+
+  return (
+    <Tooltip>
+      <TooltipTrigger
+        render={
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            aria-label={label}
+            disabled={membersHref === null}
+            onClick={() => {
+              if (membersHref) router.push(membersHref);
+            }}
+          >
+            <UsersIcon />
+          </Button>
+        }
+      />
+      <TooltipContent>{label}</TooltipContent>
+    </Tooltip>
+  );
+}
+
 type WorkspaceListProps = React.ComponentProps<"div">;
 
 function WorkspaceList({ className, ...props }: WorkspaceListProps) {
@@ -303,6 +346,10 @@ function WorkspaceList({ className, ...props }: WorkspaceListProps) {
           header: list.columns.actions,
           cell: ({ row }) => (
             <div className="flex justify-center gap-1">
+              <ViewWorkspaceMembersAction
+                workspaceId={row.original.workspace.id}
+                label={list.viewMembers}
+              />
               <SetActiveWorkspaceAction
                 workspaceId={row.original.workspace.id}
                 organizationId={row.original.organization.id}
@@ -389,7 +436,7 @@ function WorkspaceList({ className, ...props }: WorkspaceListProps) {
                       key={header.id}
                       className={
                         header.column.id === "actions"
-                          ? "w-24 bg-table-header text-center"
+                          ? "w-32 bg-table-header text-center"
                           : "bg-table-header text-start"
                       }
                     >

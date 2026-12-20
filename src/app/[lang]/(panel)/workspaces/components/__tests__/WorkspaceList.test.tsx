@@ -24,11 +24,12 @@ import { createPermissionsContextValue } from "@/test/permissions";
 const navigation = vi.hoisted(() => ({
   search: "",
   replace: vi.fn(),
+  push: vi.fn(),
 }));
 
 vi.mock("next/navigation", () => ({
   usePathname: () => "/fa/mehr/central/workspaces",
-  useRouter: () => ({ replace: navigation.replace }),
+  useRouter: () => ({ replace: navigation.replace, push: navigation.push }),
   useSearchParams: () => new URLSearchParams(navigation.search),
 }));
 
@@ -405,6 +406,25 @@ describe("WorkspaceList", () => {
     expect(navigation.replace).toHaveBeenLastCalledWith(
       "/fa/mehr/central/workspaces",
       { scroll: false },
+    );
+  });
+
+  it("navigates to the workspace members page filtered by the workspace when the view-members action is clicked", () => {
+    render(
+      <Providers>
+        <WorkspaceList />
+      </Providers>,
+    );
+
+    const viewMembersButtons = screen.getAllByRole("button", {
+      name: sharedFa.workspace.list.viewMembers,
+    });
+    expect(viewMembersButtons).toHaveLength(2);
+
+    fireEvent.click(viewMembersButtons[0]);
+
+    expect(navigation.push).toHaveBeenCalledWith(
+      "/fa/mehr/central/workspace-members?workspace=workspace-1",
     );
   });
 

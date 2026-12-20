@@ -219,6 +219,25 @@ describe("OrganizationList", () => {
     );
   });
 
+  it("navigates to the organization members page filtered by the organization when the view-members action is clicked", () => {
+    render(
+      <Providers>
+        <OrganizationList />
+      </Providers>,
+    );
+
+    const viewMembersButtons = screen.getAllByRole("button", {
+      name: sharedFa.organization.list.viewMembers,
+    });
+    expect(viewMembersButtons).toHaveLength(2);
+
+    fireEvent.click(viewMembersButtons[0]);
+
+    expect(navigation.push).toHaveBeenCalledWith(
+      "/fa/mehr/central/members?organization=org-1",
+    );
+  });
+
   it("opens the edit dialog with the organization form when the edit action is clicked", async () => {
     render(
       <Providers>

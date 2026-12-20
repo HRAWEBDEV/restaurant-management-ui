@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { LayoutGridIcon, PencilIcon } from "lucide-react";
+import { LayoutGridIcon, PencilIcon, UsersIcon } from "lucide-react";
 import { usePathname, useRouter } from "next/navigation";
 import {
   createColumnHelper,
@@ -183,6 +183,44 @@ function ViewWorkspacesAction({
   );
 }
 
+function ViewMembersAction({
+  organizationId,
+  label,
+}: {
+  organizationId: string;
+  label: string;
+}) {
+  const router = useRouter();
+  const pathname = usePathname();
+
+  // The list is rendered under /[lang]/[organizationSlug]/[workspaceSlug]/organizations;
+  // swap the last segment for the organization members page of the same scope.
+  const membersHref = pathname
+    ? `${pathname.slice(0, pathname.lastIndexOf("/"))}/members?organization=${encodeURIComponent(organizationId)}`
+    : null;
+
+  return (
+    <Tooltip>
+      <TooltipTrigger
+        render={
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            aria-label={label}
+            disabled={membersHref === null}
+            onClick={() => {
+              if (membersHref) router.push(membersHref);
+            }}
+          >
+            <UsersIcon />
+          </Button>
+        }
+      />
+      <TooltipContent>{label}</TooltipContent>
+    </Tooltip>
+  );
+}
+
 type OrganizationListProps = React.ComponentProps<"div">;
 
 function OrganizationList({ className, ...props }: OrganizationListProps) {
@@ -222,6 +260,10 @@ function OrganizationList({ className, ...props }: OrganizationListProps) {
             <ViewWorkspacesAction
               organizationId={row.original.id}
               label={list.viewWorkspaces}
+            />
+            <ViewMembersAction
+              organizationId={row.original.id}
+              label={list.viewMembers}
             />
             {canEdit ? (
               <EditOrganizationAction
@@ -271,7 +313,7 @@ function OrganizationList({ className, ...props }: OrganizationListProps) {
                     key={header.id}
                     className={
                       header.column.id === "actions"
-                        ? "w-24 bg-table-header text-center"
+                        ? "w-32 bg-table-header text-center"
                         : "bg-table-header text-start"
                     }
                   >
