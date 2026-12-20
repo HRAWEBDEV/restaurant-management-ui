@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import {
-  EllipsisIcon,
+  EllipsisVerticalIcon,
   Loader2Icon,
   TrashIcon,
   UserPenIcon,
@@ -172,7 +172,7 @@ function MemberMenu({
           />
         }
       >
-        <EllipsisIcon />
+        <EllipsisVerticalIcon />
       </DropdownMenuTrigger>
       <DropdownMenuContent align={menuAlign} className="w-40">
         {canChangeRole ? (

@@ -53,6 +53,50 @@
   --radius-4xl: calc(var(--radius) * 2.6);
 }
 
+/* Indeterminate linear loading bar (src/components/linear-loading.tsx).
+   Solid `bg-primary` track; two `bg-background` bars sweep across it with
+   linear timing. `translate` percentages are relative to each bar's own
+   width, and the range is sized so both widths exit the track at both
+   endpoints. Anchoring is physical (`left-0`): the sweep is purely
+   geometric and reads identically in RTL and LTR. */
+@theme {
+  --animate-slide-3s: slide-away 3s linear infinite;
+  --animate-slide-2s: slide-away 2s linear infinite;
+}
+
+@keyframes slide-away {
+  0% {
+    transform: translate(-100%, 0);
+  }
+  100% {
+    transform: translate(400%, 0);
+  }
+}
+
+/* Reduced motion: freeze the sweep and pulse the whole bar's opacity
+   instead — the frozen bars read as a partially-filled static bar. The
+   element+attribute selectors outrank the single-class `animate-*`
+   utilities, so the shorthand utilities can't override them. */
+@media (prefers-reduced-motion: reduce) {
+  [data-slot="linear-loading"] > div {
+    animation: none;
+  }
+
+  [data-slot="linear-loading"] {
+    animation: linear-loading-fade 1.6s ease-in-out infinite;
+  }
+}
+
+@keyframes linear-loading-fade {
+  0%,
+  100% {
+    opacity: 0.4;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
 :root {
   --card: oklch(1 0 0);
   --card-foreground: oklch(0.145 0 0);

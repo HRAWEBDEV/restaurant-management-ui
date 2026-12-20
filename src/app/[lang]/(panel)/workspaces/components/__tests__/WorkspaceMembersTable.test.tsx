@@ -351,6 +351,30 @@ describe("WorkspaceMembersTable", () => {
     expect(screen.queryByText("رضا کریمی")).not.toBeInTheDocument();
   });
 
+  it("keeps the page skeleton with a linear loading bar while members load", () => {
+    vi.mocked(getWorkspaceMembers).mockImplementation(
+      () => new Promise(() => {}),
+    );
+
+    const { container } = render(
+      <Providers>
+        <WorkspaceMembersTable />
+      </Providers>,
+    );
+
+    const bar = container.querySelector('[data-slot="linear-loading"]');
+
+    expect(bar).not.toBeNull();
+    expect(bar).toHaveAttribute(
+      "aria-label",
+      sharedFa.workspace.members.loading,
+    );
+    expect(container.querySelectorAll("tbody tr")).toHaveLength(5);
+    expect(container.querySelector('input[type="search"]')).toHaveAttribute(
+      "disabled",
+    );
+  });
+
   it("pre-selects the workspace passed in the ?workspace query", async () => {
     navigation.search = `workspace=${testWorkspaceB.id}`;
 

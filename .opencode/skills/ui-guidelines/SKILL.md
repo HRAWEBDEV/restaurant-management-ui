@@ -40,7 +40,9 @@ Load these rules whenever touching UI. The full reference with examples lives in
 - Animations via `tw-animate-css` utilities; keep durations subtle and consistent.
 - Focus visibility: interactive elements keep the default `outline-ring/50` treatment — do not remove focus styles.
 - Icon-only buttons always get a tooltip: wrap the button in `Tooltip` → `TooltipTrigger render={<Button/>}` → `TooltipContent` (from `src/components/ui/tooltip`), with the tooltip text equal to the button's localized `aria-label`. Never use a `title` attribute instead.
+- Row-action menu triggers use the **vertical ellipsis** (`EllipsisVerticalIcon`), never the horizontal one.
 - `cn()` from `src/lib` (or wherever the project's `cn` helper lives) for conditional classes; never string-concatenate class names.
+- Page-level loading uses `<LinearLoading />` (`src/components/linear-loading.tsx`): a token-only indeterminate bar at the top of the page content (`--animate-slide-3s`/`--animate-slide-2s` tokens in `globals.css`, direction-agnostic sweep, reduced-motion falls back to a static bar with an opacity pulse). While pending, keep filters `disabled` and show the table with skeleton rows — never replace the page with a `Spinner`.
 
 ## 6. Verification gate — run before declaring any UI work done
 

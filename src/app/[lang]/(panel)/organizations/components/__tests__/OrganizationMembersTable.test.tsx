@@ -311,6 +311,30 @@ describe("OrganizationMembersTable", () => {
     expect(screen.queryByText("رضا کریمی")).not.toBeInTheDocument();
   });
 
+  it("keeps the page skeleton with a linear loading bar while members load", () => {
+    vi.mocked(getOrganizationMembers).mockImplementation(
+      () => new Promise(() => {}),
+    );
+
+    const { container } = render(
+      <Providers>
+        <OrganizationMembersTable />
+      </Providers>,
+    );
+
+    const bar = container.querySelector('[data-slot="linear-loading"]');
+
+    expect(bar).not.toBeNull();
+    expect(bar).toHaveAttribute(
+      "aria-label",
+      sharedFa.organization.members.loading,
+    );
+    expect(container.querySelectorAll("tbody tr")).toHaveLength(5);
+    expect(container.querySelector('input[type="search"]')).toHaveAttribute(
+      "disabled",
+    );
+  });
+
   it("pre-selects the organization passed in the ?organization query", async () => {
     navigation.search = `organization=${testOrganizationB.id}`;
 

@@ -101,6 +101,26 @@ Arrows/chevrons from lucide point one way. For `dir="rtl"` they must flip (e.g. 
 - **Icon buttons need tooltips:** every icon-only interactive element is wrapped in a `Tooltip` from `src/components/ui/tooltip` (`Tooltip` → `TooltipTrigger render={<Button/>}` → `TooltipContent`), and the tooltip text matches the button's localized `aria-label` (pattern: `src/app/[lang]/(panel)/settings/components/inbox/InboxList.tsx`). A raw `title` attribute is not a substitute.
 - **Motion:** `tw-animate-css` utilities for enter/exit animations (already wired into the primitives). Keep durations subtle; no bounce/spring theatrics in an admin UI.
 - **Focus:** never remove focus styles. The base layer applies `outline-ring/50` globally — keep it that way.
+- **Icon direction:** row-action menu triggers use the **vertical ellipsis** (`EllipsisVerticalIcon`), never the horizontal `EllipsisIcon`.
+
+### Page-level loading pattern (`LinearLoading`)
+
+Page-level data loads keep the page skeleton visible. Render `<LinearLoading />`
+(`src/components/linear-loading.tsx`) as the first element of the page content
+while queries are pending, keep filter inputs `disabled={isLoading}`, and render
+the table with a few `bg-muted` skeleton rows (empty and error states replace
+the content only once loading settles). `Spinner` stays reserved for in-place
+feedback (buttons, dialogs, small areas).
+
+The component is a token-only indeterminate bar: a solid `bg-primary` track
+with two `bg-background` bars sweeping across it, driven by the
+`--animate-slide-3s` / `--animate-slide-2s` theme tokens (shared `slide-away`
+keyframes, linear timing, in `globals.css`). The sweep is purely geometric —
+bars are physically anchored, so the motion reads identically in `fa` and
+`en`. Under `prefers-reduced-motion` the sweep is replaced by a static
+partially filled bar with an opacity pulse (rules in `globals.css`). Reference
+implementations: `OrganizationMembersTable.tsx` / `WorkspaceMembersTable.tsx`
+in the organizations and workspaces components.
 
 ## 5. Internationalization (i18n)
 

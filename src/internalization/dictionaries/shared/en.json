@@ -191,6 +191,7 @@
     },
     "members": {
       "title": "Organization members",
+      "loading": "Loading organization members…",
       "search": {
         "placeholder": "Search members…",
         "notFound": "No members match this search."
@@ -392,6 +393,7 @@
     },
     "members": {
       "title": "Workspace members",
+      "loading": "Loading workspace members…",
       "search": {
         "placeholder": "Search members…",
         "notFound": "No members match this search."

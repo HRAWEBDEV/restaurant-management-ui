@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import {
-  EllipsisIcon,
+  EllipsisVerticalIcon,
   Loader2Icon,
   TrashIcon,
   UserPenIcon,
@@ -50,7 +50,7 @@ import {
   AlertDialogMedia,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { Spinner } from "@/components/ui/spinner";
+import { LinearLoading } from "@/components/linear-loading";
 import {
   InputGroup,
   InputGroupAddon,
@@ -102,6 +102,7 @@ type WorkspaceFilterOption = {
 const features = tableFeatures({});
 const helper = createColumnHelper<typeof features, WorkspaceMemberTableRow>();
 const EMPTY_ROWS: WorkspaceMemberTableRow[] = [];
+const LOADING_ROW_COUNT = 5;
 
 function getUserInitials(user: {
   firstName: string;
@@ -199,7 +200,7 @@ function MemberMenu({
           />
         }
       >
-        <EllipsisIcon />
+        <EllipsisVerticalIcon />
       </DropdownMenuTrigger>
       <DropdownMenuContent align={menuAlign} className="w-40">
         <DropdownMenuSub>
@@ -566,15 +567,7 @@ function WorkspaceMembersTable({
     );
   }
 
-  if (isLoadingView) {
-    return (
-      <div className={cn("flex justify-center py-8", className)} {...props}>
-        <Spinner className="size-6" />
-      </div>
-    );
-  }
-
-  if (isError) {
+  if (isError && !isLoadingView) {
     const message =
       firstErrorStatus === 404
         ? members.errors.notFound
@@ -589,29 +582,25 @@ function WorkspaceMembersTable({
     );
   }
 
-  if (rows.length === 0) {
-    return (
-      <div className={cn("flex justify-center py-8", className)} {...props}>
-        <p className="text-sm text-muted-foreground">{members.empty}</p>
-      </div>
-    );
-  }
-
   return (
     <div
       className={cn("flex min-h-0 flex-1 flex-col gap-4", className)}
       {...props}
     >
+      {isLoadingView ? <LinearLoading label={members.loading} /> : null}
       <div className="flex items-center gap-2">
         <h2 className="text-lg font-semibold">{members.title}</h2>
-        <Badge variant="secondary" className="tabular-nums">
-          {new Intl.NumberFormat(localeTag).format(rows.length)}
-        </Badge>
+        {isLoadingView ? null : (
+          <Badge variant="secondary" className="tabular-nums">
+            {new Intl.NumberFormat(localeTag).format(rows.length)}
+          </Badge>
+        )}
       </div>
       <div className="grid gap-3 sm:grid-cols-3">
         <InputGroup>
           <InputGroupInput
             type="search"
+            disabled={isLoadingView}
             value={searchQuery}
             onChange={(event) => setSearchQuery(event.target.value)}
             placeholder={members.search.placeholder}
@@ -630,6 +619,7 @@ function WorkspaceMembersTable({
         >
           <ComboboxInput
             className="w-full"
+            disabled={isLoadingView}
             placeholder={members.workspaceFilter.label}
             aria-label={members.workspaceFilter.label}
           />
@@ -657,6 +647,7 @@ function WorkspaceMembersTable({
         >
           <ComboboxInput
             className="w-full"
+            disabled={isLoadingView}
             placeholder={members.roleFilter.label}
             aria-label={members.roleFilter.label}
             showClear
@@ -673,37 +664,61 @@ function WorkspaceMembersTable({
           </ComboboxContent>
         </Combobox>
       </div>
-      {visibleRows.length === 0 ? (
-        <div className="flex justify-center py-8">
-          <p className="text-sm text-muted-foreground">
-            {members.search.notFound}
-          </p>
-        </div>
-      ) : (
-        <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-md border [&>[data-slot=table-container]]:min-h-0 [&>[data-slot=table-container]]:flex-1">
-          <Table>
-            <TableHeader className="sticky top-0 z-(--table-header-z-index)">
-              {table.getHeaderGroups().map((headerGroup) => (
-                <TableRow key={headerGroup.id} className="divide-x">
-                  {headerGroup.headers.map((header) => (
-                    <TableHead
-                      key={header.id}
-                      className={
-                        header.column.id === "actions"
-                          ? "w-24 bg-table-header text-center"
-                          : "bg-table-header text-start"
-                      }
-                    >
-                      {header.isPlaceholder ? null : (
-                        <table.FlexRender header={header} />
-                      )}
-                    </TableHead>
-                  ))}
+      <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-md border [&>[data-slot=table-container]]:min-h-0 [&>[data-slot=table-container]]:flex-1">
+        <Table>
+          <TableHeader className="sticky top-0 z-(--table-header-z-index)">
+            {table.getHeaderGroups().map((headerGroup) => (
+              <TableRow key={headerGroup.id} className="divide-x">
+                {headerGroup.headers.map((header) => (
+                  <TableHead
+                    key={header.id}
+                    className={
+                      header.column.id === "actions"
+                        ? "w-24 bg-table-header text-center"
+                        : "bg-table-header text-start"
+                    }
+                  >
+                    {header.isPlaceholder ? null : (
+                      <table.FlexRender header={header} />
+                    )}
+                  </TableHead>
+                ))}
+              </TableRow>
+            ))}
+          </TableHeader>
+          <TableBody>
+            {isLoadingView ? (
+              Array.from({ length: LOADING_ROW_COUNT }, (_, index) => (
+                <TableRow key={`loading-${index}`} className="divide-x">
+                  <TableCell colSpan={tableColumns.length}>
+                    <div className="h-4 w-1/2 rounded-sm bg-muted" />
+                  </TableCell>
                 </TableRow>
-              ))}
-            </TableHeader>
-            <TableBody>
-              {table.getRowModel().rows.map((row) => (
+              ))
+            ) : rows.length === 0 ? (
+              <TableRow>
+                <TableCell
+                  colSpan={tableColumns.length}
+                  className="h-24 text-center"
+                >
+                  <span className="text-sm text-muted-foreground">
+                    {members.empty}
+                  </span>
+                </TableCell>
+              </TableRow>
+            ) : visibleRows.length === 0 ? (
+              <TableRow>
+                <TableCell
+                  colSpan={tableColumns.length}
+                  className="h-24 text-center"
+                >
+                  <span className="text-sm text-muted-foreground">
+                    {members.search.notFound}
+                  </span>
+                </TableCell>
+              </TableRow>
+            ) : (
+              table.getRowModel().rows.map((row) => (
                 <TableRow key={row.id} className="divide-x">
                   {row.getAllCells().map((cell) => (
                     <TableCell
@@ -718,11 +733,11 @@ function WorkspaceMembersTable({
                     </TableCell>
                   ))}
                 </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </div>
-      )}
+              ))
+            )}
+          </TableBody>
+        </Table>
+      </div>
     </div>
   );
 }
