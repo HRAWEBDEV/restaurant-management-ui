@@ -1,0 +1,185 @@
+"use client";
+
+import { useMemo } from "react";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { Controller, useForm } from "react-hook-form";
+import { toast } from "sonner";
+
+import type { Dictionary as MenuDictionary } from "@/internalization/dictionaries/menu/dictionary";
+import { Button } from "@/components/ui/button";
+import {
+  Field,
+  FieldError,
+  FieldGroup,
+  FieldLabel,
+} from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
+import { Spinner } from "@/components/ui/spinner";
+import { Textarea } from "@/components/ui/textarea";
+
+import {
+  createCategoryFormSchema,
+} from "../schemas/catalog-category-schema";
+import type { CatalogCategory, CategoryFormValues } from "../schemas/catalog-category-schema";
+import {
+  CATALOG_CATEGORIES_PATH,
+  createCategory,
+  getCreateCategoryErrorStatus,
+  getUpdateCategoryErrorStatus,
+  updateCategory,
+} from "../services/catalog-category-service";
+
+type CategoryFormProps = {
+  /** The category to edit, or `null` to create a new one. */
+  category: CatalogCategory | null;
+  dictionary: MenuDictionary["categories"];
+  onSuccess?: () => void;
+} & React.ComponentProps<"form">;
+
+function toFormValues(category: CatalogCategory | null): CategoryFormValues {
+  return {
+    name: category?.name ?? "",
+    description: category?.description ?? "",
+  };
+}
+
+/** An empty description means "cleared" and is sent as `null` to the engine. */
+function toBody(values: CategoryFormValues) {
+  return {
+    name: values.name,
+    description: values.description ? values.description : null,
+  };
+}
+
+function CategoryForm({
+  category,
+  dictionary,
+  onSuccess,
+  className,
+  ...props
+}: CategoryFormProps) {
+  const queryClient = useQueryClient();
+  const isCreateMode = category === null;
+
+  const schema = useMemo(
+    () => createCategoryFormSchema(dictionary.form.messages),
+    [dictionary],
+  );
+
+  const form = useForm<CategoryFormValues>({
+    resolver: zodResolver(schema),
+    values: toFormValues(category),
+    resetOptions: { keepDirtyValues: true },
+  });
+
+  const mutation = useMutation({
+    mutationFn: (values: CategoryFormValues) =>
+      isCreateMode ? createCategory(toBody(values)) : updateCategory(category.id, toBody(values)),
+    onSuccess: async (data) => {
+      if (!data.category) {
+        queryClient.invalidateQueries({ queryKey: [CATALOG_CATEGORIES_PATH] });
+        toast.error(dictionary.toasts.errors.notFound);
+
+        return;
+      }
+
+      queryClient.invalidateQueries({ queryKey: [CATALOG_CATEGORIES_PATH] });
+
+      toast.success(isCreateMode ? dictionary.toasts.created : dictionary.toasts.updated);
+      onSuccess?.();
+    },
+    onError: (error) => {
+      const status = isCreateMode
+        ? getCreateCategoryErrorStatus(error)
+        : getUpdateCategoryErrorStatus(error);
+
+      if (status === 409) {
+        toast.error(dictionary.toasts.errors.nameConflict);
+
+        return;
+      }
+
+      if (status === 403) {
+        toast.error(dictionary.toasts.errors.forbidden);
+
+        return;
+      }
+
+      if (status === 404) {
+        toast.error(dictionary.toasts.errors.notFound);
+
+        return;
+      }
+
+      toast.error(dictionary.toasts.errors.generic);
+    },
+  });
+
+  const isNameInvalid = form.formState.errors.name !== undefined;
+  const isDescriptionInvalid = form.formState.errors.description !== undefined;
+
+  return (
+    <form
+      noValidate
+      onSubmit={form.handleSubmit((values) => mutation.mutate(values))}
+      className={className}
+      {...props}
+    >
+      <FieldGroup className="gap-4">
+        <Field data-invalid={isNameInvalid ? "" : undefined}>
+          <FieldLabel htmlFor="category-name">{dictionary.form.name.label}</FieldLabel>
+          <Controller
+            control={form.control}
+            name="name"
+            render={({ field }) => (
+              <Input
+                id="category-name"
+                placeholder={dictionary.form.name.placeholder}
+                aria-invalid={isNameInvalid}
+                disabled={mutation.isPending}
+                {...field}
+              />
+            )}
+          />
+          {isNameInvalid ? (
+            <FieldError errors={[form.formState.errors.name]} />
+          ) : null}
+        </Field>
+        <Field data-invalid={isDescriptionInvalid ? "" : undefined}>
+          <FieldLabel htmlFor="category-description">
+            {dictionary.form.description.label}
+          </FieldLabel>
+          <Controller
+            control={form.control}
+            name="description"
+            render={({ field }) => (
+              <Textarea
+                id="category-description"
+                placeholder={dictionary.form.description.placeholder}
+                aria-invalid={isDescriptionInvalid}
+                disabled={mutation.isPending}
+                rows={3}
+                {...field}
+              />
+            )}
+          />
+          {isDescriptionInvalid ? (
+            <FieldError errors={[form.formState.errors.description]} />
+          ) : null}
+        </Field>
+        <div className="flex items-center justify-end gap-2">
+          <Button type="submit" disabled={mutation.isPending}>
+            {mutation.isPending ? <Spinner /> : null}
+            {isCreateMode
+              ? dictionary.form.submitLabel.create
+              : dictionary.form.submitLabel.edit}
+          </Button>
+        </div>
+      </FieldGroup>
+    </form>
+  );
+}
+
+export type { CategoryFormProps };
+export { CategoryForm };

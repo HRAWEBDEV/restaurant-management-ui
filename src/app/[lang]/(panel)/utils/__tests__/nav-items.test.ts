@@ -6,6 +6,8 @@ const labels = {
   diningView: "نمای سالن‌ها",
   tablesRack: "رک میزها",
   newOrder: "ثبت سفارش",
+  menu: "منو",
+  menuCategories: "دسته‌بندی‌ها",
   settings: "تنظیمات",
   organizations: "سازمان‌ها",
   workspaces: "فضاهای کاری",
@@ -14,6 +16,22 @@ const labels = {
 };
 
 describe("getNavItems", () => {
+  test("inserts the menu item with its prefixed sub items before settings", () => {
+    const items = getNavItems(labels);
+    const menuItem = items.find((item) => item.url === "menu");
+
+    expect(menuItem).toEqual({
+      title: "منو",
+      url: "menu",
+      items: [{ title: "دسته‌بندی‌ها", url: "menu/categories" }],
+    });
+
+    const settingsIndex = items.findIndex((item) => item.url === "settings");
+    const menuIndex = items.findIndex((item) => item.url === "menu");
+
+    expect(menuIndex).toBe(settingsIndex - 1);
+  });
+
   test("appends the settings item with its sub items", () => {
     const items = getNavItems(labels);
     const settingsItem = items[items.length - 1];
@@ -35,6 +53,7 @@ describe("getNavItems", () => {
       "dining-view",
       "tables-rack",
       "new-order",
+      "menu",
       "settings",
     ]);
   });

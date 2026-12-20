@@ -1,0 +1,78 @@
+{
+  "categories": {
+    "title": "Menu categories",
+    "subtitle": "Categories control how the menu is ordered on the order entry screen.",
+    "loading": "Loading categories",
+    "create": "New category",
+    "list": {
+      "columns": {
+        "name": "Name",
+        "description": "Description",
+        "status": "Status",
+        "createdAt": "Created at",
+        "actions": "Actions"
+      },
+      "status": {
+        "active": "Active",
+        "archived": "Archived"
+      },
+      "statusFilter": {
+        "label": "Status",
+        "all": "All"
+      },
+      "search": {
+        "label": "Search categories",
+        "notFound": "No items found"
+      },
+      "empty": "No categories have been created yet.",
+      "emptyFiltered": "No categories match these filters.",
+      "dragHandle": "Move category",
+      "rowMenu": {
+        "label": "Category actions",
+        "edit": "Edit",
+        "archive": "Archive",
+        "restore": "Restore"
+      }
+    },
+    "form": {
+      "createTitle": "New category",
+      "editTitle": "Edit category",
+      "name": {
+        "label": "Name",
+        "placeholder": "e.g. Appetizers"
+      },
+      "description": {
+        "label": "Description",
+        "placeholder": "Optional"
+      },
+      "submitLabel": {
+        "create": "Create",
+        "edit": "Save"
+      },
+      "messages": {
+        "nameRequired": "Category name is required.",
+        "nameTooLong": "Category name must be at most 100 characters."
+      }
+    },
+    "archiveDialog": {
+      "title": "Archive category",
+      "description": "An archived category no longer appears on the order entry menu, but its items are kept.",
+      "confirm": "Archive",
+      "cancel": "Cancel"
+    },
+    "toasts": {
+      "created": "Category created.",
+      "updated": "Category updated.",
+      "archived": "Category archived.",
+      "restored": "Category restored.",
+      "reordered": "Category order saved.",
+      "errors": {
+        "nameConflict": "Another category already uses this name.",
+        "staleOrder": "The category order changed since it was loaded; the list was refreshed.",
+        "notFound": "Category not found.",
+        "forbidden": "You do not have permission for this action.",
+        "generic": "The action failed; please try again."
+      }
+    }
+  }
+}

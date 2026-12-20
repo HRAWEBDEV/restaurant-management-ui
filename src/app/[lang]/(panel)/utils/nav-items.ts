@@ -4,6 +4,12 @@ export const NAV_URLS = ["dining-view", "tables-rack", "new-order"] as const;
 
 export type NavUrl = (typeof NAV_URLS)[number];
 
+export const MENU_URL = "menu";
+
+export const MENU_SUB_URLS = ["categories"] as const;
+
+export type MenuSubUrl = (typeof MENU_SUB_URLS)[number];
+
 export const SETTINGS_URL = "settings";
 
 export const SETTINGS_SUB_URLS = [
@@ -22,10 +28,16 @@ const SETTINGS_LABEL_KEYS: Record<SettingsSubUrl, keyof NavItemsLabels> = {
   "workspace-members": "workspaceMembers",
 };
 
+const MENU_SUB_LABEL_KEYS: Record<MenuSubUrl, keyof NavItemsLabels> = {
+  categories: "menuCategories",
+};
+
 type NavItemsLabels = {
   diningView: string;
   tablesRack: string;
   newOrder: string;
+  menu: string;
+  menuCategories: string;
   settings: string;
   organizations: string;
   workspaces: string;
@@ -45,6 +57,17 @@ function getNavItems(labels: NavItemsLabels): NavMainItem[] {
     url,
   }));
 
+  // Menu pages live one level deeper (menu/<sub>), so sub-item urls carry
+  // the parent segment for href resolution and active-state matching.
+  const menuItem: NavMainItem = {
+    title: labels.menu,
+    url: MENU_URL,
+    items: MENU_SUB_URLS.map((url) => ({
+      title: labels[MENU_SUB_LABEL_KEYS[url]],
+      url: `${MENU_URL}/${url}`,
+    })),
+  };
+
   const settingsItem: NavMainItem = {
     title: labels.settings,
     url: SETTINGS_URL,
@@ -54,7 +77,7 @@ function getNavItems(labels: NavItemsLabels): NavMainItem[] {
     })),
   };
 
-  return [...mainItems, settingsItem];
+  return [...mainItems, menuItem, settingsItem];
 }
 
 export type { NavItemsLabels };

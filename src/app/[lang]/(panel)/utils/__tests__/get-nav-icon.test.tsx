@@ -10,6 +10,12 @@ describe("getNavIcon", () => {
     expect(container.querySelector("svg")).not.toBeNull();
   });
 
+  test("returns the menu icon for the menu parent url", () => {
+    const { container } = render(getNavIcon("menu", { className: "size-4" }));
+
+    expect(container.querySelector("svg")).not.toBeNull();
+  });
+
   test("passes svg props through to the icon", () => {
     const { container } = render(getNavIcon("tables-rack", { className: "size-6" }));
 
