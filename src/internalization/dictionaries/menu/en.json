@@ -1,4 +1,115 @@
 {
+  "items": {
+    "title": "Menu items",
+    "subtitle": "Items appear on the order entry menu card.",
+    "loading": "Loading menu items",
+    "create": "New item",
+    "list": {
+      "columns": {
+        "name": "Name",
+        "category": "Category",
+        "price": "Base price",
+        "status": "Status",
+        "createdAt": "Created at",
+        "actions": "Actions"
+      },
+      "status": {
+        "active": "Active",
+        "archived": "Archived",
+        "soldOut": "Sold out"
+      },
+      "statusFilter": {
+        "label": "Status",
+        "all": "All"
+      },
+      "categoryFilter": {
+        "label": "Category",
+        "all": "All categories"
+      },
+      "search": {
+        "label": "Search items",
+        "notFound": "No items found"
+      },
+      "noCategory": "No category",
+      "noImage": "No image",
+      "empty": "No menu items have been created yet.",
+      "emptyFiltered": "No items match these filters.",
+      "pagination": {
+        "showing": "{from} to {to} of {total} items",
+        "previous": "Previous page",
+        "next": "Next page"
+      },
+      "rowMenu": {
+        "label": "Item actions",
+        "edit": "Edit",
+        "archive": "Archive",
+        "restore": "Restore"
+      }
+    },
+    "form": {
+      "createTitle": "New item",
+      "editTitle": "Edit item",
+      "name": {
+        "label": "Name",
+        "placeholder": "e.g. Margherita"
+      },
+      "description": {
+        "label": "Description",
+        "placeholder": "Optional"
+      },
+      "price": {
+        "label": "Base price",
+        "placeholder": "e.g. 12.50"
+      },
+      "category": {
+        "label": "Category",
+        "none": "No category"
+      },
+      "taxClass": {
+        "label": "Tax class",
+        "default": "Workspace default"
+      },
+      "station": {
+        "label": "Kitchen station",
+        "none": "No station"
+      },
+      "image": {
+        "label": "Image",
+        "hint": "PNG, JPEG, or WebP, up to 2 MB",
+        "action": "Choose image",
+        "uploading": "Uploading image"
+      },
+      "submitLabel": {
+        "create": "Create",
+        "edit": "Save"
+      },
+      "messages": {
+        "nameRequired": "Item name is required.",
+        "nameTooLong": "Item name must be at most 100 characters.",
+        "priceRequired": "Base price is required.",
+        "priceInvalid": "The entered price is not valid."
+      }
+    },
+    "archiveDialog": {
+      "title": "Archive item",
+      "description": "An archived item no longer appears on the order entry menu, but past orders still reference it.",
+      "confirm": "Archive",
+      "cancel": "Cancel"
+    },
+    "toasts": {
+      "created": "Item created.",
+      "updated": "Item updated.",
+      "archived": "Item archived.",
+      "restored": "Item restored.",
+      "imageUpdated": "Item image updated.",
+      "errors": {
+        "notFound": "Item not found.",
+        "forbidden": "You do not have permission for this action.",
+        "invalidImage": "Unsupported file; choose a PNG, JPEG, or WebP up to 2 MB.",
+        "generic": "The action failed; please try again."
+      }
+    }
+  },
   "categories": {
     "title": "Menu categories",
     "subtitle": "Categories control how the menu is ordered on the order entry screen.",

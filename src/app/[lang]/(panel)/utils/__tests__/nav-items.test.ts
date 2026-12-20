@@ -7,6 +7,7 @@ const labels = {
   tablesRack: "رک میزها",
   newOrder: "ثبت سفارش",
   menu: "منو",
+  menuItems: "آیتم‌ها",
   menuCategories: "دسته‌بندی‌ها",
   settings: "تنظیمات",
   organizations: "سازمان‌ها",
@@ -23,7 +24,10 @@ describe("getNavItems", () => {
     expect(menuItem).toEqual({
       title: "منو",
       url: "menu",
-      items: [{ title: "دسته‌بندی‌ها", url: "menu/categories" }],
+      items: [
+        { title: "آیتم‌ها", url: "menu/items" },
+        { title: "دسته‌بندی‌ها", url: "menu/categories" },
+      ],
     });
 
     const settingsIndex = items.findIndex((item) => item.url === "settings");

@@ -6,7 +6,7 @@ export type NavUrl = (typeof NAV_URLS)[number];
 
 export const MENU_URL = "menu";
 
-export const MENU_SUB_URLS = ["categories"] as const;
+export const MENU_SUB_URLS = ["items", "categories"] as const;
 
 export type MenuSubUrl = (typeof MENU_SUB_URLS)[number];
 
@@ -29,6 +29,7 @@ const SETTINGS_LABEL_KEYS: Record<SettingsSubUrl, keyof NavItemsLabels> = {
 };
 
 const MENU_SUB_LABEL_KEYS: Record<MenuSubUrl, keyof NavItemsLabels> = {
+  items: "menuItems",
   categories: "menuCategories",
 };
 
@@ -37,6 +38,7 @@ type NavItemsLabels = {
   tablesRack: string;
   newOrder: string;
   menu: string;
+  menuItems: string;
   menuCategories: string;
   settings: string;
   organizations: string;

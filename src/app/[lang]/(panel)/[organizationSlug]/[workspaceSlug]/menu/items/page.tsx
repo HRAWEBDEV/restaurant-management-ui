@@ -1,0 +1,44 @@
+import { Suspense } from "react";
+import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+
+import { isActiveLocale } from "@/internalization/localications";
+import { getDictionary } from "@/internalization/dictionaries/menu/dictionary";
+
+import { ItemsList } from "../components/ItemsList";
+
+type ItemsPageProps =
+  PageProps<"/[lang]/[organizationSlug]/[workspaceSlug]/menu/items">;
+
+export const instant = false;
+
+export async function generateMetadata({
+  params,
+}: ItemsPageProps): Promise<Metadata> {
+  const { lang } = await params;
+
+  if (!isActiveLocale(lang)) return {};
+
+  const dictionary = getDictionary(lang);
+
+  return { title: dictionary.items.title };
+}
+
+export default async function ItemsPage({ params }: ItemsPageProps) {
+  const { lang } = await params;
+
+  if (!isActiveLocale(lang)) notFound();
+
+  // The menu dictionary is loaded server-side and handed to the client
+  // component as a plain prop — loaders are server-only, so the namespace
+  // never leaks into the client bundle.
+  const dictionary = getDictionary(lang);
+
+  return (
+    <div className="flex min-h-0 flex-1 flex-col gap-4 p-4">
+      <Suspense fallback={null}>
+        <ItemsList dictionary={dictionary.items} />
+      </Suspense>
+    </div>
+  );
+}

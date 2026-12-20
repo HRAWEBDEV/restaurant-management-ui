@@ -17,11 +17,14 @@ source-of-truth plan for every page we will implement.
 | Invitations (send / inbox accept–decline) | ✅ Built (org side + dialogs) |
 | Panel shell: sidebar, workspace switcher, search, bookmarks, settings dialog (appearance / language / shortcuts / devices / invitations inbox), theme, RTL | ✅ Built |
 | Tenant header sync, permissions provider, user provider, history, shortcuts | ✅ Built |
+| Menu: categories page (CRUD, drag reorder, archive) | ✅ Built |
+| Menu: items page (paginated grid, server filters, create/edit, archive, image upload) | ✅ Built |
 | **Workspace home** | ❌ Placeholder (`<>test</>`) |
-| **All operational pages** | ❌ Not started |
+| **All other operational pages** | ❌ Not started |
 
 Current sidebar nav (`(panel)/utils/nav-items.ts`): `dining-view`, `tables-rack`,
-`new-order`, `settings` (→ organizations, workspaces, members, workspace-members).
+`new-order`, `menu` (→ items, categories), `settings`
+(→ organizations, workspaces, members, workspace-members).
 This plan expands that list.
 
 ### URL convention
@@ -353,6 +356,8 @@ and the verification gate (`lint` → `tsc --noEmit` → `test:run`).
 
 1. **Money formatting util** — `formatMinorUnits(amount, currency, minorUnits)` for
    all price displays (workspace `minorUnits` from workspace / POS-menu responses).
+   ✅ Built in `src/lib/format-money.ts` (adds `parseMinorUnits` for form input →
+   minor units and `minorUnitsToInputString` for the reverse).
 2. **Basis-points formatting** — tax rates and percent discounts (825 → 8.25%).
 3. **Fetch-based SSE client** — singleton hook `useWorkspaceEvents(onEvent)` with
    fetch + `ReadableStream` parsing (cookies + tenant headers), `Last-Event-ID`

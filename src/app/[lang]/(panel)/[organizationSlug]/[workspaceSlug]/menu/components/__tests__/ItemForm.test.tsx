@@ -1,0 +1,280 @@
+import "@testing-library/jest-dom/vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { Toaster } from "@/components/ui/sonner";
+
+import menuFa from "@/internalization/dictionaries/menu/fa.json";
+
+vi.mock("../../services/catalog-item-service", async (importOriginal) => {
+  const actual =
+    await importOriginal<
+      typeof import("../../services/catalog-item-service")
+    >();
+
+  return {
+    ...actual,
+    createMenuItem: vi.fn(),
+    updateMenuItem: vi.fn(),
+    updateMenuItemImage: vi.fn(),
+  };
+});
+
+vi.mock("../../services/catalog-category-service", () => ({
+  CATALOG_CATEGORIES_PATH: "/v1/workspace/catalog/categories",
+  getCategories: vi.fn().mockResolvedValue({ categories: [] }),
+}));
+
+vi.mock("../../services/catalog-settings-service", () => ({
+  CATALOG_TAX_CLASSES_PATH: "/v1/workspace/catalog/tax-classes",
+  CATALOG_STATIONS_PATH: "/v1/workspace/catalog/stations",
+  getTaxClasses: vi.fn().mockResolvedValue({ taxClasses: [] }),
+  getStations: vi.fn().mockResolvedValue({ stations: [] }),
+}));
+
+import {
+  createMenuItem,
+  updateMenuItem,
+  updateMenuItemImage,
+} from "../../services/catalog-item-service";
+import type {
+  GetMenuItemResponse,
+  GetMenuItemsResponse,
+} from "../../services/catalog-item-service";
+import type { MenuItem } from "../../schemas/catalog-item-schema";
+import { ItemForm } from "../ItemForm";
+
+const dictionary = menuFa.items;
+const messages = dictionary.form.messages;
+
+const testItem: MenuItem = {
+  id: "3f2504e0-4f89-41d3-9a0c-0305e82c3301",
+  workspaceId: "f47ac10b-58cc-4372-a567-0e02b2c3d479",
+  categoryId: "9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d",
+  name: "چلوکباب",
+  description: null,
+  image: null,
+  basePrice: 125000,
+  taxClassId: null,
+  stationId: null,
+  isActive: true,
+  isSoldOut: false,
+  soldOutUntil: null,
+  position: 0,
+  createdAt: "2026-01-01T00:00:00.000Z",
+  updatedAt: "2026-01-01T00:00:00.000Z",
+};
+
+type RenderFormProps = {
+  item?: MenuItem | null;
+  /** Reject the create/update mutation with an axios error of this status. */
+  errorStatus?: 400 | 403 | 404;
+};
+
+function renderItemForm({ item = null, errorStatus }: RenderFormProps = {}) {
+  const queryClient = new QueryClient({
+    defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
+  });
+
+  const onSuccess = vi.fn();
+
+  if (errorStatus) {
+    const rejection = Object.assign(new Error(String(errorStatus)), {
+      isAxiosError: true,
+      response: { status: errorStatus },
+    });
+
+    vi.mocked(createMenuItem).mockRejectedValue(rejection);
+    vi.mocked(updateMenuItem).mockRejectedValue(rejection);
+  } else {
+    const created: GetMenuItemResponse = { item: testItem };
+    const listed: GetMenuItemsResponse = { items: [testItem], total: 1 };
+
+    vi.mocked(createMenuItem).mockResolvedValue(
+      created as Awaited<ReturnType<typeof createMenuItem>>
+    );
+    vi.mocked(updateMenuItem).mockResolvedValue(
+      created as Awaited<ReturnType<typeof updateMenuItem>>
+    );
+    vi.mocked(updateMenuItemImage).mockResolvedValue(
+      listed as unknown as Awaited<ReturnType<typeof updateMenuItemImage>>
+    );
+  }
+
+  const view = render(
+    <QueryClientProvider client={queryClient}>
+      <ItemForm
+        item={item}
+        dictionary={dictionary}
+        workspaceCurrency="IRR"
+        workspaceMinorUnits={2}
+        onSuccess={onSuccess}
+      />
+      <Toaster />
+    </QueryClientProvider>
+  );
+
+  return { onSuccess, view };
+}
+
+afterEach(() => {
+  cleanup();
+  vi.clearAllMocks();
+});
+
+describe("ItemForm", () => {
+  it("renders every field in create mode", () => {
+    renderItemForm();
+
+    expect(
+      screen.getByLabelText(dictionary.form.name.label)
+    ).toBeInTheDocument();
+    expect(
+      screen.getByLabelText(dictionary.form.description.label)
+    ).toBeInTheDocument();
+    expect(
+      screen.getByLabelText(dictionary.form.price.label)
+    ).toBeInTheDocument();
+    expect(
+      screen.getByLabelText(dictionary.form.category.label)
+    ).toBeInTheDocument();
+    expect(
+      screen.getByLabelText(dictionary.form.taxClass.label)
+    ).toBeInTheDocument();
+    expect(
+      screen.getByLabelText(dictionary.form.station.label)
+    ).toBeInTheDocument();
+  });
+
+  it("hides the image upload in create mode and shows it in edit mode", () => {
+    const { view } = renderItemForm();
+
+    expect(screen.queryByLabelText(dictionary.form.image.label)).toBeNull();
+
+    view.unmount();
+
+    renderItemForm({ item: testItem });
+
+    expect(
+      screen.getByLabelText(dictionary.form.image.label)
+    ).toBeInTheDocument();
+  });
+
+  it("rejects an empty form with the localized messages and never calls the service", async () => {
+    const { onSuccess } = renderItemForm();
+
+    fireEvent.click(
+      screen.getByRole("button", { name: dictionary.form.submitLabel.create })
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText(messages.nameRequired)).toBeInTheDocument();
+      expect(screen.getByText(messages.priceRequired)).toBeInTheDocument();
+    });
+
+    expect(createMenuItem).not.toHaveBeenCalled();
+    expect(onSuccess).not.toHaveBeenCalled();
+  });
+
+  it("rejects a non-numeric price with the localized message", async () => {
+    renderItemForm();
+
+    fireEvent.change(screen.getByLabelText(dictionary.form.name.label), {
+      target: { value: "چلوکباب" },
+    });
+    fireEvent.change(screen.getByLabelText(dictionary.form.price.label), {
+      target: { value: "12.5abc" },
+    });
+    fireEvent.click(
+      screen.getByRole("button", { name: dictionary.form.submitLabel.create })
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText(messages.priceInvalid)).toBeInTheDocument();
+    });
+
+    expect(createMenuItem).not.toHaveBeenCalled();
+  });
+
+  it("creates an item and converts the major-unit price into minor units", async () => {
+    const { onSuccess } = renderItemForm();
+
+    fireEvent.change(screen.getByLabelText(dictionary.form.name.label), {
+      target: { value: "چلوکباب" },
+    });
+    fireEvent.change(screen.getByLabelText(dictionary.form.price.label), {
+      target: { value: "1250.00" },
+    });
+    fireEvent.click(
+      screen.getByRole("button", { name: dictionary.form.submitLabel.create })
+    );
+
+    await waitFor(() => {
+      expect(createMenuItem).toHaveBeenCalledWith({
+        name: "چلوکباب",
+        description: null,
+        categoryId: null,
+        basePrice: 125000,
+        taxClassId: null,
+        stationId: null,
+      });
+      expect(onSuccess).toHaveBeenCalled();
+    });
+  });
+
+  it("edits the given item in edit mode", async () => {
+    renderItemForm({ item: testItem });
+
+    const nameField = screen.getByLabelText(dictionary.form.name.label);
+    fireEvent.change(nameField, { target: { value: "چلوکباب سلطانی" } });
+    fireEvent.click(
+      screen.getByRole("button", { name: dictionary.form.submitLabel.edit })
+    );
+
+    await waitFor(() => {
+      expect(updateMenuItem).toHaveBeenCalledWith(testItem.id, {
+        name: "چلوکباب سلطانی",
+        description: null,
+        categoryId: testItem.categoryId,
+        basePrice: 125000,
+        taxClassId: null,
+        stationId: null,
+      });
+    });
+    expect(createMenuItem).not.toHaveBeenCalled();
+  });
+
+  it("uploads a supported image file from the edit form", async () => {
+    renderItemForm({ item: testItem });
+
+    const file = new File(["x"], "a.png", { type: "image/png" });
+    const input = screen.getByLabelText(
+      dictionary.form.image.label
+    ) as HTMLInputElement;
+
+    fireEvent.change(input, { target: { files: [file] } });
+
+    await waitFor(() => {
+      expect(updateMenuItemImage).toHaveBeenCalledWith(testItem.id, file);
+    });
+  });
+
+  it("rejects an unsupported image file with the localized message", async () => {
+    renderItemForm({ item: testItem });
+
+    const file = new File(["x"], "a.gif", { type: "image/gif" });
+    const input = screen.getByLabelText(
+      dictionary.form.image.label
+    ) as HTMLInputElement;
+
+    fireEvent.change(input, { target: { files: [file] } });
+
+    await waitFor(() => {
+      expect(
+        screen.getByText(dictionary.toasts.errors.invalidImage)
+      ).toBeInTheDocument();
+    });
+
+    expect(updateMenuItemImage).not.toHaveBeenCalled();
+  });
+});

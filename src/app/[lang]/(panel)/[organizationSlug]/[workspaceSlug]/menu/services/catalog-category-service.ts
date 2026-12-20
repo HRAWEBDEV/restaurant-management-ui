@@ -197,6 +197,8 @@ export type {
 export {
   CATALOG_CATEGORIES_PATH,
   archiveCategory,
+  categoriesResponseSchema,
+  categoryResponseSchema,
   createCategory,
   getArchiveCategoryErrorStatus,
   getCategories,

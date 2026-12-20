@@ -72,6 +72,25 @@ import type {
   signOutResponseSchema,
 } from "@/app/[lang]/(auth)/services/sign-in-service";
 import type { createAccountResponseSchema } from "@/app/[lang]/(auth)/services/sign-up-service";
+import type {
+  categoriesResponseSchema,
+  categoryResponseSchema,
+} from "@/app/[lang]/(panel)/[organizationSlug]/[workspaceSlug]/menu/services/catalog-category-service";
+import type {
+  createCategoryBodySchema,
+  reorderCategoriesBodySchema,
+  updateCategoryBodySchema,
+} from "@/app/[lang]/(panel)/[organizationSlug]/[workspaceSlug]/menu/schemas/catalog-category-schema";
+import type {
+  createMenuItemBodySchema,
+  itemResponseSchema,
+  itemsResponseSchema,
+  updateMenuItemBodySchema,
+} from "@/app/[lang]/(panel)/[organizationSlug]/[workspaceSlug]/menu/schemas/catalog-item-schema";
+import type {
+  stationsResponseSchema,
+  taxClassesResponseSchema,
+} from "@/app/[lang]/(panel)/[organizationSlug]/[workspaceSlug]/menu/schemas/catalog-settings-schema";
 
 type Extends<A, B> = A extends B ? true : false;
 
@@ -266,6 +285,83 @@ type SignUpChecks = {
   ];
 };
 
+type CatalogCategoryChecks = {
+  getCategories: [
+    Assert<Extends<z.infer<typeof categoriesResponseSchema>, ApiJsonResponse<"getCategories">>>,
+    Assert<Extends<ApiJsonResponse<"getCategories">, z.infer<typeof categoriesResponseSchema>>>,
+  ];
+  createCategoryResponse: [
+    Assert<Extends<z.infer<typeof categoryResponseSchema>, ApiJsonResponse<"createCategory", 201>>>,
+    Assert<Extends<ApiJsonResponse<"createCategory", 201>, z.infer<typeof categoryResponseSchema>>>,
+  ];
+  updateCategoryResponse: [
+    Assert<Extends<z.infer<typeof categoryResponseSchema>, ApiJsonResponse<"updateCategory">>>,
+    Assert<Extends<ApiJsonResponse<"updateCategory">, z.infer<typeof categoryResponseSchema>>>,
+  ];
+  archiveCategoryResponse: [
+    Assert<Extends<z.infer<typeof categoryResponseSchema>, ApiJsonResponse<"archiveCategory">>>,
+    Assert<Extends<ApiJsonResponse<"archiveCategory">, z.infer<typeof categoryResponseSchema>>>,
+  ];
+  reorderCategoriesResponse: [
+    Assert<Extends<z.infer<typeof categoriesResponseSchema>, ApiJsonResponse<"reorderCategories">>>,
+    Assert<Extends<ApiJsonResponse<"reorderCategories">, z.infer<typeof categoriesResponseSchema>>>,
+  ];
+  createCategoryBody: [
+    Assert<Extends<z.infer<typeof createCategoryBodySchema>, ApiRequestBody<"createCategory">>>,
+    Assert<Extends<ApiRequestBody<"createCategory">, z.infer<typeof createCategoryBodySchema>>>,
+  ];
+  updateCategoryBody: [
+    Assert<Extends<z.infer<typeof updateCategoryBodySchema>, ApiRequestBody<"updateCategory">>>,
+    Assert<Extends<ApiRequestBody<"updateCategory">, z.infer<typeof updateCategoryBodySchema>>>,
+  ];
+  reorderCategoriesBody: [
+    Assert<Extends<z.infer<typeof reorderCategoriesBodySchema>, ApiRequestBody<"reorderCategories">>>,
+    Assert<Extends<ApiRequestBody<"reorderCategories">, z.infer<typeof reorderCategoriesBodySchema>>>,
+  ];
+};
+
+type CatalogItemChecks = {
+  getMenuItems: [
+    Assert<Extends<z.infer<typeof itemsResponseSchema>, ApiJsonResponse<"getMenuItems">>>,
+    Assert<Extends<ApiJsonResponse<"getMenuItems">, z.infer<typeof itemsResponseSchema>>>,
+  ];
+  getMenuItemById: [
+    Assert<Extends<z.infer<typeof itemResponseSchema>, ApiJsonResponse<"getMenuItemById">>>,
+    Assert<Extends<ApiJsonResponse<"getMenuItemById">, z.infer<typeof itemResponseSchema>>>,
+  ];
+  createMenuItemResponse: [
+    Assert<Extends<z.infer<typeof itemResponseSchema>, ApiJsonResponse<"createMenuItem", 201>>>,
+    Assert<Extends<ApiJsonResponse<"createMenuItem", 201>, z.infer<typeof itemResponseSchema>>>,
+  ];
+  updateMenuItemResponse: [
+    Assert<Extends<z.infer<typeof itemResponseSchema>, ApiJsonResponse<"updateMenuItem">>>,
+    Assert<Extends<ApiJsonResponse<"updateMenuItem">, z.infer<typeof itemResponseSchema>>>,
+  ];
+  archiveMenuItemResponse: [
+    Assert<Extends<z.infer<typeof itemResponseSchema>, ApiJsonResponse<"archiveMenuItem">>>,
+    Assert<Extends<ApiJsonResponse<"archiveMenuItem">, z.infer<typeof itemResponseSchema>>>,
+  ];
+  createMenuItemBody: [
+    Assert<Extends<z.infer<typeof createMenuItemBodySchema>, ApiRequestBody<"createMenuItem">>>,
+    Assert<Extends<ApiRequestBody<"createMenuItem">, z.infer<typeof createMenuItemBodySchema>>>,
+  ];
+  updateMenuItemBody: [
+    Assert<Extends<z.infer<typeof updateMenuItemBodySchema>, ApiRequestBody<"updateMenuItem">>>,
+    Assert<Extends<ApiRequestBody<"updateMenuItem">, z.infer<typeof updateMenuItemBodySchema>>>,
+  ];
+};
+
+type CatalogSettingsChecks = {
+  getTaxClasses: [
+    Assert<Extends<z.infer<typeof taxClassesResponseSchema>, ApiJsonResponse<"getTaxClasses">>>,
+    Assert<Extends<ApiJsonResponse<"getTaxClasses">, z.infer<typeof taxClassesResponseSchema>>>,
+  ];
+  getStations: [
+    Assert<Extends<z.infer<typeof stationsResponseSchema>, ApiJsonResponse<"getStations">>>,
+    Assert<Extends<ApiJsonResponse<"getStations">, z.infer<typeof stationsResponseSchema>>>,
+  ];
+};
+
 export type ContractChecks = [
   WorkspaceChecks,
   PermissionsChecks,
@@ -274,4 +370,7 @@ export type ContractChecks = [
   InvitationChecks,
   SignInChecks,
   SignUpChecks,
+  CatalogCategoryChecks,
+  CatalogItemChecks,
+  CatalogSettingsChecks,
 ];
