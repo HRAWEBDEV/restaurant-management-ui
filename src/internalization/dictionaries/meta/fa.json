@@ -2,7 +2,8 @@
   "pages": {
     "organizations": "سازمان‌ها",
     "workspaces": "فضاهای کاری",
-    "members": "اعضای سازمان"
+    "members": "اعضای سازمان",
+    "workspaceMembers": "اعضای فضای کاری"
   },
   "notFound": {
     "title": "صفحه پیدا نشد",

@@ -27,7 +27,8 @@
       "settings": "تنظیمات",
       "organizations": "سازمان‌ها",
       "workspaces": "فضاهای کاری",
-      "members": "اعضای سازمان"
+      "members": "اعضای سازمان",
+      "workspaceMembers": "اعضای فضای کاری"
     },
     "workspace": {
       "label": "فضاهای کاری",
@@ -399,8 +400,14 @@
       },
       "columns": {
         "user": "کاربر",
+        "organization": "سازمان",
         "role": "نقش",
-        "joinedAt": "تاریخ عضویت"
+        "joinedAt": "تاریخ عضویت",
+        "actions": "عملیات"
+      },
+      "workspaceFilter": {
+        "label": "فیلتر فضای کاری",
+        "notFound": "عضوی برای این فضای کاری یافت نشد."
       },
       "empty": "هنوز عضوی در این فضای کاری وجود ندارد.",
       "menu": {

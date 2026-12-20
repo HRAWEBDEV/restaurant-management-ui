@@ -10,6 +10,7 @@ const labels = {
   organizations: "سازمان‌ها",
   workspaces: "فضاهای کاری",
   members: "اعضای سازمان",
+  workspaceMembers: "اعضای فضای کاری",
 };
 
 describe("getNavItems", () => {
@@ -23,6 +24,7 @@ describe("getNavItems", () => {
       { title: "سازمان‌ها", url: "organizations" },
       { title: "فضاهای کاری", url: "workspaces" },
       { title: "اعضای سازمان", url: "members" },
+      { title: "اعضای فضای کاری", url: "workspace-members" },
     ]);
   });
 

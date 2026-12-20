@@ -27,7 +27,8 @@
       "settings": "Settings",
       "organizations": "Organizations",
       "workspaces": "Workspaces",
-      "members": "Members"
+      "members": "Members",
+      "workspaceMembers": "Workspace members"
     },
     "workspace": {
       "label": "Workspaces",
@@ -399,8 +400,14 @@
       },
       "columns": {
         "user": "User",
+        "organization": "Organization",
         "role": "Role",
-        "joinedAt": "Joined at"
+        "joinedAt": "Joined at",
+        "actions": "Actions"
+      },
+      "workspaceFilter": {
+        "label": "Workspace filter",
+        "notFound": "No members found for this workspace."
       },
       "empty": "There are no members in this workspace yet.",
       "menu": {
