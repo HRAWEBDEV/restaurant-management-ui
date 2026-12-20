@@ -363,9 +363,9 @@ function OrganizationMembersTable({
   >("all");
 
   const roleFilterValues = ["all", ...ORGANIZATION_MEMBER_ROLES] as const;
-  const getRoleFilterLabel =
-    (value: (typeof ORGANIZATION_MEMBER_ROLES)[number] | "all") =>
-      value === "all" ? members.roleFilter.all : dictionary.roles[value];
+  const getRoleFilterLabel = (
+    value: (typeof ORGANIZATION_MEMBER_ROLES)[number] | "all",
+  ) => (value === "all" ? members.roleFilter.all : dictionary.roles[value]);
   const roleFilterItems = ComboboxPrimitive.createItems(roleFilterValues, {
     getValue: (value) => value,
     getLabel: getRoleFilterLabel,
@@ -554,9 +554,7 @@ function OrganizationMembersTable({
   if (organizations !== null && organizations.length === 0) {
     return (
       <div className={cn("flex justify-center py-8", className)} {...props}>
-        <p className="text-sm text-muted-foreground">
-          {dictionary.list.empty}
-        </p>
+        <p className="text-sm text-muted-foreground">{dictionary.list.empty}</p>
       </div>
     );
   }
@@ -581,7 +579,6 @@ function OrganizationMembersTable({
       className={cn("flex min-h-0 flex-1 flex-col gap-4", className)}
       {...props}
     >
-      {isLoadingView ? <LinearLoading label={members.loading} /> : null}
       <div className="flex items-center gap-2">
         <h2 className="text-lg font-semibold">{members.title}</h2>
         {isLoadingView ? null : (
@@ -634,8 +631,7 @@ function OrganizationMembersTable({
           onValueChange={(value) =>
             setRoleFilter(
               (value ?? "all") as
-                | (typeof ORGANIZATION_MEMBER_ROLES)[number]
-                | "all",
+                (typeof ORGANIZATION_MEMBER_ROLES)[number] | "all",
             )
           }
         >
@@ -659,6 +655,7 @@ function OrganizationMembersTable({
         </Combobox>
       </div>
       <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-md border [&>[data-slot=table-container]]:min-h-0 [&>[data-slot=table-container]]:flex-1">
+        {isLoadingView ? <LinearLoading label={members.loading} /> : null}
         <Table>
           <TableHeader className="sticky top-0 z-(--table-header-z-index)">
             {table.getHeaderGroups().map((headerGroup) => (
@@ -718,9 +715,7 @@ function OrganizationMembersTable({
                     <TableCell
                       key={cell.id}
                       className={
-                        cell.column.id === "actions"
-                          ? "text-center"
-                          : undefined
+                        cell.column.id === "actions" ? "text-center" : undefined
                       }
                     >
                       <table.FlexRender cell={cell} />

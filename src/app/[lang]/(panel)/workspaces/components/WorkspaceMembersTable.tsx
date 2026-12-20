@@ -352,9 +352,9 @@ function WorkspaceMembersTable({
   >("all");
 
   const roleFilterValues = ["all", ...WORKSPACE_MEMBER_ROLES] as const;
-  const getRoleFilterLabel =
-    (value: (typeof WORKSPACE_MEMBER_ROLES)[number] | "all") =>
-      value === "all" ? members.roleFilter.all : dictionary.roles[value];
+  const getRoleFilterLabel = (
+    value: (typeof WORKSPACE_MEMBER_ROLES)[number] | "all",
+  ) => (value === "all" ? members.roleFilter.all : dictionary.roles[value]);
   const roleFilterItems = ComboboxPrimitive.createItems(roleFilterValues, {
     getValue: (value) => value,
     getLabel: getRoleFilterLabel,
@@ -462,7 +462,9 @@ function WorkspaceMembersTable({
 
   const isLoadingView =
     workspaces === null ||
-    (workspaceFilter === null && workspaces !== null && workspaces.length > 0) ||
+    (workspaceFilter === null &&
+      workspaces !== null &&
+      workspaces.length > 0) ||
     isLoading;
 
   const firstErrorStatus = isError
@@ -560,9 +562,7 @@ function WorkspaceMembersTable({
   if (workspaces !== null && workspaces.length === 0) {
     return (
       <div className={cn("flex justify-center py-8", className)} {...props}>
-        <p className="text-sm text-muted-foreground">
-          {dictionary.list.empty}
-        </p>
+        <p className="text-sm text-muted-foreground">{dictionary.list.empty}</p>
       </div>
     );
   }
@@ -587,7 +587,6 @@ function WorkspaceMembersTable({
       className={cn("flex min-h-0 flex-1 flex-col gap-4", className)}
       {...props}
     >
-      {isLoadingView ? <LinearLoading label={members.loading} /> : null}
       <div className="flex items-center gap-2">
         <h2 className="text-lg font-semibold">{members.title}</h2>
         {isLoadingView ? null : (
@@ -640,8 +639,7 @@ function WorkspaceMembersTable({
           onValueChange={(value) =>
             setRoleFilter(
               (value ?? "all") as
-                | (typeof WORKSPACE_MEMBER_ROLES)[number]
-                | "all",
+                (typeof WORKSPACE_MEMBER_ROLES)[number] | "all",
             )
           }
         >
@@ -665,6 +663,7 @@ function WorkspaceMembersTable({
         </Combobox>
       </div>
       <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-md border [&>[data-slot=table-container]]:min-h-0 [&>[data-slot=table-container]]:flex-1">
+        {isLoadingView ? <LinearLoading label={members.loading} /> : null}
         <Table>
           <TableHeader className="sticky top-0 z-(--table-header-z-index)">
             {table.getHeaderGroups().map((headerGroup) => (
@@ -724,9 +723,7 @@ function WorkspaceMembersTable({
                     <TableCell
                       key={cell.id}
                       className={
-                        cell.column.id === "actions"
-                          ? "text-center"
-                          : undefined
+                        cell.column.id === "actions" ? "text-center" : undefined
                       }
                     >
                       <table.FlexRender cell={cell} />
