@@ -9,6 +9,7 @@ const labels = {
   settings: "تنظیمات",
   organizations: "سازمان‌ها",
   workspaces: "فضاهای کاری",
+  members: "اعضای سازمان",
 };
 
 describe("getNavItems", () => {
@@ -21,6 +22,7 @@ describe("getNavItems", () => {
     expect(settingsItem.items).toEqual([
       { title: "سازمان‌ها", url: "organizations" },
       { title: "فضاهای کاری", url: "workspaces" },
+      { title: "اعضای سازمان", url: "members" },
     ]);
   });
 

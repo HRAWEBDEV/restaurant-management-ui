@@ -1,7 +1,8 @@
 {
   "pages": {
     "organizations": "Organizations",
-    "workspaces": "Workspaces"
+    "workspaces": "Workspaces",
+    "members": "Organization members"
   },
   "notFound": {
     "title": "Page not found",

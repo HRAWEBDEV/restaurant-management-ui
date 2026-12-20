@@ -26,7 +26,8 @@
       "newOrder": "New order",
       "settings": "Settings",
       "organizations": "Organizations",
-      "workspaces": "Workspaces"
+      "workspaces": "Workspaces",
+      "members": "Members"
     },
     "workspace": {
       "label": "Workspaces",
@@ -198,8 +199,15 @@
       },
       "columns": {
         "user": "User",
+        "organization": "Organization",
         "role": "Role",
-        "joinedAt": "Joined at"
+        "joinedAt": "Joined at",
+        "actions": "Actions"
+      },
+      "organizationFilter": {
+        "label": "Organization filter",
+        "all": "All organizations",
+        "notFound": "No members found for this organization."
       },
       "empty": "There are no members in this organization yet.",
       "menu": {

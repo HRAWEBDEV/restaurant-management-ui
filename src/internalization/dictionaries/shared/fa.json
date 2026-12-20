@@ -26,7 +26,8 @@
       "newOrder": "ثبت سفارش",
       "settings": "تنظیمات",
       "organizations": "سازمان‌ها",
-      "workspaces": "فضاهای کاری"
+      "workspaces": "فضاهای کاری",
+      "members": "اعضای سازمان"
     },
     "workspace": {
       "label": "فضاهای کاری",
@@ -198,8 +199,15 @@
       },
       "columns": {
         "user": "کاربر",
+        "organization": "سازمان",
         "role": "نقش",
-        "joinedAt": "تاریخ عضویت"
+        "joinedAt": "تاریخ عضویت",
+        "actions": "عملیات"
+      },
+      "organizationFilter": {
+        "label": "فیلتر سازمان",
+        "all": "همه سازمان‌ها",
+        "notFound": "عضوی برای این سازمان یافت نشد."
       },
       "empty": "هنوز عضوی در این سازمان وجود ندارد.",
       "menu": {

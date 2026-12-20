@@ -6,13 +6,14 @@ export type NavUrl = (typeof NAV_URLS)[number];
 
 export const SETTINGS_URL = "settings";
 
-export const SETTINGS_SUB_URLS = ["organizations", "workspaces"] as const;
+export const SETTINGS_SUB_URLS = ["organizations", "workspaces", "members"] as const;
 
 export type SettingsSubUrl = (typeof SETTINGS_SUB_URLS)[number];
 
 const SETTINGS_LABEL_KEYS: Record<SettingsSubUrl, keyof NavItemsLabels> = {
   organizations: "organizations",
   workspaces: "workspaces",
+  members: "members",
 };
 
 type NavItemsLabels = {
@@ -22,6 +23,7 @@ type NavItemsLabels = {
   settings: string;
   organizations: string;
   workspaces: string;
+  members: string;
 };
 
 const NAV_LABEL_KEYS: Record<NavUrl, keyof NavItemsLabels> = {
