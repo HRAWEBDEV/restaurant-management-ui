@@ -13,6 +13,11 @@
         "createdAt": "Created at",
         "actions": "Actions"
       },
+      "resizeColumn": "Resize {column} column",
+      "pinColumn": "Pin {column} column",
+      "pinToStart": "Pin to start",
+      "pinToEnd": "Pin to end",
+      "unpin": "Unpin",
       "status": {
         "active": "Active",
         "archived": "Archived",

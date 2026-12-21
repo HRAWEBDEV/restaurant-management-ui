@@ -8,6 +8,16 @@ import {
   useQueryClient,
 } from "@tanstack/react-query";
 import {
+  columnPinningFeature,
+  columnResizingFeature,
+  columnSizingFeature,
+  columnVisibilityFeature,
+  createColumnHelper,
+  tableFeatures,
+  useTable,
+} from "@tanstack/react-table";
+import type { ColumnPinningPosition } from "@tanstack/react-table";
+import {
   ArchiveIcon,
   ArchiveRestoreIcon,
   ChevronLeftIcon,
@@ -16,6 +26,8 @@ import {
   ImageIcon,
   Loader2Icon,
   PencilIcon,
+  PinIcon,
+  PinOffIcon,
   PlusIcon,
 } from "lucide-react";
 import { IoIosSearch } from "react-icons/io";
@@ -120,6 +132,126 @@ const LOADING_ROW_COUNT = 5;
 
 const COLUMN_COUNT = 7;
 
+/** Fixed widths for the two columns that are not resizable. */
+const IMAGE_COLUMN_WIDTH = 64;
+const ACTIONS_COLUMN_WIDTH = 96;
+
+/** Arrow-key resize step on a focused resize handle. */
+const RESIZE_KEYBOARD_STEP_PX = 24;
+
+const CENTERED_COLUMN_IDS = new Set(["image", "actions"]);
+
+/**
+ * Per-render state handed to cell renderers through `table.options.meta`,
+ * so the column model itself can stay a static module-level constant.
+ */
+type ItemsTableMeta = {
+  list: MenuDictionary["items"]["list"];
+  categoryNames: Map<string, string>;
+  canUpdate: boolean;
+  canDelete: boolean;
+  onEdit: (item: MenuItem) => void;
+  onArchive: (item: MenuItem) => void;
+  onRestore: (item: MenuItem) => void;
+};
+
+const features = tableFeatures({
+  columnSizingFeature,
+  columnResizingFeature,
+  columnPinningFeature,
+  // Registered for the pin-ordered `row.getVisibleCells()`.
+  columnVisibilityFeature,
+  tableMeta: {} as ItemsTableMeta,
+});
+const helper = createColumnHelper<typeof features, MenuItem>();
+
+const EMPTY_ITEMS: MenuItem[] = [];
+
+/**
+ * Column model driving widths, the resize interaction and pinning order.
+ * Image and actions keep their fixed widths; image is not pinnable and
+ * actions is always pinned to the end region. Cells resolve per-render
+ * state (dictionary, permissions, callbacks) through the table meta.
+ */
+const tableColumns = helper.columns([
+  helper.display({
+    id: "image",
+    enableResizing: false,
+    enablePinning: false,
+    size: IMAGE_COLUMN_WIDTH,
+    cell: ({ row, table }) => (
+      <ItemImageCell item={row.original} list={table.options.meta!.list} />
+    ),
+  }),
+  helper.display({
+    id: "name",
+    size: 220,
+    minSize: 120,
+    cell: ({ row }) => <ItemNameCell item={row.original} />,
+  }),
+  helper.display({
+    id: "category",
+    size: 160,
+    minSize: 96,
+    cell: ({ row, table }) => {
+      const { categoryNames, list } = table.options.meta!;
+
+      return (
+        <ItemCategoryCell
+          categoryName={
+            row.original.categoryId !== null
+              ? (categoryNames.get(row.original.categoryId) ?? null)
+              : null
+          }
+          noCategoryLabel={list.noCategory}
+        />
+      );
+    },
+  }),
+  helper.display({
+    id: "price",
+    size: 140,
+    minSize: 96,
+    cell: ({ row }) => <ItemPriceCell item={row.original} />,
+  }),
+  helper.display({
+    id: "status",
+    size: 140,
+    minSize: 112,
+    cell: ({ row, table }) => (
+      <ItemStatusCell item={row.original} list={table.options.meta!.list} />
+    ),
+  }),
+  helper.display({
+    id: "createdAt",
+    size: 160,
+    minSize: 120,
+    cell: ({ row }) => <ItemCreatedAtCell item={row.original} />,
+  }),
+  helper.display({
+    id: "actions",
+    enableResizing: false,
+    // Always pinned to the end region; no pin control is offered.
+    enablePinning: false,
+    size: ACTIONS_COLUMN_WIDTH,
+    cell: ({ row, table }) => {
+      const meta = table.options.meta!;
+
+      return (
+        <ItemActionsCell
+          item={row.original}
+          list={meta.list}
+          canUpdate={meta.canUpdate}
+          canDelete={meta.canDelete}
+          onEdit={meta.onEdit}
+          onArchive={meta.onArchive}
+          onRestore={meta.onRestore}
+        />
+      );
+    },
+  }),
+]);
+
 /** Replaces `{key}` placeholders in a dictionary template. */
 function formatTemplate(
   template: string,
@@ -140,11 +272,244 @@ function getStatusFilterLabel(
   return list.status[value];
 }
 
-function ItemRow({
+/**
+ * Drag handle on the inline-end edge of a resizable column head. Pointer
+ * interactions go through TanStack's `getResizeHandler` (which handles the
+ * document-level move listeners and the RTL delta itself); the arrow keys
+ * step the size through `setColumnSizing` so the column is also
+ * keyboard-operable. Double-click restores the configured default width.
+ */
+function ColumnResizeHandle({
+  label,
+  direction,
+  width,
+  minWidth,
+  isResizing,
+  onStartResize,
+  onResizeByStep,
+  onReset,
+}: {
+  label: string;
+  direction: "ltr" | "rtl";
+  width: number;
+  minWidth: number;
+  isResizing: boolean;
+  onStartResize: (event: unknown) => void;
+  onResizeByStep: (step: number) => void;
+  onReset: () => void;
+}) {
+  // The handle sits at the inline-end edge, which is the left border in
+  // RTL, so the widening arrow flips with the layout direction.
+  const widenKey = direction === "rtl" ? "ArrowLeft" : "ArrowRight";
+  const shrinkKey = direction === "rtl" ? "ArrowRight" : "ArrowLeft";
+
+  return (
+    <div
+      role="separator"
+      aria-orientation="vertical"
+      aria-label={label}
+      aria-valuemin={minWidth}
+      aria-valuenow={Math.round(width)}
+      tabIndex={0}
+      onMouseDown={onStartResize}
+      onTouchStart={onStartResize}
+      onDoubleClick={onReset}
+      onKeyDown={(event) => {
+        if (event.key === widenKey) {
+          event.preventDefault();
+          onResizeByStep(RESIZE_KEYBOARD_STEP_PX);
+
+          return;
+        }
+
+        if (event.key === shrinkKey) {
+          event.preventDefault();
+          onResizeByStep(-RESIZE_KEYBOARD_STEP_PX);
+        }
+      }}
+      className={cn(
+        "absolute inset-y-0 end-0 z-10 w-2.5 cursor-col-resize touch-none select-none rounded-e-sm outline-none",
+        "hover:bg-ring/20 focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50",
+        isResizing && "bg-ring/30",
+      )}
+    />
+  );
+}
+
+/**
+ * Pin control in a pinnable column head: a tooltip-wrapped menu trigger with
+ * pin-to-start / pin-to-end / unpin actions (unpin is offered only while the
+ * column is pinned). Positions are TanStack's logical start/end regions, so
+ * they follow the layout direction automatically.
+ */
+function ColumnPinMenu({
+  label,
+  menuAlign,
+  isPinned,
+  onPin,
+  pinToStartLabel,
+  pinToEndLabel,
+  unpinLabel,
+}: {
+  label: string;
+  menuAlign: "start" | "end";
+  isPinned: ColumnPinningPosition;
+  onPin: (position: ColumnPinningPosition) => void;
+  pinToStartLabel: string;
+  pinToEndLabel: string;
+  unpinLabel: string;
+}) {
+  return (
+    <DropdownMenu>
+      <Tooltip>
+        <TooltipTrigger
+          render={
+            <DropdownMenuTrigger
+              render={
+                <Button variant="ghost" size="icon-sm" aria-label={label} />
+              }
+            />
+          }
+        >
+          <PinIcon />
+        </TooltipTrigger>
+        <TooltipContent>{label}</TooltipContent>
+      </Tooltip>
+      <DropdownMenuContent align={menuAlign} className="w-40">
+        {isPinned !== "start" ? (
+          <DropdownMenuItem
+            className="min-h-9"
+            onClick={() => onPin("start")}
+          >
+            <PinIcon />
+            {pinToStartLabel}
+          </DropdownMenuItem>
+        ) : null}
+        {isPinned !== "end" ? (
+          <DropdownMenuItem
+            className="min-h-9"
+            onClick={() => onPin("end")}
+          >
+            <PinIcon />
+            {pinToEndLabel}
+          </DropdownMenuItem>
+        ) : null}
+        {isPinned ? (
+          <DropdownMenuItem className="min-h-9" onClick={() => onPin(false)}>
+            <PinOffIcon />
+            {unpinLabel}
+          </DropdownMenuItem>
+        ) : null}
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}
+
+function ItemImageCell({
   item,
+  list,
+}: {
+  item: MenuItem;
+  list: MenuDictionary["items"]["list"];
+}) {
+  return item.image ? (
+    // eslint-disable-next-line @next/next/no-img-element -- dynamic engine-served asset, no remotePatterns entry per image
+    <img
+      src={getStaticAssetUrl(item.image)}
+      alt=""
+      className="inline-flex size-10 rounded-md border object-cover"
+    />
+  ) : (
+    <span
+      aria-label={list.noImage}
+      className="inline-flex size-10 items-center justify-center rounded-md border text-muted-foreground"
+    >
+      <ImageIcon className="size-4" />
+    </span>
+  );
+}
+
+function ItemNameCell({ item }: { item: MenuItem }) {
+  return (
+    <div className="flex min-w-0 flex-col">
+      <span
+        className={cn(
+          "truncate font-medium",
+          !item.isActive && "text-muted-foreground",
+        )}
+      >
+        {item.name}
+      </span>
+      {item.description ? (
+        <span className="truncate text-xs text-muted-foreground">
+          {item.description}
+        </span>
+      ) : null}
+    </div>
+  );
+}
+
+function ItemCategoryCell({
   categoryName,
-  priceLabel,
-  dictionary,
+  noCategoryLabel,
+}: {
+  categoryName: string | null;
+  noCategoryLabel: string;
+}) {
+  return (
+    <span className="block truncate text-muted-foreground">
+      {categoryName ?? noCategoryLabel}
+    </span>
+  );
+}
+
+function ItemPriceCell({ item }: { item: MenuItem }) {
+  const { tag: localeTag } = useLocale();
+  const { activeWorkspace } = useActiveWorkspace();
+  const currency = activeWorkspace?.currency ?? "";
+  const minorUnits = activeWorkspace?.minorUnits ?? 2;
+
+  return (
+    <span className="block truncate tabular-nums">
+      {formatMinorUnits(item.basePrice, currency, minorUnits, localeTag)}
+    </span>
+  );
+}
+
+function ItemStatusCell({
+  item,
+  list,
+}: {
+  item: MenuItem;
+  list: MenuDictionary["items"]["list"];
+}) {
+  return (
+    <div className="flex items-center justify-center gap-1.5 overflow-hidden">
+      <Badge variant={item.isActive ? "secondary" : "outline"}>
+        {list.status[item.isActive ? "active" : "archived"]}
+      </Badge>
+      {item.isSoldOut ? (
+        <Badge variant="destructive">{list.status.soldOut}</Badge>
+      ) : null}
+    </div>
+  );
+}
+
+function ItemCreatedAtCell({ item }: { item: MenuItem }) {
+  const dateFns = useDateFns();
+
+  return (
+    <span className="block truncate text-muted-foreground tabular-nums">
+      {dateFns.format(dateFns.parseISO(item.createdAt), "d MMMM yyyy", {
+        locale: dateFns.locale,
+      })}
+    </span>
+  );
+}
+
+function ItemActionsCell({
+  item,
+  list,
   canUpdate,
   canDelete,
   onEdit,
@@ -152,129 +517,59 @@ function ItemRow({
   onRestore,
 }: {
   item: MenuItem;
-  categoryName: string | null;
-  priceLabel: string;
-  dictionary: MenuDictionary["items"];
+  list: MenuDictionary["items"]["list"];
   canUpdate: boolean;
   canDelete: boolean;
   onEdit: (item: MenuItem) => void;
   onArchive: (item: MenuItem) => void;
   onRestore: (item: MenuItem) => void;
 }) {
-  const list = dictionary.list;
-  const dateFns = useDateFns();
   const direction = useDirection();
   const menuAlign = direction === "rtl" ? "start" : "end";
 
+  if (!canUpdate && !canDelete) return null;
+
   return (
-    <TableRow className="divide-x">
-      <TableCell className="w-16 text-center">
-        {item.image ? (
-          // eslint-disable-next-line @next/next/no-img-element -- dynamic engine-served asset, no remotePatterns entry per image
-          <img
-            src={getStaticAssetUrl(item.image)}
-            alt=""
-            className="inline-flex size-10 rounded-md border object-cover"
+    <DropdownMenu>
+      <DropdownMenuTrigger
+        render={
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            aria-label={list.rowMenu.label}
           />
-        ) : (
-          <span
-            aria-label={list.noImage}
-            className="inline-flex size-10 items-center justify-center rounded-md border text-muted-foreground"
-          >
-            <ImageIcon className="size-4" />
-          </span>
-        )}
-      </TableCell>
-      <TableCell>
-        <div className="flex min-w-0 flex-col">
-          <span
-            className={cn(
-              "truncate font-medium",
-              !item.isActive && "text-muted-foreground",
-            )}
-          >
-            {item.name}
-          </span>
-          {item.description ? (
-            <span className="truncate text-xs text-muted-foreground">
-              {item.description}
-            </span>
-          ) : null}
-        </div>
-      </TableCell>
-      <TableCell>
-        <span className="text-muted-foreground">
-          {categoryName ?? list.noCategory}
-        </span>
-      </TableCell>
-      <TableCell>
-        <span className="whitespace-nowrap tabular-nums">{priceLabel}</span>
-      </TableCell>
-      <TableCell>
-        <div className="flex items-center justify-center gap-1.5">
-          <Badge variant={item.isActive ? "secondary" : "outline"}>
-            {list.status[item.isActive ? "active" : "archived"]}
-          </Badge>
-          {item.isSoldOut ? (
-            <Badge variant="destructive">{list.status.soldOut}</Badge>
-          ) : null}
-        </div>
-      </TableCell>
-      <TableCell>
-        <span className="whitespace-nowrap text-muted-foreground tabular-nums">
-          {dateFns.format(dateFns.parseISO(item.createdAt), "d MMMM yyyy", {
-            locale: dateFns.locale,
-          })}
-        </span>
-      </TableCell>
-      <TableCell className="text-center">
-        {canUpdate || canDelete ? (
-          <DropdownMenu>
-            <DropdownMenuTrigger
-              render={
-                <Button
-                  variant="ghost"
-                  size="icon-sm"
-                  aria-label={list.rowMenu.label}
-                />
-              }
-            >
-              <EllipsisVerticalIcon />
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align={menuAlign} className="w-40">
-              {canUpdate ? (
-                <DropdownMenuItem
-                  className="min-h-9"
-                  onClick={() => onEdit(item)}
-                >
-                  <PencilIcon />
-                  {list.rowMenu.edit}
-                </DropdownMenuItem>
-              ) : null}
-              {item.isActive && canDelete ? (
-                <DropdownMenuItem
-                  className="min-h-9"
-                  variant="destructive"
-                  onClick={() => onArchive(item)}
-                >
-                  <ArchiveIcon />
-                  {list.rowMenu.archive}
-                </DropdownMenuItem>
-              ) : null}
-              {!item.isActive && canUpdate ? (
-                <DropdownMenuItem
-                  className="min-h-9"
-                  onClick={() => onRestore(item)}
-                >
-                  <ArchiveRestoreIcon />
-                  {list.rowMenu.restore}
-                </DropdownMenuItem>
-              ) : null}
-            </DropdownMenuContent>
-          </DropdownMenu>
+        }
+      >
+        <EllipsisVerticalIcon />
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align={menuAlign} className="w-40">
+        {canUpdate ? (
+          <DropdownMenuItem className="min-h-9" onClick={() => onEdit(item)}>
+            <PencilIcon />
+            {list.rowMenu.edit}
+          </DropdownMenuItem>
         ) : null}
-      </TableCell>
-    </TableRow>
+        {item.isActive && canDelete ? (
+          <DropdownMenuItem
+            className="min-h-9"
+            variant="destructive"
+            onClick={() => onArchive(item)}
+          >
+            <ArchiveIcon />
+            {list.rowMenu.archive}
+          </DropdownMenuItem>
+        ) : null}
+        {!item.isActive && canUpdate ? (
+          <DropdownMenuItem
+            className="min-h-9"
+            onClick={() => onRestore(item)}
+          >
+            <ArchiveRestoreIcon />
+            {list.rowMenu.restore}
+          </DropdownMenuItem>
+        ) : null}
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }
 
@@ -289,7 +584,6 @@ function ItemsList({
   const direction = useDirection();
   const queryClient = useQueryClient();
   const { canWorkspace } = usePermissions();
-  const { tag: localeTag } = useLocale();
   const { activeWorkspace } = useActiveWorkspace();
   const currency = activeWorkspace?.currency ?? "";
   const minorUnits = activeWorkspace?.minorUnits ?? 2;
@@ -352,6 +646,13 @@ function ItemsList({
   const categories = categoriesQuery.data?.categories ?? null;
   const items = data?.items ?? null;
   const total = data?.total ?? 0;
+
+  const headerLabels: Record<string, string> = {
+    image: list.noImage,
+    ...list.columns,
+  };
+
+  const menuAlign = direction === "rtl" ? "start" : "end";
 
   const canCreate = canWorkspace("catalog:item:create");
   const canUpdate = canWorkspace("catalog:item:update");
@@ -426,6 +727,29 @@ function ItemsList({
       }
 
       toast.error(dictionary.toasts.errors.generic);
+    },
+  });
+
+  const table = useTable({
+    features,
+    columns: tableColumns,
+    data: items ?? EMPTY_ITEMS,
+    // `onChange` commits widths while dragging for a live preview; the
+    // direction inverts the drag delta at the source for RTL layouts.
+    columnResizeMode: "onChange",
+    columnResizeDirection: direction,
+    // The actions column is always pinned to the end region.
+    initialState: {
+      columnPinning: { start: [], end: ["actions"] },
+    },
+    meta: {
+      list,
+      categoryNames,
+      canUpdate,
+      canDelete,
+      onEdit: (target) => setEditItemId(target.id),
+      onArchive: (target) => setArchiveItemId(target.id),
+      onRestore: (target) => restoreMutation.mutate(target.id),
     },
   });
 
@@ -584,31 +908,100 @@ function ItemsList({
       </div>
       <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-md border [&>[data-slot=table-container]]:min-h-0 [&>[data-slot=table-container]]:flex-1">
         {isFetching ? <LinearLoading label={dictionary.loading} /> : null}
-        <Table>
+        <Table
+          className="table-fixed"
+          style={{ width: `max(100%, ${table.getTotalSize()}px)` }}
+        >
+          <colgroup>
+            {table.getHeaderGroups()[0]?.headers.map((header) => (
+              <col key={header.id} style={{ width: header.column.getSize() }} />
+            ))}
+          </colgroup>
           <TableHeader className="sticky top-0 z-(--table-header-z-index)">
-            <TableRow className="divide-x">
-              <TableHead className="w-16 bg-table-header text-center">
-                <span className="sr-only">{list.noImage}</span>
-              </TableHead>
-              <TableHead className="bg-table-header text-start">
-                {list.columns.name}
-              </TableHead>
-              <TableHead className="bg-table-header text-start">
-                {list.columns.category}
-              </TableHead>
-              <TableHead className="bg-table-header text-start">
-                {list.columns.price}
-              </TableHead>
-              <TableHead className="bg-table-header text-start">
-                {list.columns.status}
-              </TableHead>
-              <TableHead className="bg-table-header text-start">
-                {list.columns.createdAt}
-              </TableHead>
-              <TableHead className="w-24 bg-table-header text-center">
-                {list.columns.actions}
-              </TableHead>
-            </TableRow>
+            {table.getHeaderGroups().map((headerGroup) => (
+              <TableRow key={headerGroup.id} className="divide-x">
+                {headerGroup.headers.map((header) => {
+                  const column = header.column;
+                  const pinned = column.getIsPinned();
+
+                  return (
+                    <TableHead
+                      key={header.id}
+                      className={cn(
+                        "bg-table-header",
+                        CENTERED_COLUMN_IDS.has(column.id)
+                          ? "text-center"
+                          : "text-start",
+                        // Pinned heads stick horizontally inside the sticky
+                        // thead; center heads only anchor the resize handle.
+                        pinned ? "sticky z-10" : "relative",
+                      )}
+                      style={
+                        pinned === "start"
+                          ? { insetInlineStart: column.getStart("start") }
+                          : pinned === "end"
+                            ? { insetInlineEnd: column.getAfter("end") }
+                            : undefined
+                      }
+                    >
+                      <div
+                        className={cn(
+                          "flex min-w-0 items-center gap-1",
+                          column.getCanPin()
+                            ? "justify-between"
+                            : "justify-center",
+                        )}
+                      >
+                        <span
+                          className={
+                            column.id === "image" ? "sr-only" : undefined
+                          }
+                        >
+                          {headerLabels[column.id]}
+                        </span>
+                        {column.getCanPin() ? (
+                          <ColumnPinMenu
+                            label={formatTemplate(list.pinColumn, {
+                              column: headerLabels[column.id],
+                            })}
+                            menuAlign={menuAlign}
+                            isPinned={column.getIsPinned()}
+                            onPin={(position) => column.pin(position)}
+                            pinToStartLabel={list.pinToStart}
+                            pinToEndLabel={list.pinToEnd}
+                            unpinLabel={list.unpin}
+                          />
+                        ) : null}
+                      </div>
+                      {column.getCanResize() ? (
+                        <ColumnResizeHandle
+                          label={formatTemplate(list.resizeColumn, {
+                            column: headerLabels[column.id],
+                          })}
+                          direction={direction}
+                          width={column.getSize()}
+                          minWidth={column.columnDef.minSize ?? 0}
+                          isResizing={column.getIsResizing()}
+                          onStartResize={header.getResizeHandler()}
+                          onResizeByStep={(step) =>
+                            table.setColumnSizing((sizing) => ({
+                              ...sizing,
+                              [column.id]: Math.max(
+                                column.columnDef.minSize ?? 0,
+                                (sizing[column.id] ??
+                                  column.columnDef.size ??
+                                  0) + step,
+                              ),
+                            }))
+                          }
+                          onReset={() => column.resetSize()}
+                        />
+                      ) : null}
+                    </TableHead>
+                  );
+                })}
+              </TableRow>
+            ))}
           </TableHeader>
           <TableBody>
             {isPending ? (
@@ -638,28 +1031,39 @@ function ItemsList({
                 </TableCell>
               </TableRow>
             ) : (
-              (items ?? []).map((item) => (
-                <ItemRow
-                  key={item.id}
-                  item={item}
-                  categoryName={
-                    item.categoryId !== null
-                      ? (categoryNames.get(item.categoryId) ?? null)
-                      : null
-                  }
-                  priceLabel={formatMinorUnits(
-                    item.basePrice,
-                    currency,
-                    minorUnits,
-                    localeTag,
-                  )}
-                  dictionary={dictionary}
-                  canUpdate={canUpdate}
-                  canDelete={canDelete}
-                  onEdit={(target) => setEditItemId(target.id)}
-                  onArchive={(target) => setArchiveItemId(target.id)}
-                  onRestore={(target) => restoreMutation.mutate(target.id)}
-                />
+              table.getRowModel().rows.map((row) => (
+                <TableRow key={row.id} className="divide-x bg-background">
+                  {row.getVisibleCells().map((cell) => {
+                    const pinned = cell.column.getIsPinned();
+
+                    return (
+                      <TableCell
+                        key={cell.id}
+                        className={cn(
+                          // Solid, row-inherited background so the sticky
+                          // pinned cells mask content scrolling beneath.
+                          "bg-inherit",
+                          CENTERED_COLUMN_IDS.has(cell.column.id) &&
+                            "text-center",
+                          pinned && "sticky",
+                        )}
+                        style={
+                          pinned === "start"
+                            ? {
+                                insetInlineStart: cell.column.getStart(
+                                  "start",
+                                ),
+                              }
+                            : pinned === "end"
+                              ? { insetInlineEnd: cell.column.getAfter("end") }
+                              : undefined
+                        }
+                      >
+                        <table.FlexRender cell={cell} />
+                      </TableCell>
+                    );
+                  })}
+                </TableRow>
               ))
             )}
           </TableBody>
