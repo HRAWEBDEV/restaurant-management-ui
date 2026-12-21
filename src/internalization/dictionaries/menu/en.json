@@ -76,7 +76,7 @@
       "image": {
         "label": "Image",
         "hint": "PNG, JPEG, or WebP, up to 2 MB",
-        "action": "Choose image",
+        "upload": "Upload image",
         "uploading": "Uploading image"
       },
       "submitLabel": {

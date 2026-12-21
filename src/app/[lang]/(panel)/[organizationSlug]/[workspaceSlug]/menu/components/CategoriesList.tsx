@@ -212,13 +212,17 @@ function SortableCategoryRow({
             </DropdownMenuTrigger>
             <DropdownMenuContent align={menuAlign} className="w-40">
               {canUpdate ? (
-                <DropdownMenuItem onClick={() => onEdit(category)}>
+                <DropdownMenuItem
+                  className="min-h-9"
+                  onClick={() => onEdit(category)}
+                >
                   <PencilIcon />
                   {list.rowMenu.edit}
                 </DropdownMenuItem>
               ) : null}
               {category.isActive && canDelete ? (
                 <DropdownMenuItem
+                  className="min-h-9"
                   variant="destructive"
                   onClick={() => onArchive(category)}
                 >
@@ -227,7 +231,10 @@ function SortableCategoryRow({
                 </DropdownMenuItem>
               ) : null}
               {!category.isActive && canUpdate ? (
-                <DropdownMenuItem onClick={() => onRestore(category)}>
+                <DropdownMenuItem
+                  className="min-h-9"
+                  onClick={() => onRestore(category)}
+                >
                   <ArchiveRestoreIcon />
                   {list.rowMenu.restore}
                 </DropdownMenuItem>

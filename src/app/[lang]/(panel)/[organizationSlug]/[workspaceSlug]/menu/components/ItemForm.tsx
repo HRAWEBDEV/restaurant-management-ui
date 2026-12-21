@@ -4,7 +4,7 @@ import * as React from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Controller, useForm } from "react-hook-form";
-import { ImageIcon, Loader2Icon } from "lucide-react";
+import { ImageIcon, Loader2Icon, UploadIcon } from "lucide-react";
 import { toast } from "sonner";
 
 import type { Dictionary as MenuDictionary } from "@/internalization/dictionaries/menu/dictionary";
@@ -14,7 +14,9 @@ import {
   parseMinorUnits,
 } from "@/lib/format-money";
 import { getStaticAssetUrl } from "@/lib/static-url";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
+import { DialogFooter } from "@/components/ui/dialog";
 import {
   Field,
   FieldDescription,
@@ -70,6 +72,10 @@ type ItemFormProps = {
   workspaceCurrency: string;
   workspaceMinorUnits: number;
   onSuccess?: () => void;
+  /**
+   * When hosted in the create/edit dialog the form fills the dialog height:
+   * the fields scroll and the submit button stays pinned in a sticky footer.
+   */
 } & React.ComponentProps<"form">;
 
 function toFormValues(
@@ -286,62 +292,62 @@ function ItemForm({
 
         mutation.mutate(toBody(values, basePrice));
       })}
-      className={className}
+      className={cn(
+        "flex min-h-0 flex-1 flex-col gap-0 overflow-hidden",
+        className,
+      )}
       {...props}
     >
-      <FieldGroup className="gap-4">
+      <FieldGroup className="min-h-0 flex-1 gap-4 overflow-x-hidden overflow-y-auto p-6">
         {!isCreateMode ? (
           <Field>
             <FieldLabel htmlFor="menu-item-image">
               {dictionary.form.image.label}
             </FieldLabel>
-            <div className="flex items-center gap-3">
-              {item.image ? (
-                // eslint-disable-next-line @next/next/no-img-element -- dynamic engine-served asset, no remotePatterns entry per image
-                <img
-                  src={getStaticAssetUrl(item.image)}
-                  alt={item.name}
-                  className="size-14 shrink-0 rounded-md border object-cover"
-                />
-              ) : (
-                <span
+            <div className="flex flex-col items-center gap-4">
+              <Avatar className="size-32">
+                {item.image ? (
+                  <AvatarImage
+                    src={getStaticAssetUrl(item.image)}
+                    alt={item.name}
+                  />
+                ) : null}
+                <AvatarFallback
                   aria-label={dictionary.list.noImage}
-                  className={cn(
-                    "flex size-14 shrink-0 items-center justify-center rounded-md border text-muted-foreground"
-                  )}
+                  className="text-muted-foreground"
                 >
-                  <ImageIcon className="size-5" />
-                </span>
-              )}
-              <div className="flex flex-col gap-1">
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  disabled={isImagePending}
-                  onClick={() => imageInputRef.current?.click()}
-                >
-                  {isImagePending ? (
-                    <Loader2Icon className="animate-spin" />
-                  ) : (
-                    <ImageIcon />
-                  )}
-                  {isImagePending
-                    ? dictionary.form.image.uploading
-                    : dictionary.form.image.action}
-                </Button>
-                <FieldDescription>{dictionary.form.image.hint}</FieldDescription>
-              </div>
+                  <ImageIcon className="size-8" />
+                </AvatarFallback>
+              </Avatar>
+              <Input
+                ref={imageInputRef}
+                id="menu-item-image"
+                type="file"
+                accept=".png,.jpg,.jpeg,.webp"
+                className="hidden"
+                onChange={handleImageChange}
+                disabled={isImagePending}
+              />
+              <Button
+                type="button"
+                size="sm"
+                className="w-32"
+                disabled={isImagePending}
+                onClick={() => imageInputRef.current?.click()}
+              >
+                {isImagePending ? (
+                  <Loader2Icon className="animate-spin" />
+                ) : (
+                  <UploadIcon />
+                )}
+                {isImagePending
+                  ? dictionary.form.image.uploading
+                  : dictionary.form.image.upload}
+              </Button>
+              <FieldDescription className="text-center">
+                {dictionary.form.image.hint}
+              </FieldDescription>
             </div>
-            <Input
-              ref={imageInputRef}
-              id="menu-item-image"
-              type="file"
-              accept=".png,.jpg,.jpeg,.webp"
-              className="sr-only"
-              onChange={handleImageChange}
-              disabled={isImagePending}
-            />
           </Field>
         ) : null}
         <Field data-invalid={isNameInvalid ? "" : undefined}>
@@ -510,15 +516,19 @@ function ItemForm({
             />
           </Field>
         </div>
-        <div className="flex items-center justify-end gap-2">
-          <Button type="submit" disabled={mutation.isPending}>
-            {mutation.isPending ? <Spinner /> : null}
-            {isCreateMode
-              ? dictionary.form.submitLabel.create
-              : dictionary.form.submitLabel.edit}
-          </Button>
-        </div>
       </FieldGroup>
+      <DialogFooter className="shrink-0 border-t p-2">
+        <Button
+          type="submit"
+          className="sm:min-w-32"
+          disabled={mutation.isPending}
+        >
+          {mutation.isPending ? <Spinner /> : null}
+          {isCreateMode
+            ? dictionary.form.submitLabel.create
+            : dictionary.form.submitLabel.edit}
+        </Button>
+      </DialogFooter>
     </form>
   );
 }

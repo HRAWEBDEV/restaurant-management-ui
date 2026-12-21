@@ -7,7 +7,9 @@ import { Controller, useForm } from "react-hook-form";
 import { toast } from "sonner";
 
 import type { Dictionary as MenuDictionary } from "@/internalization/dictionaries/menu/dictionary";
+import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
+import { DialogFooter } from "@/components/ui/dialog";
 import {
   Field,
   FieldError,
@@ -35,6 +37,10 @@ type CategoryFormProps = {
   category: CatalogCategory | null;
   dictionary: MenuDictionary["categories"];
   onSuccess?: () => void;
+  /**
+   * When hosted in the create/edit dialog the form fills the dialog height:
+   * the fields scroll and the submit button stays pinned in a sticky footer.
+   */
 } & React.ComponentProps<"form">;
 
 function toFormValues(category: CatalogCategory | null): CategoryFormValues {
@@ -123,10 +129,13 @@ function CategoryForm({
     <form
       noValidate
       onSubmit={form.handleSubmit((values) => mutation.mutate(values))}
-      className={className}
+      className={cn(
+        "flex min-h-0 flex-1 flex-col gap-0 overflow-hidden",
+        className,
+      )}
       {...props}
     >
-      <FieldGroup className="gap-4">
+      <FieldGroup className="min-h-0 flex-1 gap-4 overflow-x-hidden overflow-y-auto p-6">
         <Field data-invalid={isNameInvalid ? "" : undefined}>
           <FieldLabel htmlFor="category-name">{dictionary.form.name.label}</FieldLabel>
           <Controller
@@ -168,15 +177,19 @@ function CategoryForm({
             <FieldError errors={[form.formState.errors.description]} />
           ) : null}
         </Field>
-        <div className="flex items-center justify-end gap-2">
-          <Button type="submit" disabled={mutation.isPending}>
-            {mutation.isPending ? <Spinner /> : null}
-            {isCreateMode
-              ? dictionary.form.submitLabel.create
-              : dictionary.form.submitLabel.edit}
-          </Button>
-        </div>
       </FieldGroup>
+      <DialogFooter className="shrink-0 border-t p-2">
+        <Button
+          type="submit"
+          className="sm:min-w-32"
+          disabled={mutation.isPending}
+        >
+          {mutation.isPending ? <Spinner /> : null}
+          {isCreateMode
+            ? dictionary.form.submitLabel.create
+            : dictionary.form.submitLabel.edit}
+        </Button>
+      </DialogFooter>
     </form>
   );
 }

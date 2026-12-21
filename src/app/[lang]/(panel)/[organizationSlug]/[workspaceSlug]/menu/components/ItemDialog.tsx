@@ -31,20 +31,18 @@ function ItemDialog({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="flex max-h-[min(90dvh,48rem)] w-[min(42rem,100%)] flex-col gap-0 overflow-hidden p-0">
-        <DialogHeader className="sr-only shrink-0">
+        <DialogHeader className="shrink-0 border-b px-6 py-4">
           <DialogTitle>
             {item ? dictionary.form.editTitle : dictionary.form.createTitle}
           </DialogTitle>
         </DialogHeader>
-        <div className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto p-6">
-          <ItemForm
-            item={item}
-            dictionary={dictionary}
-            workspaceCurrency={workspaceCurrency}
-            workspaceMinorUnits={workspaceMinorUnits}
-            onSuccess={() => onOpenChange(false)}
-          />
-        </div>
+        <ItemForm
+          item={item}
+          dictionary={dictionary}
+          workspaceCurrency={workspaceCurrency}
+          workspaceMinorUnits={workspaceMinorUnits}
+          onSuccess={() => onOpenChange(false)}
+        />
       </DialogContent>
     </Dialog>
   );

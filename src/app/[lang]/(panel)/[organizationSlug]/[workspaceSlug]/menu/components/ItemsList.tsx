@@ -1,7 +1,12 @@
 "use client";
 
 import * as React from "react";
-import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  keepPreviousData,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 import {
   ArchiveIcon,
   ArchiveRestoreIcon,
@@ -19,9 +24,7 @@ import { toast } from "sonner";
 import type { Dictionary as MenuDictionary } from "@/internalization/dictionaries/menu/dictionary";
 import { useLocale } from "@/internalization/locale-context";
 import { usePermissions } from "@/app/[lang]/(panel)/services/permissions-context";
-import {
-  useActiveWorkspace,
-} from "@/app/[lang]/(panel)/services/active-workspace-context";
+import { useActiveWorkspace } from "@/app/[lang]/(panel)/services/active-workspace-context";
 import { useDateFns } from "@/hooks/use-date-fns";
 import { formatMinorUnits } from "@/lib/format-money";
 import { getStaticAssetUrl } from "@/lib/static-url";
@@ -165,18 +168,18 @@ function ItemRow({
 
   return (
     <TableRow className="divide-x">
-      <TableCell className="w-16">
+      <TableCell className="w-16 text-center">
         {item.image ? (
           // eslint-disable-next-line @next/next/no-img-element -- dynamic engine-served asset, no remotePatterns entry per image
           <img
             src={getStaticAssetUrl(item.image)}
             alt=""
-            className="size-10 rounded-md border object-cover"
+            className="inline-flex size-10 rounded-md border object-cover"
           />
         ) : (
           <span
             aria-label={list.noImage}
-            className="flex size-10 items-center justify-center rounded-md border text-muted-foreground"
+            className="inline-flex size-10 items-center justify-center rounded-md border text-muted-foreground"
           >
             <ImageIcon className="size-4" />
           </span>
@@ -187,7 +190,7 @@ function ItemRow({
           <span
             className={cn(
               "truncate font-medium",
-              !item.isActive && "text-muted-foreground"
+              !item.isActive && "text-muted-foreground",
             )}
           >
             {item.name}
@@ -208,7 +211,7 @@ function ItemRow({
         <span className="whitespace-nowrap tabular-nums">{priceLabel}</span>
       </TableCell>
       <TableCell>
-        <div className="flex items-center gap-1.5">
+        <div className="flex items-center justify-center gap-1.5">
           <Badge variant={item.isActive ? "secondary" : "outline"}>
             {list.status[item.isActive ? "active" : "archived"]}
           </Badge>
@@ -240,13 +243,17 @@ function ItemRow({
             </DropdownMenuTrigger>
             <DropdownMenuContent align={menuAlign} className="w-40">
               {canUpdate ? (
-                <DropdownMenuItem onClick={() => onEdit(item)}>
+                <DropdownMenuItem
+                  className="min-h-9"
+                  onClick={() => onEdit(item)}
+                >
                   <PencilIcon />
                   {list.rowMenu.edit}
                 </DropdownMenuItem>
               ) : null}
               {item.isActive && canDelete ? (
                 <DropdownMenuItem
+                  className="min-h-9"
                   variant="destructive"
                   onClick={() => onArchive(item)}
                 >
@@ -255,7 +262,10 @@ function ItemRow({
                 </DropdownMenuItem>
               ) : null}
               {!item.isActive && canUpdate ? (
-                <DropdownMenuItem onClick={() => onRestore(item)}>
+                <DropdownMenuItem
+                  className="min-h-9"
+                  onClick={() => onRestore(item)}
+                >
                   <ArchiveRestoreIcon />
                   {list.rowMenu.restore}
                 </DropdownMenuItem>
@@ -288,7 +298,8 @@ function ItemsList({
   const [searchQuery, setSearchQuery] = React.useState("");
   const [categoryFilter, setCategoryFilter] =
     React.useState<CategoryFilterValue>("all");
-  const [statusFilter, setStatusFilter] = React.useState<StatusFilterValue>("all");
+  const [statusFilter, setStatusFilter] =
+    React.useState<StatusFilterValue>("all");
   const [offset, setOffset] = React.useState(0);
   const [isCreateOpen, setIsCreateOpen] = React.useState(false);
   // Targets are kept as ids and resolved against the fresh query data, so an
@@ -576,7 +587,7 @@ function ItemsList({
         <Table>
           <TableHeader className="sticky top-0 z-(--table-header-z-index)">
             <TableRow className="divide-x">
-              <TableHead className="w-16 bg-table-header">
+              <TableHead className="w-16 bg-table-header text-center">
                 <span className="sr-only">{list.noImage}</span>
               </TableHead>
               <TableHead className="bg-table-header text-start">
@@ -730,7 +741,9 @@ function ItemsList({
             <AlertDialogMedia className="text-destructive">
               <ArchiveIcon />
             </AlertDialogMedia>
-            <AlertDialogTitle>{dictionary.archiveDialog.title}</AlertDialogTitle>
+            <AlertDialogTitle>
+              {dictionary.archiveDialog.title}
+            </AlertDialogTitle>
             <AlertDialogDescription>
               {dictionary.archiveDialog.description}
             </AlertDialogDescription>
