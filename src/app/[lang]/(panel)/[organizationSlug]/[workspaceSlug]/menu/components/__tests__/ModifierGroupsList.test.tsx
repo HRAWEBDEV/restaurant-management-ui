@@ -154,6 +154,46 @@ describe("ModifierGroupsList", () => {
     ).toBeInTheDocument();
   });
 
+  it("refetches the groups through the reload button", async () => {
+    renderList();
+
+    await findRowByName(testGroupA.name);
+    expect(getModifierGroups).toHaveBeenCalledTimes(1);
+
+    fireEvent.click(screen.getByRole("button", { name: list.reload }));
+
+    await waitFor(() => {
+      expect(getModifierGroups).toHaveBeenCalledTimes(2);
+    });
+  });
+
+  it("hides and shows a column through the columns manager", async () => {
+    renderList();
+
+    await findRowByName(testGroupA.name);
+
+    const tableElement = screen.getByRole("table");
+    const rulesLabel = "حداقل ۱ · حداکثر ۳";
+
+    expect(within(tableElement).getByText(rulesLabel)).toBeInTheDocument();
+
+    fireEvent.click(
+      screen.getByRole("button", { name: list.columnsManager.label })
+    );
+    fireEvent.click(
+      await screen.findByRole("menuitemcheckbox", { name: list.columns.rules })
+    );
+
+    // The menu stays open; the rules column disappears.
+    expect(within(tableElement).queryByText(rulesLabel)).toBeNull();
+
+    fireEvent.click(
+      screen.getByRole("menuitemcheckbox", { name: list.columns.rules })
+    );
+
+    expect(within(tableElement).getByText(rulesLabel)).toBeInTheDocument();
+  });
+
   it("renders the localized selection-rule summary per group", async () => {
     renderList();
 

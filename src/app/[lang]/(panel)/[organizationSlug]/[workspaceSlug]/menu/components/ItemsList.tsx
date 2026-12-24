@@ -25,7 +25,6 @@ import {
   ChevronRightIcon,
   ChevronsLeftIcon,
   ChevronsRightIcon,
-  Columns2Icon,
   EllipsisVerticalIcon,
   ImageIcon,
   Loader2Icon,
@@ -73,7 +72,6 @@ import {
 import { useDirection } from "@/components/ui/direction";
 import {
   DropdownMenu,
-  DropdownMenuCheckboxItem,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
@@ -116,6 +114,7 @@ import type {
   UpdateMenuItemErrorStatus,
 } from "../services/catalog-item-service";
 import { ItemDialog } from "./ItemDialog";
+import { ColumnsManager } from "./ColumnsManager";
 
 type ItemsListProps = {
   dictionary: MenuDictionary["items"];
@@ -414,63 +413,7 @@ function ColumnPinMenu({
   );
 }
 
-/**
- * Column visibility control in the table card header: a menu of checkbox
- * items, one per hideable column. The fixed columns (image, actions) are
- * not offered. Presentational — ItemsList resolves visibility against the
- * table instance.
- */
 const COLUMN_MANAGER_IDS = ["name", "category", "price", "status", "createdAt"];
-
-type ColumnsManagerColumn = {
-  id: string;
-  label: string;
-  isVisible: boolean;
-  onToggle: (visible: boolean) => void;
-};
-
-function ColumnsManager({
-  label,
-  columns,
-  menuAlign,
-}: {
-  label: string;
-  columns: ColumnsManagerColumn[];
-  menuAlign: "start" | "end";
-}) {
-  return (
-    <DropdownMenu>
-      <Tooltip>
-        <TooltipTrigger
-          render={
-            <DropdownMenuTrigger
-              render={
-                <Button variant="ghost" size="icon-sm" aria-label={label} />
-              }
-            />
-          }
-        >
-          <Columns2Icon />
-        </TooltipTrigger>
-        <TooltipContent>{label}</TooltipContent>
-      </Tooltip>
-      <DropdownMenuContent align={menuAlign} className="w-40">
-        {columns.map((column) => (
-          <DropdownMenuCheckboxItem
-            key={column.id}
-            className="min-h-9"
-            // Toggling several columns in a row must not close the menu.
-            closeOnClick={false}
-            checked={column.isVisible}
-            onCheckedChange={(checked) => column.onToggle(checked)}
-          >
-            {column.label}
-          </DropdownMenuCheckboxItem>
-        ))}
-      </DropdownMenuContent>
-    </DropdownMenu>
-  );
-}
 
 function ItemImageCell({
   item,

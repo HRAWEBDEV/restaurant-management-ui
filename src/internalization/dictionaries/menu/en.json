@@ -344,7 +344,6 @@
   },
   "categories": {
     "title": "Menu categories",
-    "subtitle": "Categories control how the menu is ordered on the order entry screen.",
     "loading": "Loading categories",
     "create": "New category",
     "list": {
@@ -355,6 +354,10 @@
         "createdAt": "Created at",
         "actions": "Actions"
       },
+      "columnsManager": {
+        "label": "Manage columns"
+      },
+      "reload": "Reload",
       "status": {
         "active": "Active",
         "archived": "Archived"
@@ -420,7 +423,6 @@
   },
   "modifierGroups": {
     "title": "Modifier groups",
-    "subtitle": "Modifier groups attach to menu items and appear as add-on choices on the order entry screen.",
     "loading": "Loading modifier groups",
     "create": "New group",
     "list": {
@@ -431,6 +433,10 @@
         "createdAt": "Created at",
         "actions": "Actions"
       },
+      "columnsManager": {
+        "label": "Manage columns"
+      },
+      "reload": "Reload",
       "status": {
         "active": "Active",
         "archived": "Archived"

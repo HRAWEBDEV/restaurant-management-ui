@@ -155,6 +155,54 @@ describe("CategoriesList", () => {
     ).toBeInTheDocument();
   });
 
+  it("refetches the categories through the reload button", async () => {
+    renderList();
+
+    await findRowByName(testCategoryA.name);
+    expect(getCategories).toHaveBeenCalledTimes(1);
+
+    fireEvent.click(screen.getByRole("button", { name: list.reload }));
+
+    await waitFor(() => {
+      expect(getCategories).toHaveBeenCalledTimes(2);
+    });
+  });
+
+  it("hides and shows a column through the columns manager", async () => {
+    renderList();
+
+    await findRowByName(testCategoryA.name);
+
+    const tableElement = screen.getByRole("table");
+
+    expect(
+      within(tableElement).getByText(list.columns.name)
+    ).toBeInTheDocument();
+
+    fireEvent.click(
+      screen.getByRole("button", { name: list.columnsManager.label })
+    );
+    fireEvent.click(
+      await screen.findByRole("menuitemcheckbox", { name: list.columns.name })
+    );
+
+    // The menu stays open; the header and the name cell disappear together.
+    expect(
+      within(tableElement).queryByText(testCategoryA.name)
+    ).toBeNull();
+    expect(
+      within(tableElement).queryByText(list.columns.name)
+    ).toBeNull();
+
+    fireEvent.click(
+      screen.getByRole("menuitemcheckbox", { name: list.columns.name })
+    );
+
+    expect(
+      within(tableElement).getByText(testCategoryA.name)
+    ).toBeInTheDocument();
+  });
+
   it("keeps the filters disabled and shows the loading bar while pending", () => {
     renderList({ pending: true });
 

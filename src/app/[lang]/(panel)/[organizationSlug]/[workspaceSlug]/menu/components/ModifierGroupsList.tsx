@@ -10,6 +10,7 @@ import {
   Loader2Icon,
   PencilIcon,
   PlusIcon,
+  RefreshCwIcon,
   Settings2Icon,
 } from "lucide-react";
 import { IoIosSearch } from "react-icons/io";
@@ -62,6 +63,11 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 
 import type { CatalogModifierGroup } from "../schemas/catalog-modifier-schema";
 import {
@@ -79,6 +85,7 @@ import type {
 } from "../services/catalog-modifier-service";
 import { ModifierGroupDialog } from "./ModifierGroupDialog";
 import { ModifierGroupManager } from "./ModifierGroupManager";
+import { ColumnsManager } from "./ColumnsManager";
 
 type ModifierGroupsListProps = {
   dictionary: MenuDictionary["modifierGroups"];
@@ -89,6 +96,12 @@ type StatusFilterValue = "all" | "active" | "archived";
 const STATUS_FILTER_VALUES: StatusFilterValue[] = ["all", "active", "archived"];
 
 const LOADING_ROW_COUNT = 5;
+
+/** Columns that the columns manager can hide (actions stays). */
+const COLUMN_MANAGER_IDS = ["name", "rules", "status", "createdAt"] as const;
+
+/** Total table columns: name, rules, status, createdAt, actions. */
+const MODIFIER_GROUP_COLUMN_COUNT = 5;
 
 /**
  * The selection-rule summary, e.g. "حداقل ۱ · حداکثر ۳" or
@@ -116,6 +129,7 @@ function ModifierGroupRow({
   group,
   dictionary,
   localeTag,
+  hiddenColumns,
   canUpdate,
   canDelete,
   onEdit,
@@ -126,6 +140,7 @@ function ModifierGroupRow({
   group: CatalogModifierGroup;
   dictionary: MenuDictionary["modifierGroups"];
   localeTag: string;
+  hiddenColumns: string[];
   canUpdate: boolean;
   canDelete: boolean;
   onEdit: (group: CatalogModifierGroup) => void;
@@ -140,33 +155,41 @@ function ModifierGroupRow({
 
   return (
     <TableRow className="group/row divide-x">
-      <TableCell>
-        <span
-          className={cn(
-            "truncate font-medium",
-            !group.isActive && "text-muted-foreground",
-          )}
-        >
-          {group.name}
-        </span>
-      </TableCell>
-      <TableCell>
-        <span className="whitespace-nowrap text-muted-foreground">
-          {getRulesLabel(group, list.rules, localeTag)}
-        </span>
-      </TableCell>
-      <TableCell>
-        <Badge variant={group.isActive ? "secondary" : "outline"}>
-          {list.status[group.isActive ? "active" : "archived"]}
-        </Badge>
-      </TableCell>
-      <TableCell>
-        <span className="whitespace-nowrap text-muted-foreground tabular-nums">
-          {dateFns.format(dateFns.parseISO(group.createdAt), "d MMMM yyyy", {
-            locale: dateFns.locale,
-          })}
-        </span>
-      </TableCell>
+      {!hiddenColumns.includes("name") ? (
+        <TableCell>
+          <span
+            className={cn(
+              "truncate font-medium",
+              !group.isActive && "text-muted-foreground",
+            )}
+          >
+            {group.name}
+          </span>
+        </TableCell>
+      ) : null}
+      {!hiddenColumns.includes("rules") ? (
+        <TableCell>
+          <span className="whitespace-nowrap text-muted-foreground">
+            {getRulesLabel(group, list.rules, localeTag)}
+          </span>
+        </TableCell>
+      ) : null}
+      {!hiddenColumns.includes("status") ? (
+        <TableCell>
+          <Badge variant={group.isActive ? "secondary" : "outline"}>
+            {list.status[group.isActive ? "active" : "archived"]}
+          </Badge>
+        </TableCell>
+      ) : null}
+      {!hiddenColumns.includes("createdAt") ? (
+        <TableCell>
+          <span className="whitespace-nowrap text-muted-foreground tabular-nums">
+            {dateFns.format(dateFns.parseISO(group.createdAt), "d MMMM yyyy", {
+              locale: dateFns.locale,
+            })}
+          </span>
+        </TableCell>
+      ) : null}
       <TableCell className="text-center">
         {canUpdate || canDelete ? (
           <DropdownMenu>
@@ -236,8 +259,11 @@ function ModifierGroupsList({
   const queryClient = useQueryClient();
   const { canWorkspace } = usePermissions();
   const { tag: localeTag } = useLocale();
+  const direction = useDirection();
+  const menuAlign = direction === "rtl" ? "start" : "end";
   const [statusFilter, setStatusFilter] = React.useState<StatusFilterValue>("all");
   const [searchQuery, setSearchQuery] = React.useState("");
+  const [hiddenColumns, setHiddenColumns] = React.useState<string[]>([]);
   const [isCreateOpen, setIsCreateOpen] = React.useState(false);
   const [editGroup, setEditGroup] = React.useState<CatalogModifierGroup | null>(
     null,
@@ -247,7 +273,14 @@ function ModifierGroupsList({
   const [archiveTarget, setArchiveTarget] =
     React.useState<CatalogModifierGroup | null>(null);
 
-  const { data, isLoading, isError, error } = useQuery({
+  const {
+    data,
+    isLoading,
+    isError,
+    error,
+    isFetching,
+    refetch: refetchGroups,
+  } = useQuery({
     queryKey: [CATALOG_MODIFIER_GROUPS_PATH],
     queryFn: getModifierGroups,
   });
@@ -353,6 +386,8 @@ function ModifierGroupsList({
     [statusFilterOptions],
   );
 
+  const columnCount = MODIFIER_GROUP_COLUMN_COUNT - hiddenColumns.length;
+
   return (
     <div
       className={cn("flex min-h-0 flex-1 flex-col gap-4", className)}
@@ -365,10 +400,39 @@ function ModifierGroupsList({
             {groups.length}
           </Badge>
         ) : null}
+      </div>
+      <div className="flex flex-wrap items-center gap-2">
+        <div className="flex w-full gap-2 lg:w-auto">
+          <Combobox
+            items={statusFilterItems}
+            value={statusFilter}
+            onValueChange={(value) =>
+              setStatusFilter((value ?? "all") as StatusFilterValue)
+            }
+          >
+            <ComboboxInput
+              className="min-w-0 flex-1 lg:w-40 lg:flex-none"
+              disabled={isLoading}
+              placeholder={list.statusFilter.label}
+              aria-label={list.statusFilter.label}
+              showClear
+            />
+            <ComboboxContent>
+              <ComboboxList>
+                {statusFilterOptions.map((option) => (
+                  <ComboboxItem key={option.value} value={option.value}>
+                    {option.label}
+                  </ComboboxItem>
+                ))}
+              </ComboboxList>
+              <ComboboxEmpty>{list.search.notFound}</ComboboxEmpty>
+            </ComboboxContent>
+          </Combobox>
+        </div>
         {canCreate ? (
           <Button
             size="sm"
-            className="ms-auto"
+            className="w-full lg:ms-auto lg:w-auto"
             onClick={() => setIsCreateOpen(true)}
           >
             <PlusIcon />
@@ -376,64 +440,81 @@ function ModifierGroupsList({
           </Button>
         ) : null}
       </div>
-      <p className="text-sm text-muted-foreground">{dictionary.subtitle}</p>
-      <div className="grid gap-3 sm:grid-cols-2">
-        <InputGroup>
-          <InputGroupInput
-            type="search"
-            disabled={isLoading}
-            value={searchQuery}
-            onChange={(event) => setSearchQuery(event.target.value)}
-            placeholder={list.search.label}
-            aria-label={list.search.label}
-          />
-          <InputGroupAddon align="inline-start">
-            <IoIosSearch className="size-5" />
-          </InputGroupAddon>
-        </InputGroup>
-        <Combobox
-          items={statusFilterItems}
-          value={statusFilter}
-          onValueChange={(value) =>
-            setStatusFilter((value ?? "all") as StatusFilterValue)
-          }
-        >
-          <ComboboxInput
-            className="w-full"
-            disabled={isLoading}
-            placeholder={list.statusFilter.label}
-            aria-label={list.statusFilter.label}
-            showClear
-          />
-          <ComboboxContent>
-            <ComboboxList>
-              {statusFilterOptions.map((option) => (
-                <ComboboxItem key={option.value} value={option.value}>
-                  {option.label}
-                </ComboboxItem>
-              ))}
-            </ComboboxList>
-            <ComboboxEmpty>{list.search.notFound}</ComboboxEmpty>
-          </ComboboxContent>
-        </Combobox>
-      </div>
       <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-md border [&>[data-slot=table-container]]:min-h-0 [&>[data-slot=table-container]]:flex-1">
+        <div className="flex items-center gap-2 border-b px-3 py-2">
+          <InputGroup className="w-full sm:w-64">
+            <InputGroupInput
+              type="search"
+              disabled={isLoading}
+              value={searchQuery}
+              onChange={(event) => setSearchQuery(event.target.value)}
+              placeholder={list.search.label}
+              aria-label={list.search.label}
+            />
+            <InputGroupAddon align="inline-start">
+              <IoIosSearch className="size-5" />
+            </InputGroupAddon>
+          </InputGroup>
+          <div className="ms-auto flex items-center gap-1">
+            <Tooltip>
+              <TooltipTrigger
+                render={
+                  <Button
+                    variant="ghost"
+                    size="icon-sm"
+                    aria-label={list.reload}
+                    disabled={isFetching}
+                    onClick={() => refetchGroups()}
+                  />
+                }
+              >
+                <RefreshCwIcon className={cn(isFetching && "animate-spin")} />
+              </TooltipTrigger>
+              <TooltipContent>{list.reload}</TooltipContent>
+            </Tooltip>
+            <ColumnsManager
+              label={list.columnsManager.label}
+              menuAlign={menuAlign}
+              columns={COLUMN_MANAGER_IDS.map((id) => ({
+                id,
+                label: list.columns[id],
+                isVisible: !hiddenColumns.includes(id),
+                onToggle: (visible) =>
+                  setHiddenColumns((columns) =>
+                    visible
+                      ? columns.filter((columnId) => columnId !== id)
+                      : columns.includes(id)
+                        ? columns
+                        : [...columns, id],
+                  ),
+              }))}
+            />
+          </div>
+        </div>
         {isLoading ? <LinearLoading label={dictionary.loading} /> : null}
         <Table>
           <TableHeader className="sticky top-0 z-(--table-header-z-index)">
             <TableRow className="divide-x">
-              <TableHead className="bg-table-header text-start">
-                {list.columns.name}
-              </TableHead>
-              <TableHead className="bg-table-header text-start">
-                {list.columns.rules}
-              </TableHead>
-              <TableHead className="bg-table-header text-start">
-                {list.columns.status}
-              </TableHead>
-              <TableHead className="bg-table-header text-start">
-                {list.columns.createdAt}
-              </TableHead>
+              {!hiddenColumns.includes("name") ? (
+                <TableHead className="bg-table-header text-start">
+                  {list.columns.name}
+                </TableHead>
+              ) : null}
+              {!hiddenColumns.includes("rules") ? (
+                <TableHead className="bg-table-header text-start">
+                  {list.columns.rules}
+                </TableHead>
+              ) : null}
+              {!hiddenColumns.includes("status") ? (
+                <TableHead className="bg-table-header text-start">
+                  {list.columns.status}
+                </TableHead>
+              ) : null}
+              {!hiddenColumns.includes("createdAt") ? (
+                <TableHead className="bg-table-header text-start">
+                  {list.columns.createdAt}
+                </TableHead>
+              ) : null}
               <TableHead className="w-24 bg-table-header text-center">
                 {list.columns.actions}
               </TableHead>
@@ -443,14 +524,14 @@ function ModifierGroupsList({
             {isLoading ? (
               Array.from({ length: LOADING_ROW_COUNT }, (_, index) => (
                 <TableRow key={`loading-${index}`} className="divide-x">
-                  <TableCell colSpan={5}>
+                  <TableCell colSpan={columnCount}>
                     <div className="h-4 w-1/2 rounded-sm bg-muted" />
                   </TableCell>
                 </TableRow>
               ))
             ) : isError ? (
               <TableRow>
-                <TableCell colSpan={5} className="h-24 text-center">
+                <TableCell colSpan={columnCount} className="h-24 text-center">
                   <span className="text-sm text-muted-foreground">
                     {firstErrorStatus === 401 || firstErrorStatus === 403
                       ? dictionary.toasts.errors.forbidden
@@ -460,7 +541,7 @@ function ModifierGroupsList({
               </TableRow>
             ) : visibleGroups.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={5} className="h-24 text-center">
+                <TableCell colSpan={columnCount} className="h-24 text-center">
                   <span className="text-sm text-muted-foreground">
                     {isFilterActive ? list.emptyFiltered : list.empty}
                   </span>
@@ -473,6 +554,7 @@ function ModifierGroupsList({
                   group={group}
                   dictionary={dictionary}
                   localeTag={localeTag}
+                  hiddenColumns={hiddenColumns}
                   canUpdate={canUpdate}
                   canDelete={canDelete}
                   onEdit={setEditGroup}

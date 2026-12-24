@@ -13,6 +13,7 @@ import {
   Loader2Icon,
   PencilIcon,
   PlusIcon,
+  RefreshCwIcon,
 } from "lucide-react";
 import { IoIosSearch } from "react-icons/io";
 import { toast } from "sonner";
@@ -64,6 +65,11 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 
 import type { CatalogCategory } from "../schemas/catalog-category-schema";
 import type { ReorderCategoriesBody } from "../schemas/catalog-category-schema";
@@ -84,6 +90,7 @@ import type {
   ReorderCategoriesErrorStatus,
 } from "../services/catalog-category-service";
 import { CategoryDialog } from "./CategoryDialog";
+import { ColumnsManager } from "./ColumnsManager";
 
 type CategoriesListProps = {
   dictionary: MenuDictionary["categories"];
@@ -94,6 +101,12 @@ type StatusFilterValue = "all" | "active" | "archived";
 const STATUS_FILTER_VALUES: StatusFilterValue[] = ["all", "active", "archived"];
 
 const LOADING_ROW_COUNT = 5;
+
+/** Columns that the columns manager can hide (drag handle and actions stay). */
+const COLUMN_MANAGER_IDS = ["name", "status", "createdAt"] as const;
+
+/** Total table columns: drag handle, name, status, createdAt, actions. */
+const CATEGORY_COLUMN_COUNT = 5;
 
 /**
  * Moves one id between two indexes of the full id list — exactly what the
@@ -121,6 +134,7 @@ function SortableCategoryRow({
   category,
   index,
   dictionary,
+  hiddenColumns,
   isDragEnabled,
   canUpdate,
   canDelete,
@@ -131,6 +145,7 @@ function SortableCategoryRow({
   category: CatalogCategory;
   index: number;
   dictionary: MenuDictionary["categories"];
+  hiddenColumns: string[];
   isDragEnabled: boolean;
   canUpdate: boolean;
   canDelete: boolean;
@@ -167,35 +182,41 @@ function SortableCategoryRow({
           </button>
         ) : null}
       </TableCell>
-      <TableCell>
-        <div className="flex min-w-0 flex-col">
-          <span
-            className={cn(
-              "truncate font-medium",
-              !category.isActive && "text-muted-foreground"
-            )}
-          >
-            {category.name}
-          </span>
-          {category.description ? (
-            <span className="truncate text-xs text-muted-foreground">
-              {category.description}
+      {!hiddenColumns.includes("name") ? (
+        <TableCell>
+          <div className="flex min-w-0 flex-col">
+            <span
+              className={cn(
+                "truncate font-medium",
+                !category.isActive && "text-muted-foreground"
+              )}
+            >
+              {category.name}
             </span>
-          ) : null}
-        </div>
-      </TableCell>
-      <TableCell>
-        <Badge variant={category.isActive ? "secondary" : "outline"}>
-          {list.status[category.isActive ? "active" : "archived"]}
-        </Badge>
-      </TableCell>
-      <TableCell>
-        <span className="whitespace-nowrap text-muted-foreground tabular-nums">
-          {dateFns.format(dateFns.parseISO(category.createdAt), "d MMMM yyyy", {
-            locale: dateFns.locale,
-          })}
-        </span>
-      </TableCell>
+            {category.description ? (
+              <span className="truncate text-xs text-muted-foreground">
+                {category.description}
+              </span>
+            ) : null}
+          </div>
+        </TableCell>
+      ) : null}
+      {!hiddenColumns.includes("status") ? (
+        <TableCell>
+          <Badge variant={category.isActive ? "secondary" : "outline"}>
+            {list.status[category.isActive ? "active" : "archived"]}
+          </Badge>
+        </TableCell>
+      ) : null}
+      {!hiddenColumns.includes("createdAt") ? (
+        <TableCell>
+          <span className="whitespace-nowrap text-muted-foreground tabular-nums">
+            {dateFns.format(dateFns.parseISO(category.createdAt), "d MMMM yyyy", {
+              locale: dateFns.locale,
+            })}
+          </span>
+        </TableCell>
+      ) : null}
       <TableCell className="text-center">
         {canUpdate || canDelete ? (
           <DropdownMenu>
@@ -251,13 +272,23 @@ function CategoriesList({ dictionary, className, ...props }: CategoriesListProps
   const list = dictionary.list;
   const queryClient = useQueryClient();
   const { canWorkspace } = usePermissions();
+  const direction = useDirection();
+  const menuAlign = direction === "rtl" ? "start" : "end";
   const [statusFilter, setStatusFilter] = React.useState<StatusFilterValue>("all");
   const [searchQuery, setSearchQuery] = React.useState("");
+  const [hiddenColumns, setHiddenColumns] = React.useState<string[]>([]);
   const [isCreateOpen, setIsCreateOpen] = React.useState(false);
   const [editCategory, setEditCategory] = React.useState<CatalogCategory | null>(null);
   const [archiveTarget, setArchiveTarget] = React.useState<CatalogCategory | null>(null);
 
-  const { data, isLoading, isError, error } = useQuery({
+  const {
+    data,
+    isLoading,
+    isError,
+    error,
+    isFetching,
+    refetch: refetchCategories,
+  } = useQuery({
     queryKey: [CATALOG_CATEGORIES_PATH],
     queryFn: getCategories,
   });
@@ -425,6 +456,8 @@ function CategoriesList({ dictionary, className, ...props }: CategoriesListProps
     [statusFilterOptions],
   );
 
+  const columnCount = CATEGORY_COLUMN_COUNT - hiddenColumns.length;
+
   return (
     <div
       className={cn("flex min-h-0 flex-1 flex-col gap-4", className)}
@@ -437,10 +470,39 @@ function CategoriesList({ dictionary, className, ...props }: CategoriesListProps
             {categories.length}
           </Badge>
         ) : null}
+      </div>
+      <div className="flex flex-wrap items-center gap-2">
+        <div className="flex w-full gap-2 lg:w-auto">
+          <Combobox
+            items={statusFilterItems}
+            value={statusFilter}
+            onValueChange={(value) =>
+              setStatusFilter((value ?? "all") as StatusFilterValue)
+            }
+          >
+            <ComboboxInput
+              className="min-w-0 flex-1 lg:w-40 lg:flex-none"
+              disabled={isLoading}
+              placeholder={list.statusFilter.label}
+              aria-label={list.statusFilter.label}
+              showClear
+            />
+            <ComboboxContent>
+              <ComboboxList>
+                {statusFilterOptions.map((option) => (
+                  <ComboboxItem key={option.value} value={option.value}>
+                    {option.label}
+                  </ComboboxItem>
+                ))}
+              </ComboboxList>
+              <ComboboxEmpty>{list.search.notFound}</ComboboxEmpty>
+            </ComboboxContent>
+          </Combobox>
+        </div>
         {canCreate ? (
           <Button
             size="sm"
-            className="ms-auto"
+            className="w-full lg:ms-auto lg:w-auto"
             onClick={() => setIsCreateOpen(true)}
           >
             <PlusIcon />
@@ -448,48 +510,57 @@ function CategoriesList({ dictionary, className, ...props }: CategoriesListProps
           </Button>
         ) : null}
       </div>
-      <p className="text-sm text-muted-foreground">{dictionary.subtitle}</p>
-      <div className="grid gap-3 sm:grid-cols-2">
-        <InputGroup>
-          <InputGroupInput
-            type="search"
-            disabled={isLoading}
-            value={searchQuery}
-            onChange={(event) => setSearchQuery(event.target.value)}
-            placeholder={list.search.label}
-            aria-label={list.search.label}
-          />
-          <InputGroupAddon align="inline-start">
-            <IoIosSearch className="size-5" />
-          </InputGroupAddon>
-        </InputGroup>
-        <Combobox
-          items={statusFilterItems}
-          value={statusFilter}
-          onValueChange={(value) =>
-            setStatusFilter((value ?? "all") as StatusFilterValue)
-          }
-        >
-          <ComboboxInput
-            className="w-full"
-            disabled={isLoading}
-            placeholder={list.statusFilter.label}
-            aria-label={list.statusFilter.label}
-            showClear
-          />
-          <ComboboxContent>
-            <ComboboxList>
-              {statusFilterOptions.map((option) => (
-                <ComboboxItem key={option.value} value={option.value}>
-                  {option.label}
-                </ComboboxItem>
-              ))}
-            </ComboboxList>
-            <ComboboxEmpty>{list.search.notFound}</ComboboxEmpty>
-          </ComboboxContent>
-        </Combobox>
-      </div>
       <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-md border [&>[data-slot=table-container]]:min-h-0 [&>[data-slot=table-container]]:flex-1">
+        <div className="flex items-center gap-2 border-b px-3 py-2">
+          <InputGroup className="w-full sm:w-64">
+            <InputGroupInput
+              type="search"
+              disabled={isLoading}
+              value={searchQuery}
+              onChange={(event) => setSearchQuery(event.target.value)}
+              placeholder={list.search.label}
+              aria-label={list.search.label}
+            />
+            <InputGroupAddon align="inline-start">
+              <IoIosSearch className="size-5" />
+            </InputGroupAddon>
+          </InputGroup>
+          <div className="ms-auto flex items-center gap-1">
+            <Tooltip>
+              <TooltipTrigger
+                render={
+                  <Button
+                    variant="ghost"
+                    size="icon-sm"
+                    aria-label={list.reload}
+                    disabled={isFetching}
+                    onClick={() => refetchCategories()}
+                  />
+                }
+              >
+                <RefreshCwIcon className={cn(isFetching && "animate-spin")} />
+              </TooltipTrigger>
+              <TooltipContent>{list.reload}</TooltipContent>
+            </Tooltip>
+            <ColumnsManager
+              label={list.columnsManager.label}
+              menuAlign={menuAlign}
+              columns={COLUMN_MANAGER_IDS.map((id) => ({
+                id,
+                label: list.columns[id],
+                isVisible: !hiddenColumns.includes(id),
+                onToggle: (visible) =>
+                  setHiddenColumns((columns) =>
+                    visible
+                      ? columns.filter((columnId) => columnId !== id)
+                      : columns.includes(id)
+                        ? columns
+                        : [...columns, id],
+                  ),
+              }))}
+            />
+          </div>
+        </div>
         {isLoading ? <LinearLoading label={dictionary.loading} /> : null}
         <Table>
           <TableHeader className="sticky top-0 z-(--table-header-z-index)">
@@ -497,15 +568,21 @@ function CategoriesList({ dictionary, className, ...props }: CategoriesListProps
               <TableHead className="w-12 bg-table-header">
                 <span className="sr-only">{list.columns.status}</span>
               </TableHead>
-              <TableHead className="bg-table-header text-start">
-                {list.columns.name}
-              </TableHead>
-              <TableHead className="bg-table-header text-start">
-                {list.columns.status}
-              </TableHead>
-              <TableHead className="bg-table-header text-start">
-                {list.columns.createdAt}
-              </TableHead>
+              {!hiddenColumns.includes("name") ? (
+                <TableHead className="bg-table-header text-start">
+                  {list.columns.name}
+                </TableHead>
+              ) : null}
+              {!hiddenColumns.includes("status") ? (
+                <TableHead className="bg-table-header text-start">
+                  {list.columns.status}
+                </TableHead>
+              ) : null}
+              {!hiddenColumns.includes("createdAt") ? (
+                <TableHead className="bg-table-header text-start">
+                  {list.columns.createdAt}
+                </TableHead>
+              ) : null}
               <TableHead className="w-24 bg-table-header text-center">
                 {list.columns.actions}
               </TableHead>
@@ -515,14 +592,14 @@ function CategoriesList({ dictionary, className, ...props }: CategoriesListProps
             {isLoading ? (
               Array.from({ length: LOADING_ROW_COUNT }, (_, index) => (
                 <TableRow key={`loading-${index}`} className="divide-x">
-                  <TableCell colSpan={5}>
+                  <TableCell colSpan={columnCount}>
                     <div className="h-4 w-1/2 rounded-sm bg-muted" />
                   </TableCell>
                 </TableRow>
               ))
             ) : isError ? (
               <TableRow>
-                <TableCell colSpan={5} className="h-24 text-center">
+                <TableCell colSpan={columnCount} className="h-24 text-center">
                   <span className="text-sm text-muted-foreground">
                     {firstErrorStatus === 401 || firstErrorStatus === 403
                       ? dictionary.toasts.errors.forbidden
@@ -532,7 +609,7 @@ function CategoriesList({ dictionary, className, ...props }: CategoriesListProps
               </TableRow>
             ) : visibleCategories.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={5} className="h-24 text-center">
+                <TableCell colSpan={columnCount} className="h-24 text-center">
                   <span className="text-sm text-muted-foreground">
                     {isFilterActive ? list.emptyFiltered : list.empty}
                   </span>
@@ -546,6 +623,7 @@ function CategoriesList({ dictionary, className, ...props }: CategoriesListProps
                     category={category}
                     index={index}
                     dictionary={dictionary}
+                    hiddenColumns={hiddenColumns}
                     isDragEnabled={isDragEnabled}
                     canUpdate={canUpdate}
                     canDelete={canDelete}
