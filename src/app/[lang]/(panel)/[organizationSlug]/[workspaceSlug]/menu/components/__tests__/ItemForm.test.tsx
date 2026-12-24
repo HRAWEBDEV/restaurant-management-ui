@@ -163,9 +163,19 @@ describe("ItemForm", () => {
   it("rejects an empty form with the localized messages and never calls the service", async () => {
     const { onSuccess } = renderItemForm();
 
-    fireEvent.click(
-      screen.getByRole("button", { name: dictionary.form.submitLabel.create })
-    );
+    // The confirm button stays disabled while the form is pristine.
+    const submitButton = screen.getByRole("button", {
+      name: dictionary.form.submitLabel.create,
+    });
+    expect(submitButton).toBeDisabled();
+
+    // Dirtying the form through the optional description enables the
+    // confirm button, so an empty submit still reaches validation.
+    fireEvent.change(screen.getByLabelText(dictionary.form.description.label), {
+      target: { value: "x" },
+    });
+    expect(submitButton).toBeEnabled();
+    fireEvent.click(submitButton);
 
     await waitFor(() => {
       expect(screen.getByText(messages.nameRequired)).toBeInTheDocument();

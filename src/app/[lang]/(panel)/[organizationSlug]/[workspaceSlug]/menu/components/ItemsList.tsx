@@ -146,9 +146,9 @@ const COLUMN_COUNT = 7;
 
 /** Fixed widths for the two columns that are not resizable. */
 const IMAGE_COLUMN_WIDTH = 64;
-const ACTIONS_COLUMN_WIDTH = 96;
+const ACTIONS_COLUMN_WIDTH = 64;
 
-const CENTERED_COLUMN_IDS = new Set(["image", "actions"]);
+const CENTERED_COLUMN_IDS = new Set(["image", "status", "actions"]);
 
 /**
  * Per-render state handed to cell renderers through `table.options.meta`,
@@ -227,8 +227,8 @@ const tableColumns = helper.columns([
   }),
   helper.display({
     id: "status",
-    size: 140,
-    minSize: 112,
+    size: 112,
+    minSize: 88,
     cell: ({ row, table }) => (
       <ItemStatusCell item={row.original} list={table.options.meta!.list} />
     ),
@@ -647,6 +647,9 @@ function ItemsList({
     features,
     columns: tableColumns,
     data: items ?? EMPTY_ITEMS,
+    // Stable identity, not the default index, so React keys rows by the
+    // item id and any row-model churn keeps row components stable.
+    getRowId: (row) => row.id,
     // `onChange` commits widths while dragging for a live preview; the
     // direction inverts the drag delta at the source for RTL layouts.
     columnResizeMode: "onChange",
@@ -789,7 +792,7 @@ function ItemsList({
             }}
           >
             <ComboboxInput
-              className="min-w-0 flex-1 lg:w-40 lg:flex-none"
+              className="min-w-0 flex-1 lg:w-56 lg:flex-none"
               disabled={isPending}
               placeholder={list.statusFilter.label}
               aria-label={list.statusFilter.label}
@@ -820,20 +823,7 @@ function ItemsList({
       </div>
       <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-md border [&>[data-slot=table-container]]:min-h-0 [&>[data-slot=table-container]]:flex-1">
         <div className="flex items-center gap-2 border-b px-3 py-2">
-          <InputGroup className="w-full sm:w-64">
-            <InputGroupInput
-              type="search"
-              disabled={isPending}
-              value={searchInput}
-              onChange={(event) => setSearchInput(event.target.value)}
-              placeholder={list.search.label}
-              aria-label={list.search.label}
-            />
-            <InputGroupAddon align="inline-start">
-              <IoIosSearch className="size-5" />
-            </InputGroupAddon>
-          </InputGroup>
-          <div className="ms-auto flex items-center gap-1">
+          <div className="me-auto flex items-center gap-1">
             <Tooltip>
               <TooltipTrigger
                 render={
@@ -861,8 +851,25 @@ function ItemsList({
               }))}
             />
           </div>
+          <InputGroup className="w-full sm:w-64">
+            <InputGroupInput
+              type="search"
+              disabled={isPending}
+              value={searchInput}
+              onChange={(event) => setSearchInput(event.target.value)}
+              placeholder={list.search.label}
+              aria-label={list.search.label}
+            />
+            <InputGroupAddon align="inline-start">
+              <IoIosSearch className="size-5" />
+            </InputGroupAddon>
+          </InputGroup>
         </div>
-        {isFetching ? <LinearLoading label={dictionary.loading} /> : null}
+        {/* Also shown for background refetches (reload button, invalidations),
+            where `isPending` alone stays false once data is cached. */}
+        {isPending || isFetching ? (
+          <LinearLoading label={dictionary.loading} />
+        ) : null}
         <Table
           className="table-fixed"
           style={{ width: `max(100%, ${table.getTotalSize()}px)` }}
@@ -902,7 +909,9 @@ function ItemsList({
                       <div
                         className={cn(
                           "flex min-w-0 items-center gap-1",
-                          column.getCanPin()
+                          // Centered heads center their label; the pin menu
+                          // anchors to the inline end independently (below).
+                          column.getCanPin() && !CENTERED_COLUMN_IDS.has(column.id)
                             ? "justify-between"
                             : "justify-center",
                         )}
@@ -915,17 +924,25 @@ function ItemsList({
                           {headerLabels[column.id]}
                         </span>
                         {column.getCanPin() ? (
-                          <ColumnPinMenu
-                            label={formatTemplate(list.pinColumn, {
-                              column: headerLabels[column.id],
-                            })}
-                            menuAlign={menuAlign}
-                            isPinned={column.getIsPinned()}
-                            onPin={(position) => column.pin(position)}
-                            pinToStartLabel={list.pinToStart}
-                            pinToEndLabel={list.pinToEnd}
-                            unpinLabel={list.unpin}
-                          />
+                          <div
+                            className={cn(
+                              CENTERED_COLUMN_IDS.has(column.id) &&
+                                // Clears the inline-end resize handle strip.
+                                "absolute inset-y-0 end-0 flex items-center pe-2.5",
+                            )}
+                          >
+                            <ColumnPinMenu
+                              label={formatTemplate(list.pinColumn, {
+                                column: headerLabels[column.id],
+                              })}
+                              menuAlign={menuAlign}
+                              isPinned={column.getIsPinned()}
+                              onPin={(position) => column.pin(position)}
+                              pinToStartLabel={list.pinToStart}
+                              pinToEndLabel={list.pinToEnd}
+                              unpinLabel={list.unpin}
+                            />
+                          </div>
                         ) : null}
                       </div>
                       {column.getCanResize() ? (
@@ -1000,6 +1017,9 @@ function ItemsList({
                           "bg-inherit",
                           CENTERED_COLUMN_IDS.has(cell.column.id) &&
                             "text-center",
+                          // The actions button fills the cell height; no cell
+                          // padding.
+                          cell.column.id === "actions" && "p-0",
                           pinned && "sticky",
                         )}
                         style={

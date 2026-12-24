@@ -280,6 +280,9 @@ function ItemForm({
   const isNameInvalid = form.formState.errors.name !== undefined;
   const isDescriptionInvalid = form.formState.errors.description !== undefined;
   const isPriceInvalid = form.formState.errors.price !== undefined;
+  // The confirm button stays disabled until the form data actually differs
+  // from the initially rendered values (RHF `isDirty`).
+  const isDirty = form.formState.isDirty;
   const isImagePending = imageMutation.isPending;
 
   return (
@@ -521,7 +524,7 @@ function ItemForm({
         <Button
           type="submit"
           className="sm:min-w-32"
-          disabled={mutation.isPending}
+          disabled={mutation.isPending || !isDirty}
         >
           {mutation.isPending ? <Spinner /> : null}
           {isCreateMode
