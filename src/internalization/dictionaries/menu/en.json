@@ -47,6 +47,7 @@
       "rowMenu": {
         "label": "Item actions",
         "edit": "Edit",
+        "manage": "Full management",
         "archive": "Archive",
         "restore": "Restore"
       }
@@ -112,6 +113,227 @@
         "forbidden": "You do not have permission for this action.",
         "invalidImage": "Unsupported file; choose a PNG, JPEG, or WebP up to 2 MB.",
         "generic": "The action failed; please try again."
+      }
+    },
+    "editor": {
+      "loading": "Loading item",
+      "back": "Back to items",
+      "notFound": "Item not found or unavailable.",
+      "tabs": {
+        "basics": "Basics",
+        "variants": "Variants",
+        "modifierGroups": "Modifier groups",
+        "availability": "Availability windows",
+        "soldOut": "86 status"
+      },
+      "variants": {
+        "count": "{count} variants",
+        "add": "New variant",
+        "default": "Default",
+        "columns": {
+          "name": "Name",
+          "priceDelta": "Price delta",
+          "default": "Default",
+          "actions": "Actions"
+        },
+        "rowMenu": {
+          "label": "Variant actions",
+          "edit": "Edit",
+          "delete": "Delete"
+        },
+        "deleteDialog": {
+          "title": "Delete variant",
+          "description": "The variant is deleted permanently; this cannot be undone.",
+          "confirm": "Delete",
+          "cancel": "Cancel"
+        },
+        "empty": "No variants yet; the item sells at its base price.",
+        "toasts": {
+          "created": "Variant created.",
+          "updated": "Variant updated.",
+          "deleted": "Variant deleted.",
+          "errors": {
+            "nameConflict": "Another variant with that name already exists on this item.",
+            "defaultConflict": "The current default variant cannot be unset; make another variant the default first.",
+            "notFound": "Variant not found.",
+            "forbidden": "You do not have permission for this action.",
+            "generic": "The action failed; please try again."
+          }
+        }
+      },
+      "variantForm": {
+        "createTitle": "New variant",
+        "editTitle": "Edit variant",
+        "name": {
+          "label": "Name",
+          "placeholder": "e.g. Large size"
+        },
+        "priceDelta": {
+          "label": "Price delta",
+          "hint": "Signed amount; positive = above the base price, negative = below."
+        },
+        "isDefault": {
+          "label": "Default variant",
+          "hint": "Preselected on the order entry screen."
+        },
+        "submitLabel": {
+          "create": "Create",
+          "edit": "Save"
+        },
+        "messages": {
+          "nameRequired": "The variant name is required.",
+          "nameTooLong": "The variant name is limited to 100 characters.",
+          "priceInvalid": "The price delta is invalid."
+        }
+      },
+      "modifierGroups": {
+        "count": "{count} groups",
+        "attach": "Attach group",
+        "attachPlaceholder": "Pick a group",
+        "attachAllSelected": "All groups are attached or none exist",
+        "columns": {
+          "name": "Name",
+          "rules": "Selection rules",
+          "status": "Status",
+          "actions": "Actions"
+        },
+        "rules": {
+          "min": "min {count}",
+          "max": "max {count}",
+          "noMin": "no minimum",
+          "noMax": "unlimited"
+        },
+        "status": {
+          "active": "Active",
+          "archived": "Archived"
+        },
+        "rowMenu": {
+          "label": "Group actions",
+          "detach": "Detach"
+        },
+        "detachDialog": {
+          "title": "Detach group",
+          "description": "The group is not deleted; it is only detached from this item and remains available on the modifier groups page.",
+          "confirm": "Detach",
+          "cancel": "Cancel"
+        },
+        "empty": "No groups attached yet.",
+        "toasts": {
+          "attached": "Group attached.",
+          "detached": "Group detached.",
+          "errors": {
+            "attachConflict": "This group is already attached to the item.",
+            "notFound": "Not found.",
+            "forbidden": "You do not have permission for this action.",
+            "generic": "The action failed; please try again."
+          }
+        }
+      },
+      "availability": {
+        "count": "{count} windows",
+        "add": "New window",
+        "columns": {
+          "days": "Days",
+          "time": "Time",
+          "season": "Seasonal range",
+          "actions": "Actions"
+        },
+        "rowMenu": {
+          "label": "Window actions",
+          "delete": "Delete"
+        },
+        "deleteDialog": {
+          "title": "Delete availability window",
+          "description": "A deleted window cannot be recovered; create a new one if needed.",
+          "confirm": "Delete",
+          "cancel": "Cancel"
+        },
+        "empty": "Without a window the item is always available.",
+        "overnight": "into the next morning",
+        "weekdays": {
+          "0": "Sunday",
+          "1": "Monday",
+          "2": "Tuesday",
+          "3": "Wednesday",
+          "4": "Thursday",
+          "5": "Friday",
+          "6": "Saturday"
+        },
+        "season": {
+          "from": "From",
+          "until": "Until",
+          "none": "—"
+        },
+        "toasts": {
+          "created": "Window created.",
+          "deleted": "Window deleted.",
+          "errors": {
+            "invalidWindow": "The window is invalid; check the times and dates.",
+            "notFound": "Window not found.",
+            "forbidden": "You do not have permission for this action.",
+            "generic": "The action failed; please try again."
+          }
+        }
+      },
+      "availabilityForm": {
+        "createTitle": "New availability window",
+        "days": "Days of week",
+        "startTime": {
+          "label": "Start",
+          "placeholder": "e.g. 09:00"
+        },
+        "endTime": {
+          "label": "End",
+          "placeholder": "e.g. 23:00"
+        },
+        "overnightHint": "If the end is before the start, the window runs into the next morning.",
+        "season": "Seasonal range (optional)",
+        "effectiveFrom": {
+          "label": "From date",
+          "placeholder": "Pick a date"
+        },
+        "effectiveUntil": {
+          "label": "Until date",
+          "placeholder": "Pick a date"
+        },
+        "clearDate": "Clear date",
+        "submitLabel": {
+          "create": "Create"
+        },
+        "messages": {
+          "noDaySelected": "Select at least one day.",
+          "timeInvalid": "The time must be in HH:MM format.",
+          "windowZeroLength": "Start and end cannot be the same.",
+          "dateInvalid": "The date is invalid.",
+          "datesReversed": "The until date cannot be before the from date."
+        }
+      },
+      "soldOut": {
+        "statusActive": "This item is available.",
+        "statusSoldOut": "This item is 86'd.",
+        "untilLabel": "Until",
+        "autoExpiry": "It becomes available again automatically after this time.",
+        "restock": "Restock",
+        "mark": "Mark item 86",
+        "markUntil": "Mark 86 until a time",
+        "soldOutDate": {
+          "label": "Date",
+          "placeholder": "Pick a date"
+        },
+        "soldOutTime": {
+          "label": "Time",
+          "placeholder": "e.g. 23:59"
+        },
+        "noExpiry": "No expiry"
+      },
+      "soldOutToasts": {
+        "soldOut": "Item marked 86.",
+        "restocked": "Item restocked.",
+        "errors": {
+          "notFound": "Item not found.",
+          "forbidden": "You do not have permission for this action.",
+          "generic": "The action failed; please try again."
+        }
       }
     }
   },

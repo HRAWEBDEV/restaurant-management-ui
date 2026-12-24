@@ -9,6 +9,7 @@ import {
   within,
 } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { usePathname, useRouter } from "next/navigation";
 import { LocaleProvider } from "@/internalization/LocaleProvider";
 import { DirectionProvider } from "@/components/ui/direction";
 import {
@@ -23,6 +24,11 @@ import { Toaster } from "@/components/ui/sonner";
 import { formatMinorUnits } from "@/lib/format-money";
 
 import menuFa from "@/internalization/dictionaries/menu/fa.json";
+
+vi.mock("next/navigation", () => ({
+  useRouter: vi.fn(),
+  usePathname: vi.fn(),
+}));
 
 vi.mock("../../services/catalog-item-service", async (importOriginal) => {
   const actual =
@@ -138,9 +144,22 @@ function renderList({
   data = response,
   pending = false,
   errorStatus,
-}: RenderListProps = {}) {  const queryClient = new QueryClient({
+}: RenderListProps = {}) {
+  const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
   });
+
+  const routerPush = vi.fn();
+
+  vi.mocked(useRouter).mockReturnValue({
+    push: routerPush,
+    replace: vi.fn(),
+    back: vi.fn(),
+    forward: vi.fn(),
+    refresh: vi.fn(),
+    prefetch: vi.fn(),
+  } as unknown as ReturnType<typeof useRouter>);
+  vi.mocked(usePathname).mockReturnValue("/fa/main/central/menu/items");
 
   vi.mocked(getCategories).mockResolvedValue({
     categories: [testCategory],
@@ -182,7 +201,7 @@ function renderList({
     </QueryClientProvider>
   );
 
-  return { view, queryClient };
+  return { view, queryClient, routerPush };
 }
 
 async function findRowByName(name: string) {
@@ -325,6 +344,21 @@ describe("ItemsList", () => {
         isActive: true,
       });
     });
+  });
+
+  it("navigates to the item editor from the manage row action", async () => {
+    const { routerPush } = renderList();
+
+    await findRowByName(testItem.name);
+
+    const activeRow = screen.getByText(testItem.name).closest("tr")!;
+    fireEvent.click(
+      within(activeRow).getByRole("button", { name: list.rowMenu.label })
+    );
+
+    fireEvent.click(await screen.findByText(list.rowMenu.manage));
+
+    expect(routerPush).toHaveBeenCalledWith(`/fa/main/central/menu/items/${testItem.id}`);
   });
 
   it("renders resize handles only on the resizable columns", async () => {

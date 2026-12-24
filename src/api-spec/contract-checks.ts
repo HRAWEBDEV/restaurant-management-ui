@@ -82,10 +82,21 @@ import type {
   updateCategoryBodySchema,
 } from "@/app/[lang]/(panel)/[organizationSlug]/[workspaceSlug]/menu/schemas/catalog-category-schema";
 import type {
+  attachModifierGroupBodySchema,
+  availabilityWindowResponseSchema,
+  availabilityWindowsResponseSchema,
+  createAvailabilityWindowBodySchema,
+  createItemVariantBodySchema,
   createMenuItemBodySchema,
+  itemModifierAttachmentResponseSchema,
+  itemModifierGroupsResponseSchema,
   itemResponseSchema,
   itemsResponseSchema,
+  setSoldOutBodySchema,
+  updateItemVariantBodySchema,
   updateMenuItemBodySchema,
+  variantResponseSchema,
+  variantsResponseSchema,
 } from "@/app/[lang]/(panel)/[organizationSlug]/[workspaceSlug]/menu/schemas/catalog-item-schema";
 import type {
   stationsResponseSchema,
@@ -363,6 +374,74 @@ type CatalogItemChecks = {
   updateMenuItemBody: [
     Assert<Extends<z.infer<typeof updateMenuItemBodySchema>, ApiRequestBody<"updateMenuItem">>>,
     Assert<Extends<ApiRequestBody<"updateMenuItem">, z.infer<typeof updateMenuItemBodySchema>>>,
+  ];
+  getItemVariants: [
+    Assert<Extends<z.infer<typeof variantsResponseSchema>, ApiJsonResponse<"getItemVariants">>>,
+    Assert<Extends<ApiJsonResponse<"getItemVariants">, z.infer<typeof variantsResponseSchema>>>,
+  ];
+  createItemVariantResponse: [
+    Assert<Extends<z.infer<typeof variantResponseSchema>, ApiJsonResponse<"createItemVariant", 201>>>,
+    Assert<Extends<ApiJsonResponse<"createItemVariant", 201>, z.infer<typeof variantResponseSchema>>>,
+  ];
+  updateItemVariantResponse: [
+    Assert<Extends<z.infer<typeof variantResponseSchema>, ApiJsonResponse<"updateItemVariant">>>,
+    Assert<Extends<ApiJsonResponse<"updateItemVariant">, z.infer<typeof variantResponseSchema>>>,
+  ];
+  deleteItemVariantResponse: [
+    Assert<Extends<z.infer<typeof variantResponseSchema>, ApiJsonResponse<"deleteItemVariant">>>,
+    Assert<Extends<ApiJsonResponse<"deleteItemVariant">, z.infer<typeof variantResponseSchema>>>,
+  ];
+  createItemVariantBody: [
+    Assert<Extends<z.infer<typeof createItemVariantBodySchema>, ApiRequestBody<"createItemVariant">>>,
+    Assert<Extends<ApiRequestBody<"createItemVariant">, z.infer<typeof createItemVariantBodySchema>>>,
+  ];
+  updateItemVariantBody: [
+    Assert<Extends<z.infer<typeof updateItemVariantBodySchema>, ApiRequestBody<"updateItemVariant">>>,
+    Assert<Extends<ApiRequestBody<"updateItemVariant">, z.infer<typeof updateItemVariantBodySchema>>>,
+  ];
+  getItemModifierGroups: [
+    Assert<Extends<z.infer<typeof itemModifierGroupsResponseSchema>, ApiJsonResponse<"getItemModifierGroups">>>,
+    Assert<Extends<ApiJsonResponse<"getItemModifierGroups">, z.infer<typeof itemModifierGroupsResponseSchema>>>,
+  ];
+  attachModifierGroupResponse: [
+    Assert<Extends<z.infer<typeof itemModifierAttachmentResponseSchema>, ApiJsonResponse<"attachModifierGroup", 201>>>,
+    Assert<Extends<ApiJsonResponse<"attachModifierGroup", 201>, z.infer<typeof itemModifierAttachmentResponseSchema>>>,
+  ];
+  detachModifierGroupResponse: [
+    Assert<Extends<z.infer<typeof itemModifierAttachmentResponseSchema>, ApiJsonResponse<"detachModifierGroup">>>,
+    Assert<Extends<ApiJsonResponse<"detachModifierGroup">, z.infer<typeof itemModifierAttachmentResponseSchema>>>,
+  ];
+  attachModifierGroupBody: [
+    Assert<Extends<z.infer<typeof attachModifierGroupBodySchema>, ApiRequestBody<"attachModifierGroup">>>,
+    Assert<Extends<ApiRequestBody<"attachModifierGroup">, z.infer<typeof attachModifierGroupBodySchema>>>,
+  ];
+  getAvailabilityWindows: [
+    Assert<Extends<z.infer<typeof availabilityWindowsResponseSchema>, ApiJsonResponse<"getAvailabilityWindows">>>,
+    Assert<Extends<ApiJsonResponse<"getAvailabilityWindows">, z.infer<typeof availabilityWindowsResponseSchema>>>,
+  ];
+  createAvailabilityWindowResponse: [
+    Assert<Extends<z.infer<typeof availabilityWindowResponseSchema>, ApiJsonResponse<"createAvailabilityWindow", 201>>>,
+    Assert<Extends<ApiJsonResponse<"createAvailabilityWindow", 201>, z.infer<typeof availabilityWindowResponseSchema>>>,
+  ];
+  deleteAvailabilityWindowResponse: [
+    Assert<Extends<z.infer<typeof availabilityWindowResponseSchema>, ApiJsonResponse<"deleteAvailabilityWindow">>>,
+    Assert<Extends<ApiJsonResponse<"deleteAvailabilityWindow">, z.infer<typeof availabilityWindowResponseSchema>>>,
+  ];
+  createAvailabilityWindowBody: [
+    Assert<Extends<z.infer<typeof createAvailabilityWindowBodySchema>, ApiRequestBody<"createAvailabilityWindow">>>,
+    Assert<Extends<ApiRequestBody<"createAvailabilityWindow">, z.infer<typeof createAvailabilityWindowBodySchema>>>,
+  ];
+  setSoldOutResponse: [
+    Assert<Extends<z.infer<typeof itemResponseSchema>, ApiJsonResponse<"setSoldOut">>>,
+    Assert<Extends<ApiJsonResponse<"setSoldOut">, z.infer<typeof itemResponseSchema>>>,
+  ];
+  restockMenuItemResponse: [
+    Assert<Extends<z.infer<typeof itemResponseSchema>, ApiJsonResponse<"restockMenuItem">>>,
+    Assert<Extends<ApiJsonResponse<"restockMenuItem">, z.infer<typeof itemResponseSchema>>>,
+  ];
+  setSoldOutBody: [
+    Assert<Extends<z.infer<typeof setSoldOutBodySchema>, ApiRequestBody<"setSoldOut">>>,
+    Assert<Extends<ApiRequestBody<"setSoldOut">, z.infer<typeof setSoldOutBodySchema>>>,
   ];
 };
 

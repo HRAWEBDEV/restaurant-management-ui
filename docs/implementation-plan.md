@@ -20,6 +20,7 @@ source-of-truth plan for every page we will implement.
 | Menu: categories page (CRUD, drag reorder, archive) | ✅ Built |
 | Menu: items page (paginated grid, server filters, create/edit, archive, image upload) | ✅ Built |
 | Menu: modifier-groups page (groups CRUD, per-group modifiers CRUD, nesting attach/detach) | ✅ Built |
+| Menu: item editor (`items/[itemId]`; variants CRUD, modifier-group attach/detach, availability windows, 86 switch) | ✅ Built |
 | **Workspace home** | ❌ Placeholder (`<>test</>`) |
 | **All other operational pages** | ❌ Not started |
 

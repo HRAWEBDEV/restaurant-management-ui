@@ -7,6 +7,7 @@ import {
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
+import { usePathname, useRouter } from "next/navigation";
 import {
   columnPinningFeature,
   columnResizingFeature,
@@ -29,6 +30,7 @@ import {
   PinIcon,
   PinOffIcon,
   PlusIcon,
+  Settings2Icon,
 } from "lucide-react";
 import { IoIosSearch } from "react-icons/io";
 import { toast } from "sonner";
@@ -151,6 +153,7 @@ type ItemsTableMeta = {
   canUpdate: boolean;
   canDelete: boolean;
   onEdit: (item: MenuItem) => void;
+  onManage: (item: MenuItem) => void;
   onArchive: (item: MenuItem) => void;
   onRestore: (item: MenuItem) => void;
 };
@@ -244,6 +247,7 @@ const tableColumns = helper.columns([
           canUpdate={meta.canUpdate}
           canDelete={meta.canDelete}
           onEdit={meta.onEdit}
+          onManage={meta.onManage}
           onArchive={meta.onArchive}
           onRestore={meta.onRestore}
         />
@@ -513,6 +517,7 @@ function ItemActionsCell({
   canUpdate,
   canDelete,
   onEdit,
+  onManage,
   onArchive,
   onRestore,
 }: {
@@ -521,6 +526,7 @@ function ItemActionsCell({
   canUpdate: boolean;
   canDelete: boolean;
   onEdit: (item: MenuItem) => void;
+  onManage: (item: MenuItem) => void;
   onArchive: (item: MenuItem) => void;
   onRestore: (item: MenuItem) => void;
 }) {
@@ -547,6 +553,12 @@ function ItemActionsCell({
           <DropdownMenuItem className="min-h-9" onClick={() => onEdit(item)}>
             <PencilIcon />
             {list.rowMenu.edit}
+          </DropdownMenuItem>
+        ) : null}
+        {canUpdate ? (
+          <DropdownMenuItem className="min-h-9" onClick={() => onManage(item)}>
+            <Settings2Icon />
+            {list.rowMenu.manage}
           </DropdownMenuItem>
         ) : null}
         {item.isActive && canDelete ? (
@@ -582,6 +594,8 @@ function ItemsList({
   const list = dictionary.list;
   const searchDebounce = searchDebounceMs ?? SEARCH_DEBOUNCE_MS;
   const direction = useDirection();
+  const router = useRouter();
+  const pathname = usePathname();
   const queryClient = useQueryClient();
   const { canWorkspace } = usePermissions();
   const { activeWorkspace } = useActiveWorkspace();
@@ -748,6 +762,11 @@ function ItemsList({
       canUpdate,
       canDelete,
       onEdit: (target) => setEditItemId(target.id),
+      onManage: (target) => {
+        // The list is rendered under /[lang]/[org]/[ws]/menu/items; append
+        // the item id for the editor page.
+        router.push(`${pathname}/${target.id}`);
+      },
       onArchive: (target) => setArchiveItemId(target.id),
       onRestore: (target) => restoreMutation.mutate(target.id),
     },
