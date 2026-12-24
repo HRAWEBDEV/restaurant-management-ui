@@ -46,11 +46,18 @@ function ColumnPinMenu({
         <TooltipTrigger
           render={
             <DropdownMenuTrigger
-              render={<Button variant="ghost" size="icon-sm" aria-label={label} />}
+              render={
+                <Button
+                  variant="ghost"
+                  size="icon-sm"
+                  className="opacity-50 transition-opacity hover:opacity-100 focus-visible:opacity-100 aria-expanded:opacity-100"
+                  aria-label={label}
+                />
+              }
             />
           }
         >
-          <PinIcon />
+          <PinIcon fill={isPinned ? "currentColor" : "none"} />
         </TooltipTrigger>
         <TooltipContent>{label}</TooltipContent>
       </Tooltip>
