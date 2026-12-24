@@ -420,6 +420,43 @@ describe("ItemsList", () => {
     expect(handle).toHaveAttribute("aria-valuenow", "180");
   });
 
+  it("hides and shows a column through the columns manager", async () => {
+    renderList();
+
+    await screen.findByText(testItem.name);
+
+    expect(screen.getByText(list.columns.price)).toBeInTheDocument();
+
+    fireEvent.click(
+      screen.getByRole("button", { name: list.columnsManager.label })
+    );
+    fireEvent.click(
+      await screen.findByRole("menuitemcheckbox", { name: list.columns.price })
+    );
+
+    // The menu stays open so several columns can be toggled in a row.
+    expect(
+      screen.getByRole("menuitemcheckbox", { name: list.columns.price })
+    ).toHaveAttribute("aria-checked", "false");
+    // Scope to the table: the open menu item itself carries the column label.
+    const tableElement = screen.getByRole("table");
+    const priceText = formatMinorUnits(testItem.basePrice, "IRR", 2, "fa").replace(
+      /\u00a0/g,
+      " "
+    );
+    expect(within(tableElement).queryByText(list.columns.price)).toBeNull();
+    expect(within(tableElement).queryByText(priceText)).toBeNull();
+    // The name column is untouched.
+    expect(within(tableElement).getByText(testItem.name)).toBeInTheDocument();
+
+    fireEvent.click(
+      screen.getByRole("menuitemcheckbox", { name: list.columns.price })
+    );
+
+    expect(within(tableElement).getByText(list.columns.price)).toBeInTheDocument();
+    expect(within(tableElement).getByText(priceText)).toBeInTheDocument();
+  });
+
   it("pins actions to the end and offers no pin control on image/actions", async () => {
     renderList();
 

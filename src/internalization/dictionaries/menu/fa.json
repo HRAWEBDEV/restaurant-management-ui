@@ -13,6 +13,9 @@
         "createdAt": "تاریخ ایجاد",
         "actions": "عملیات"
       },
+      "columnsManager": {
+        "label": "مدیریت ستون‌ها"
+      },
       "resizeColumn": "تغییر عرض ستون {column}",
       "pinColumn": "سنجاق کردن ستون {column}",
       "pinToStart": "سنجاق کردن به ابتدا",

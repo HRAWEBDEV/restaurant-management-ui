@@ -13,6 +13,9 @@
         "createdAt": "Created at",
         "actions": "Actions"
       },
+      "columnsManager": {
+        "label": "Manage columns"
+      },
       "resizeColumn": "Resize {column} column",
       "pinColumn": "Pin {column} column",
       "pinToStart": "Pin to start",

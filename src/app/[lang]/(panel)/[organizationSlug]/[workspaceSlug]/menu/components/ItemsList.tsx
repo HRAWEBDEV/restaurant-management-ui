@@ -23,6 +23,7 @@ import {
   ArchiveRestoreIcon,
   ChevronLeftIcon,
   ChevronRightIcon,
+  Columns2Icon,
   EllipsisVerticalIcon,
   ImageIcon,
   Loader2Icon,
@@ -69,6 +70,7 @@ import {
 import { useDirection } from "@/components/ui/direction";
 import {
   DropdownMenu,
+  DropdownMenuCheckboxItem,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
@@ -404,6 +406,71 @@ function ColumnPinMenu({
             {unpinLabel}
           </DropdownMenuItem>
         ) : null}
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}
+
+/**
+ * Column visibility control in the table card header: a menu of checkbox
+ * items, one per hideable column. The fixed columns (image, actions) are
+ * not offered. Presentational — ItemsList resolves visibility against the
+ * table instance.
+ */
+const COLUMN_MANAGER_IDS = ["name", "category", "price", "status", "createdAt"];
+
+type ColumnsManagerColumn = {
+  id: string;
+  label: string;
+  isVisible: boolean;
+  onToggle: (visible: boolean) => void;
+};
+
+function ColumnsManager({
+  label,
+  columns,
+  menuAlign,
+  className,
+}: {
+  label: string;
+  columns: ColumnsManagerColumn[];
+  menuAlign: "start" | "end";
+  className?: string;
+}) {
+  return (
+    <DropdownMenu>
+      <Tooltip>
+        <TooltipTrigger
+          render={
+            <DropdownMenuTrigger
+              render={
+                <Button
+                  variant="ghost"
+                  size="icon-sm"
+                  aria-label={label}
+                  className={className}
+                />
+              }
+            />
+          }
+        >
+          <Columns2Icon />
+        </TooltipTrigger>
+        <TooltipContent>{label}</TooltipContent>
+      </Tooltip>
+      <DropdownMenuContent align={menuAlign} className="w-40">
+        {columns.map((column) => (
+          <DropdownMenuCheckboxItem
+            key={column.id}
+            className="min-h-9"
+            // Toggling several columns in a row must not close the menu.
+            closeOnClick={false}
+            checked={column.isVisible}
+            onCheckedChange={(checked) => column.onToggle(checked)}
+          >
+            {column.label}
+          </DropdownMenuCheckboxItem>
+        ))}
       </DropdownMenuContent>
     </DropdownMenu>
   );
@@ -846,86 +913,101 @@ function ItemsList({
             {total}
           </Badge>
         ) : null}
+      </div>
+      <p className="text-sm text-muted-foreground">{dictionary.subtitle}</p>
+      <div className="flex flex-wrap items-center gap-2">
         {canCreate ? (
           <Button
             size="sm"
-            className="ms-auto"
+            className="order-2 w-full lg:order-1 lg:w-auto"
             onClick={() => setIsCreateOpen(true)}
           >
             <PlusIcon />
             {dictionary.create}
           </Button>
         ) : null}
-      </div>
-      <p className="text-sm text-muted-foreground">{dictionary.subtitle}</p>
-      <div className="grid gap-3 lg:grid-cols-[1fr_auto_auto]">
-        <InputGroup>
-          <InputGroupInput
-            type="search"
-            disabled={isPending}
-            value={searchInput}
-            onChange={(event) => setSearchInput(event.target.value)}
-            placeholder={list.search.label}
-            aria-label={list.search.label}
-          />
-          <InputGroupAddon align="inline-start">
-            <IoIosSearch className="size-5" />
-          </InputGroupAddon>
-        </InputGroup>
-        <Combobox
-          items={categoryFilterItems}
-          value={categoryFilter}
-          onValueChange={(value) => {
-            setCategoryFilter((value ?? "all") as CategoryFilterValue);
-            setOffset(0);
-          }}
-        >
-          <ComboboxInput
-            className="w-full lg:w-48"
-            disabled={isPending}
-            placeholder={list.categoryFilter.label}
-            aria-label={list.categoryFilter.label}
-            showClear
-          />
-          <ComboboxContent>
-            <ComboboxList>
-              {categoryFilterOptions.map((option) => (
-                <ComboboxItem key={option.value} value={option.value}>
-                  {option.label}
-                </ComboboxItem>
-              ))}
-            </ComboboxList>
-            <ComboboxEmpty>{list.search.notFound}</ComboboxEmpty>
-          </ComboboxContent>
-        </Combobox>
-        <Combobox
-          items={statusFilterItems}
-          value={statusFilter}
-          onValueChange={(value) => {
-            setStatusFilter((value ?? "all") as StatusFilterValue);
-            setOffset(0);
-          }}
-        >
-          <ComboboxInput
-            className="w-full lg:w-40"
-            disabled={isPending}
-            placeholder={list.statusFilter.label}
-            aria-label={list.statusFilter.label}
-            showClear
-          />
-          <ComboboxContent>
-            <ComboboxList>
-              {statusFilterOptions.map((option) => (
-                <ComboboxItem key={option.value} value={option.value}>
-                  {option.label}
-                </ComboboxItem>
-              ))}
-            </ComboboxList>
-            <ComboboxEmpty>{list.search.notFound}</ComboboxEmpty>
-          </ComboboxContent>
-        </Combobox>
+        <div className="order-1 flex w-full gap-2 lg:order-2 lg:ms-auto lg:w-auto">
+          <Combobox
+            items={categoryFilterItems}
+            value={categoryFilter}
+            onValueChange={(value) => {
+              setCategoryFilter((value ?? "all") as CategoryFilterValue);
+              setOffset(0);
+            }}
+          >
+            <ComboboxInput
+              className="min-w-0 flex-1 lg:w-48 lg:flex-none"
+              disabled={isPending}
+              placeholder={list.categoryFilter.label}
+              aria-label={list.categoryFilter.label}
+              showClear
+            />
+            <ComboboxContent>
+              <ComboboxList>
+                {categoryFilterOptions.map((option) => (
+                  <ComboboxItem key={option.value} value={option.value}>
+                    {option.label}
+                  </ComboboxItem>
+                ))}
+              </ComboboxList>
+              <ComboboxEmpty>{list.search.notFound}</ComboboxEmpty>
+            </ComboboxContent>
+          </Combobox>
+          <Combobox
+            items={statusFilterItems}
+            value={statusFilter}
+            onValueChange={(value) => {
+              setStatusFilter((value ?? "all") as StatusFilterValue);
+              setOffset(0);
+            }}
+          >
+            <ComboboxInput
+              className="min-w-0 flex-1 lg:w-40 lg:flex-none"
+              disabled={isPending}
+              placeholder={list.statusFilter.label}
+              aria-label={list.statusFilter.label}
+              showClear
+            />
+            <ComboboxContent>
+              <ComboboxList>
+                {statusFilterOptions.map((option) => (
+                  <ComboboxItem key={option.value} value={option.value}>
+                    {option.label}
+                  </ComboboxItem>
+                ))}
+              </ComboboxList>
+              <ComboboxEmpty>{list.search.notFound}</ComboboxEmpty>
+            </ComboboxContent>
+          </Combobox>
+        </div>
       </div>
       <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-md border [&>[data-slot=table-container]]:min-h-0 [&>[data-slot=table-container]]:flex-1">
+        <div className="flex items-center gap-2 border-b px-3 py-2">
+          <InputGroup className="w-full sm:w-64">
+            <InputGroupInput
+              type="search"
+              disabled={isPending}
+              value={searchInput}
+              onChange={(event) => setSearchInput(event.target.value)}
+              placeholder={list.search.label}
+              aria-label={list.search.label}
+            />
+            <InputGroupAddon align="inline-start">
+              <IoIosSearch className="size-5" />
+            </InputGroupAddon>
+          </InputGroup>
+          <ColumnsManager
+            label={list.columnsManager.label}
+            menuAlign={menuAlign}
+            className="ms-auto"
+            columns={COLUMN_MANAGER_IDS.map((id) => ({
+              id,
+              label: headerLabels[id],
+              isVisible: table.getColumn(id)?.getIsVisible() ?? false,
+              onToggle: (visible) => table.getColumn(id)?.toggleVisibility(visible),
+            }))}
+          />
+        </div>
         {isFetching ? <LinearLoading label={dictionary.loading} /> : null}
         <Table
           className="table-fixed"
@@ -1087,59 +1169,59 @@ function ItemsList({
             )}
           </TableBody>
         </Table>
-      </div>
-      {items !== null && items.length > 0 ? (
-        <div className="flex items-center justify-between">
-          <span className="text-sm text-muted-foreground tabular-nums">
-            {showingText}
-          </span>
-          <div className="flex items-center gap-2">
-            <Tooltip>
-              <TooltipTrigger
-                render={
-                  <Button
-                    variant="outline"
-                    size="icon-sm"
-                    aria-label={list.pagination.previous}
-                    disabled={isPreviousDisabled || isPending}
-                    onClick={goToPreviousPage}
-                  />
-                }
-              >
-                {direction === "rtl" ? (
-                  <ChevronRightIcon />
-                ) : (
-                  <ChevronLeftIcon />
-                )}
-              </TooltipTrigger>
-              <TooltipContent>{list.pagination.previous}</TooltipContent>
-            </Tooltip>
+        {items !== null && items.length > 0 ? (
+          <div className="flex items-center justify-between border-t px-3 py-2">
             <span className="text-sm text-muted-foreground tabular-nums">
-              {currentPage + 1} / {pageCount}
+              {showingText}
             </span>
-            <Tooltip>
-              <TooltipTrigger
-                render={
-                  <Button
-                    variant="outline"
-                    size="icon-sm"
-                    aria-label={list.pagination.next}
-                    disabled={isNextDisabled || isPending}
-                    onClick={goToNextPage}
-                  />
-                }
-              >
-                {direction === "rtl" ? (
-                  <ChevronLeftIcon />
-                ) : (
-                  <ChevronRightIcon />
-                )}
-              </TooltipTrigger>
-              <TooltipContent>{list.pagination.next}</TooltipContent>
-            </Tooltip>
+            <div className="flex items-center gap-2">
+              <Tooltip>
+                <TooltipTrigger
+                  render={
+                    <Button
+                      variant="outline"
+                      size="icon-sm"
+                      aria-label={list.pagination.previous}
+                      disabled={isPreviousDisabled || isPending}
+                      onClick={goToPreviousPage}
+                    />
+                  }
+                >
+                  {direction === "rtl" ? (
+                    <ChevronRightIcon />
+                  ) : (
+                    <ChevronLeftIcon />
+                  )}
+                </TooltipTrigger>
+                <TooltipContent>{list.pagination.previous}</TooltipContent>
+              </Tooltip>
+              <span className="text-sm text-muted-foreground tabular-nums">
+                {currentPage + 1} / {pageCount}
+              </span>
+              <Tooltip>
+                <TooltipTrigger
+                  render={
+                    <Button
+                      variant="outline"
+                      size="icon-sm"
+                      aria-label={list.pagination.next}
+                      disabled={isNextDisabled || isPending}
+                      onClick={goToNextPage}
+                    />
+                  }
+                >
+                  {direction === "rtl" ? (
+                    <ChevronLeftIcon />
+                  ) : (
+                    <ChevronRightIcon />
+                  )}
+                </TooltipTrigger>
+                <TooltipContent>{list.pagination.next}</TooltipContent>
+              </Tooltip>
+            </div>
           </div>
-        </div>
-      ) : null}
+        ) : null}
+      </div>
       <ItemDialog
         open={isCreateOpen || editItem !== null}
         onOpenChange={(open) => {
