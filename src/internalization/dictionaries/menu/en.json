@@ -1,7 +1,6 @@
 {
   "items": {
     "title": "Menu items",
-    "subtitle": "Items appear on the order entry menu card.",
     "loading": "Loading menu items",
     "create": "New item",
     "list": {
@@ -16,6 +15,7 @@
       "columnsManager": {
         "label": "Manage columns"
       },
+      "reload": "Reload",
       "resizeColumn": "Resize {column} column",
       "pinColumn": "Pin {column} column",
       "pinToStart": "Pin to start",
@@ -45,7 +45,9 @@
       "pagination": {
         "showing": "{from} to {to} of {total} items",
         "previous": "Previous page",
-        "next": "Next page"
+        "next": "Next page",
+        "first": "First page",
+        "last": "Last page"
       },
       "rowMenu": {
         "label": "Item actions",

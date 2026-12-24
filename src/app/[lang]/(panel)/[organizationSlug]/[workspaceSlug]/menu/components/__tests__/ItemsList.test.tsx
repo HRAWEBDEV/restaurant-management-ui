@@ -457,6 +457,32 @@ describe("ItemsList", () => {
     expect(within(tableElement).getByText(priceText)).toBeInTheDocument();
   });
 
+  it("refetches the items through the reload button", async () => {
+    renderList();
+
+    await screen.findByText(testItem.name);
+    expect(getMenuItems).toHaveBeenCalledTimes(1);
+
+    fireEvent.click(screen.getByRole("button", { name: list.reload }));
+
+    await waitFor(() => {
+      expect(getMenuItems).toHaveBeenCalledTimes(2);
+    });
+  });
+
+  it("disables the first and last page buttons on a single page", async () => {
+    renderList();
+
+    await screen.findByText(testItem.name);
+
+    expect(
+      screen.getByRole("button", { name: list.pagination.first })
+    ).toBeDisabled();
+    expect(
+      screen.getByRole("button", { name: list.pagination.last })
+    ).toBeDisabled();
+  });
+
   it("pins actions to the end and offers no pin control on image/actions", async () => {
     renderList();
 

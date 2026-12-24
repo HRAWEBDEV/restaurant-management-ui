@@ -23,6 +23,8 @@ import {
   ArchiveRestoreIcon,
   ChevronLeftIcon,
   ChevronRightIcon,
+  ChevronsLeftIcon,
+  ChevronsRightIcon,
   Columns2Icon,
   EllipsisVerticalIcon,
   ImageIcon,
@@ -31,6 +33,7 @@ import {
   PinIcon,
   PinOffIcon,
   PlusIcon,
+  RefreshCwIcon,
   Settings2Icon,
 } from "lucide-react";
 import { IoIosSearch } from "react-icons/io";
@@ -430,12 +433,10 @@ function ColumnsManager({
   label,
   columns,
   menuAlign,
-  className,
 }: {
   label: string;
   columns: ColumnsManagerColumn[];
   menuAlign: "start" | "end";
-  className?: string;
 }) {
   return (
     <DropdownMenu>
@@ -444,12 +445,7 @@ function ColumnsManager({
           render={
             <DropdownMenuTrigger
               render={
-                <Button
-                  variant="ghost"
-                  size="icon-sm"
-                  aria-label={label}
-                  className={className}
-                />
+                <Button variant="ghost" size="icon-sm" aria-label={label} />
               }
             />
           }
@@ -713,7 +709,14 @@ function ItemsList({
     [categoryFilter, activeParam, searchQuery, offset],
   );
 
-  const { data, isPending, isError, error, isFetching } = useQuery({
+  const {
+    data,
+    isPending,
+    isError,
+    error,
+    isFetching,
+    refetch: refetchItems,
+  } = useQuery({
     queryKey: [CATALOG_ITEMS_PATH, itemsQuery],
     queryFn: () => getMenuItems(itemsQuery),
     placeholderData: keepPreviousData,
@@ -901,6 +904,14 @@ function ItemsList({
     setOffset(Math.min((pageCount - 1) * PAGE_SIZE, offset + PAGE_SIZE));
   }
 
+  function goToFirstPage() {
+    setOffset(0);
+  }
+
+  function goToLastPage() {
+    setOffset((pageCount - 1) * PAGE_SIZE);
+  }
+
   return (
     <div
       className={cn("flex min-h-0 flex-1 flex-col gap-4", className)}
@@ -914,19 +925,8 @@ function ItemsList({
           </Badge>
         ) : null}
       </div>
-      <p className="text-sm text-muted-foreground">{dictionary.subtitle}</p>
       <div className="flex flex-wrap items-center gap-2">
-        {canCreate ? (
-          <Button
-            size="sm"
-            className="order-2 w-full lg:order-1 lg:w-auto"
-            onClick={() => setIsCreateOpen(true)}
-          >
-            <PlusIcon />
-            {dictionary.create}
-          </Button>
-        ) : null}
-        <div className="order-1 flex w-full gap-2 lg:order-2 lg:ms-auto lg:w-auto">
+        <div className="flex w-full gap-2 lg:w-auto">
           <Combobox
             items={categoryFilterItems}
             value={categoryFilter}
@@ -980,6 +980,16 @@ function ItemsList({
             </ComboboxContent>
           </Combobox>
         </div>
+        {canCreate ? (
+          <Button
+            size="sm"
+            className="w-full lg:ms-auto lg:w-auto"
+            onClick={() => setIsCreateOpen(true)}
+          >
+            <PlusIcon />
+            {dictionary.create}
+          </Button>
+        ) : null}
       </div>
       <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-md border [&>[data-slot=table-container]]:min-h-0 [&>[data-slot=table-container]]:flex-1">
         <div className="flex items-center gap-2 border-b px-3 py-2">
@@ -996,17 +1006,34 @@ function ItemsList({
               <IoIosSearch className="size-5" />
             </InputGroupAddon>
           </InputGroup>
-          <ColumnsManager
-            label={list.columnsManager.label}
-            menuAlign={menuAlign}
-            className="ms-auto"
-            columns={COLUMN_MANAGER_IDS.map((id) => ({
-              id,
-              label: headerLabels[id],
-              isVisible: table.getColumn(id)?.getIsVisible() ?? false,
-              onToggle: (visible) => table.getColumn(id)?.toggleVisibility(visible),
-            }))}
-          />
+          <div className="ms-auto flex items-center gap-1">
+            <Tooltip>
+              <TooltipTrigger
+                render={
+                  <Button
+                    variant="ghost"
+                    size="icon-sm"
+                    aria-label={list.reload}
+                    disabled={isFetching}
+                    onClick={() => refetchItems()}
+                  />
+                }
+              >
+                <RefreshCwIcon className={cn(isFetching && "animate-spin")} />
+              </TooltipTrigger>
+              <TooltipContent>{list.reload}</TooltipContent>
+            </Tooltip>
+            <ColumnsManager
+              label={list.columnsManager.label}
+              menuAlign={menuAlign}
+              columns={COLUMN_MANAGER_IDS.map((id) => ({
+                id,
+                label: headerLabels[id],
+                isVisible: table.getColumn(id)?.getIsVisible() ?? false,
+                onToggle: (visible) => table.getColumn(id)?.toggleVisibility(visible),
+              }))}
+            />
+          </div>
         </div>
         {isFetching ? <LinearLoading label={dictionary.loading} /> : null}
         <Table
@@ -1181,6 +1208,26 @@ function ItemsList({
                     <Button
                       variant="outline"
                       size="icon-sm"
+                      aria-label={list.pagination.first}
+                      disabled={isPreviousDisabled || isPending}
+                      onClick={goToFirstPage}
+                    />
+                  }
+                >
+                  {direction === "rtl" ? (
+                    <ChevronsRightIcon />
+                  ) : (
+                    <ChevronsLeftIcon />
+                  )}
+                </TooltipTrigger>
+                <TooltipContent>{list.pagination.first}</TooltipContent>
+              </Tooltip>
+              <Tooltip>
+                <TooltipTrigger
+                  render={
+                    <Button
+                      variant="outline"
+                      size="icon-sm"
                       aria-label={list.pagination.previous}
                       disabled={isPreviousDisabled || isPending}
                       onClick={goToPreviousPage}
@@ -1217,6 +1264,26 @@ function ItemsList({
                   )}
                 </TooltipTrigger>
                 <TooltipContent>{list.pagination.next}</TooltipContent>
+              </Tooltip>
+              <Tooltip>
+                <TooltipTrigger
+                  render={
+                    <Button
+                      variant="outline"
+                      size="icon-sm"
+                      aria-label={list.pagination.last}
+                      disabled={isNextDisabled || isPending}
+                      onClick={goToLastPage}
+                    />
+                  }
+                >
+                  {direction === "rtl" ? (
+                    <ChevronsLeftIcon />
+                  ) : (
+                    <ChevronsRightIcon />
+                  )}
+                </TooltipTrigger>
+                <TooltipContent>{list.pagination.last}</TooltipContent>
               </Tooltip>
             </div>
           </div>

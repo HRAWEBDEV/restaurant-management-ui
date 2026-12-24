@@ -1,7 +1,6 @@
 {
   "items": {
     "title": "آیتم‌های منو",
-    "subtitle": "آیتم‌ها روی کارت منوی ثبت سفارش نمایش داده می‌شوند.",
     "loading": "در حال بارگذاری آیتم‌ها",
     "create": "آیتم جدید",
     "list": {
@@ -16,6 +15,7 @@
       "columnsManager": {
         "label": "مدیریت ستون‌ها"
       },
+      "reload": "بارگذاری مجدد",
       "resizeColumn": "تغییر عرض ستون {column}",
       "pinColumn": "سنجاق کردن ستون {column}",
       "pinToStart": "سنجاق کردن به ابتدا",
@@ -45,7 +45,9 @@
       "pagination": {
         "showing": "{from} تا {to} از {total} آیتم",
         "previous": "صفحه قبل",
-        "next": "صفحه بعد"
+        "next": "صفحه بعد",
+        "first": "صفحه اول",
+        "last": "صفحه آخر"
       },
       "rowMenu": {
         "label": "عملیات آیتم",
