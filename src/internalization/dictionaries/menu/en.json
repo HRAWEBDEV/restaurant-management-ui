@@ -394,7 +394,7 @@
         "placeholder": "Optional"
       },
       "submitLabel": {
-        "create": "Create",
+        "create": "Confirm",
         "edit": "Save"
       },
       "messages": {

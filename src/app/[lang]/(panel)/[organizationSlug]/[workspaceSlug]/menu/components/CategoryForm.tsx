@@ -124,6 +124,9 @@ function CategoryForm({
 
   const isNameInvalid = form.formState.errors.name !== undefined;
   const isDescriptionInvalid = form.formState.errors.description !== undefined;
+  // The confirm button stays disabled until the form data actually differs
+  // from the initially rendered values (RHF `isDirty`).
+  const isDirty = form.formState.isDirty;
 
   return (
     <form
@@ -182,7 +185,7 @@ function CategoryForm({
         <Button
           type="submit"
           className="sm:min-w-32"
-          disabled={mutation.isPending}
+          disabled={mutation.isPending || !isDirty}
         >
           {mutation.isPending ? <Spinner /> : null}
           {isCreateMode
