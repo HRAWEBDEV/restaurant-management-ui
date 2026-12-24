@@ -615,6 +615,11 @@ function CategoriesList({ dictionary, className, ...props }: CategoriesListProps
     features,
     columns: tableColumns,
     data: visibleCategories,
+    // Stable identity, not the default index: dnd-kit's optimistic sorting
+    // physically moves the row DOM nodes during drag, so React must key rows
+    // by the category id to re-map fibers onto the moved nodes. Index keys
+    // make React patch content in place and the grid desyncs from the data.
+    getRowId: (row) => row.id,
     // `onChange` commits widths while dragging for a live preview; the
     // direction inverts the drag delta at the source for RTL layouts.
     columnResizeMode: "onChange",
