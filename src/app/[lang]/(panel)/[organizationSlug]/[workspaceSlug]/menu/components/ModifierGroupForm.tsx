@@ -139,6 +139,9 @@ function ModifierGroupForm({
   const isNameInvalid = form.formState.errors.name !== undefined;
   const isMinSelectsInvalid = form.formState.errors.minSelects !== undefined;
   const isMaxSelectsInvalid = form.formState.errors.maxSelects !== undefined;
+  // The confirm button stays disabled until the form data actually differs
+  // from the initially rendered values (RHF `isDirty`).
+  const isDirty = form.formState.isDirty;
 
   return (
     <form
@@ -231,7 +234,7 @@ function ModifierGroupForm({
         <Button
           type="submit"
           className="sm:min-w-32"
-          disabled={mutation.isPending}
+          disabled={mutation.isPending || !isDirty}
         >
           {mutation.isPending ? <Spinner /> : null}
           {isCreateMode

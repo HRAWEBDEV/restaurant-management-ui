@@ -488,7 +488,7 @@
         "hint": "Empty means unlimited."
       },
       "submitLabel": {
-        "create": "Create",
+        "create": "Confirm",
         "edit": "Save"
       },
       "messages": {
