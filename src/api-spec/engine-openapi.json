@@ -980,6 +980,20 @@
                       "description": {
                         "type": "string",
                         "nullable": true
+                      },
+                      "currency": {
+                        "type": "string",
+                        "pattern": "^[A-Z]{3}$",
+                        "example": "EUR"
+                      },
+                      "timezone": {
+                        "type": "string",
+                        "example": "America/New_York"
+                      },
+                      "businessDayBoundary": {
+                        "type": "string",
+                        "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
+                        "example": "04:00"
                       }
                     }
                   }
@@ -2869,6 +2883,20 @@
                       "description": {
                         "type": "string",
                         "nullable": true
+                      },
+                      "currency": {
+                        "type": "string",
+                        "pattern": "^[A-Z]{3}$",
+                        "example": "EUR"
+                      },
+                      "timezone": {
+                        "type": "string",
+                        "example": "America/New_York"
+                      },
+                      "businessDayBoundary": {
+                        "type": "string",
+                        "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
+                        "example": "04:00"
                       }
                     }
                   }
@@ -3707,7 +3735,7 @@
           "workspaces"
         ],
         "summary": "Create a workspace in an organization the signed in user is a member of",
-        "description": "Creates a workspace inside the given organization with a server-generated slug and adds the creator as its workspace admin with a workspace.membership row and a workspace.created audit row. Requests outside the caller's organization memberships are reported as not found; callers whose organization role does not grant workspace:create are rejected as forbidden.",
+        "description": "Creates a workspace inside the given organization with a server-generated slug and adds the creator as its workspace admin with a workspace.membership row and a workspace.created audit row. The optional money-time settings (currency, timezone, business-day boundary) are written at create time; omitted fields fall back to the column defaults (USD / UTC / 00:00). Requests outside the caller's organization memberships are reported as not found; callers whose organization role does not grant workspace:create are rejected as forbidden.",
         "requestBody": {
           "required": true,
           "content": {
@@ -3727,6 +3755,20 @@
                   "description": {
                     "type": "string",
                     "nullable": true
+                  },
+                  "currency": {
+                    "type": "string",
+                    "pattern": "^[A-Z]{3}$",
+                    "example": "EUR"
+                  },
+                  "timezone": {
+                    "type": "string",
+                    "example": "America/New_York"
+                  },
+                  "businessDayBoundary": {
+                    "type": "string",
+                    "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
+                    "example": "04:00"
                   }
                 },
                 "required": [
