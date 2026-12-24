@@ -7,7 +7,6 @@ import {
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
-import { usePathname, useRouter } from "next/navigation";
 import {
   columnPinningFeature,
   columnResizingFeature,
@@ -20,13 +19,17 @@ import {
 import {
   ArchiveIcon,
   ArchiveRestoreIcon,
+  CalendarClockIcon,
   ChevronLeftIcon,
   ChevronRightIcon,
   ChevronsLeftIcon,
   ChevronsRightIcon,
+  CircleSlashIcon,
   EllipsisVerticalIcon,
   ImageIcon,
+  LayersIcon,
   Loader2Icon,
+  LucideIcon,
   PencilIcon,
   PlusIcon,
   RefreshCwIcon,
@@ -72,6 +75,7 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import {
@@ -112,6 +116,8 @@ import type {
   UpdateMenuItemErrorStatus,
 } from "../services/catalog-item-service";
 import { ItemDialog } from "./ItemDialog";
+import { ItemEditorDialog } from "./ItemEditorDialog";
+import type { ItemEditorTab } from "./ItemEditor";
 import { ColumnsManager } from "./ColumnsManager";
 import { ColumnPinMenu } from "./ColumnPinMenu";
 import { ColumnResizeHandle } from "./ColumnResizeHandle";
@@ -150,11 +156,12 @@ const CENTERED_COLUMN_IDS = new Set(["image", "actions"]);
  */
 type ItemsTableMeta = {
   list: MenuDictionary["items"]["list"];
+  editorTabs: MenuDictionary["items"]["editor"]["tabs"];
   categoryNames: Map<string, string>;
   canUpdate: boolean;
   canDelete: boolean;
   onEdit: (item: MenuItem) => void;
-  onManage: (item: MenuItem) => void;
+  onOpenEditor: (item: MenuItem, tab: ItemEditorTab) => void;
   onArchive: (item: MenuItem) => void;
   onRestore: (item: MenuItem) => void;
 };
@@ -245,10 +252,11 @@ const tableColumns = helper.columns([
         <ItemActionsCell
           item={row.original}
           list={meta.list}
+          editorTabs={meta.editorTabs}
           canUpdate={meta.canUpdate}
           canDelete={meta.canDelete}
           onEdit={meta.onEdit}
-          onManage={meta.onManage}
+          onOpenEditor={meta.onOpenEditor}
           onArchive={meta.onArchive}
           onRestore={meta.onRestore}
         />
@@ -267,6 +275,19 @@ function getStatusFilterLabel(
 }
 
 const COLUMN_MANAGER_IDS = ["name", "category", "price", "status", "createdAt"];
+
+/**
+ * One row-menu entry per editor tab; each opens the full-management
+ * dialog with that tab active. Distinct from the quick edit dialog,
+ * which only hosts the basics form.
+ */
+const EDITOR_TAB_MENU_ENTRIES: Array<{ tab: ItemEditorTab; icon: LucideIcon }> =
+  [
+    { tab: "variants", icon: LayersIcon },
+    { tab: "modifierGroups", icon: Settings2Icon },
+    { tab: "availability", icon: CalendarClockIcon },
+    { tab: "soldOut", icon: CircleSlashIcon },
+  ];
 
 function ItemImageCell({
   item,
@@ -373,19 +394,21 @@ function ItemCreatedAtCell({ item }: { item: MenuItem }) {
 function ItemActionsCell({
   item,
   list,
+  editorTabs,
   canUpdate,
   canDelete,
   onEdit,
-  onManage,
+  onOpenEditor,
   onArchive,
   onRestore,
 }: {
   item: MenuItem;
   list: MenuDictionary["items"]["list"];
+  editorTabs: MenuDictionary["items"]["editor"]["tabs"];
   canUpdate: boolean;
   canDelete: boolean;
   onEdit: (item: MenuItem) => void;
-  onManage: (item: MenuItem) => void;
+  onOpenEditor: (item: MenuItem, tab: ItemEditorTab) => void;
   onArchive: (item: MenuItem) => void;
   onRestore: (item: MenuItem) => void;
 }) {
@@ -414,12 +437,20 @@ function ItemActionsCell({
             {list.rowMenu.edit}
           </DropdownMenuItem>
         ) : null}
-        {canUpdate ? (
-          <DropdownMenuItem className="min-h-9" onClick={() => onManage(item)}>
-            <Settings2Icon />
-            {list.rowMenu.manage}
-          </DropdownMenuItem>
-        ) : null}
+        {canUpdate ? <DropdownMenuSeparator /> : null}
+        {canUpdate
+          ? EDITOR_TAB_MENU_ENTRIES.map(({ tab, icon: TabIcon }) => (
+              <DropdownMenuItem
+                key={tab}
+                className="min-h-9"
+                onClick={() => onOpenEditor(item, tab)}
+              >
+                <TabIcon />
+                {editorTabs[tab]}
+              </DropdownMenuItem>
+            ))
+          : null}
+        {canUpdate ? <DropdownMenuSeparator /> : null}
         {item.isActive && canDelete ? (
           <DropdownMenuItem
             className="min-h-9"
@@ -453,8 +484,6 @@ function ItemsList({
   const list = dictionary.list;
   const searchDebounce = searchDebounceMs ?? SEARCH_DEBOUNCE_MS;
   const direction = useDirection();
-  const router = useRouter();
-  const pathname = usePathname();
   const queryClient = useQueryClient();
   const { canWorkspace } = usePermissions();
   const { activeWorkspace } = useActiveWorkspace();
@@ -473,6 +502,10 @@ function ItemsList({
   // open dialog always edits the current server state (e.g. after an image
   // upload replaces the row).
   const [editItemId, setEditItemId] = React.useState<string | null>(null);
+  const [editorTarget, setEditorTarget] = React.useState<{
+    itemId: string;
+    tab: ItemEditorTab;
+  } | null>(null);
   const [archiveItemId, setArchiveItemId] = React.useState<string | null>(null);
 
   // The search is a server filter (`q`), so the typed value is debounced
@@ -624,15 +657,13 @@ function ItemsList({
     },
     meta: {
       list,
+      editorTabs: dictionary.editor.tabs,
       categoryNames,
       canUpdate,
       canDelete,
       onEdit: (target) => setEditItemId(target.id),
-      onManage: (target) => {
-        // The list is rendered under /[lang]/[org]/[ws]/menu/items; append
-        // the item id for the editor page.
-        router.push(`${pathname}/${target.id}`);
-      },
+      onOpenEditor: (target, tab) =>
+        setEditorTarget({ itemId: target.id, tab }),
       onArchive: (target) => setArchiveItemId(target.id),
       onRestore: (target) => restoreMutation.mutate(target.id),
     },
@@ -1097,6 +1128,15 @@ function ItemsList({
         dictionary={dictionary}
         workspaceCurrency={currency}
         workspaceMinorUnits={minorUnits}
+      />
+      <ItemEditorDialog
+        open={editorTarget !== null}
+        onOpenChange={(open) => {
+          if (!open) setEditorTarget(null);
+        }}
+        itemId={editorTarget?.itemId ?? null}
+        tab={editorTarget?.tab ?? "variants"}
+        dictionary={dictionary}
       />
       <AlertDialog
         open={archiveItem !== null}

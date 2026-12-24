@@ -39,6 +39,8 @@ vi.mock("../../services/catalog-item-service", async (importOriginal) => {
   return {
     ...actual,
     getMenuItems: vi.fn(),
+    getMenuItemById: vi.fn(),
+    getItemVariants: vi.fn(),
     updateMenuItem: vi.fn(),
     archiveMenuItem: vi.fn(),
   };
@@ -49,12 +51,24 @@ vi.mock("../../services/catalog-category-service", () => ({
   getCategories: vi.fn(),
 }));
 
+vi.mock("../../services/catalog-settings-service", () => ({
+  CATALOG_TAX_CLASSES_PATH: "/v1/workspace/catalog/tax-classes",
+  CATALOG_STATIONS_PATH: "/v1/workspace/catalog/stations",
+  getTaxClasses: vi.fn().mockResolvedValue({ taxClasses: [] }),
+  getStations: vi.fn().mockResolvedValue({ stations: [] }),
+}));
+
 import {
   archiveMenuItem,
+  getMenuItemById,
+  getItemVariants,
   getMenuItems,
   updateMenuItem,
 } from "../../services/catalog-item-service";
-import type { GetMenuItemsResponse } from "../../services/catalog-item-service";
+import type {
+  GetMenuItemResponse,
+  GetMenuItemsResponse,
+} from "../../services/catalog-item-service";
 import type { MenuItem } from "../../schemas/catalog-item-schema";
 import { getCategories } from "../../services/catalog-category-service";
 import { ItemsList } from "../ItemsList";
@@ -177,6 +191,13 @@ function renderList({
   } else {
     vi.mocked(getMenuItems).mockResolvedValue(data);
   }
+
+  // The editor dialog resolves its item through the single-item query;
+  // it shares the cache, so the mock only needs to answer once.
+  vi.mocked(getMenuItemById).mockResolvedValue({
+    item: testItem,
+  } as GetMenuItemResponse);
+  vi.mocked(getItemVariants).mockResolvedValue({ variants: [] });
 
   const permissionStubs = createPermissionsContextValue({ workspaceRole });
 
@@ -346,8 +367,8 @@ describe("ItemsList", () => {
     });
   });
 
-  it("navigates to the item editor from the manage row action", async () => {
-    const { routerPush } = renderList();
+  it("opens the quick edit dialog from the row action", async () => {
+    renderList();
 
     await findRowByName(testItem.name);
 
@@ -356,9 +377,34 @@ describe("ItemsList", () => {
       within(activeRow).getByRole("button", { name: list.rowMenu.label })
     );
 
-    fireEvent.click(await screen.findByText(list.rowMenu.manage));
+    fireEvent.click(await screen.findByText(list.rowMenu.edit));
 
-    expect(routerPush).toHaveBeenCalledWith(`/fa/main/central/menu/items/${testItem.id}`);
+    expect(
+      await screen.findByText(dictionary.form.editTitle)
+    ).toBeInTheDocument();
+  });
+
+  it("opens the item editor dialog on the chosen tab from the row actions", async () => {
+    renderList();
+
+    await findRowByName(testItem.name);
+
+    const activeRow = screen.getByText(testItem.name).closest("tr")!;
+    fireEvent.click(
+      within(activeRow).getByRole("button", { name: list.rowMenu.label })
+    );
+
+    fireEvent.click(await screen.findByText(dictionary.editor.tabs.variants));
+
+    // The dialog titles the editor with the item name (the row cell keeps
+    // its own copy) and the variants panel mounts on the active tab.
+    await waitFor(() => {
+      expect(screen.getAllByText(testItem.name)).toHaveLength(2);
+    });
+    expect(
+      await screen.findByText(dictionary.editor.variants.empty)
+    ).toBeInTheDocument();
+    expect(getMenuItemById).toHaveBeenCalledWith(testItem.id);
   });
 
   it("renders resize handles only on the resizable columns", async () => {

@@ -2,58 +2,49 @@
 
 import * as React from "react";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowRightIcon, ChevronLeftIcon } from "lucide-react";
-import { useDirection } from "@/components/ui/direction";
-import { useRouter } from "next/navigation";
 
 import type { Dictionary as MenuDictionary } from "@/internalization/dictionaries/menu/dictionary";
 import { usePermissions } from "@/app/[lang]/(panel)/services/permissions-context";
-import { useActiveWorkspace } from "@/app/[lang]/(panel)/services/active-workspace-context";
 import { LinearLoading } from "@/components/linear-loading";
-import { Button } from "@/components/ui/button";
 import {
   Tabs,
   TabsContent,
   TabsList,
   TabsTrigger,
 } from "@/components/ui/tabs";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
 
 import type { MenuItem } from "../schemas/catalog-item-schema";
 import {
   CATALOG_ITEMS_PATH,
   getMenuItemById,
 } from "../services/catalog-item-service";
-import { ItemForm } from "./ItemForm";
 import { ItemVariantsPanel } from "./ItemVariantsPanel";
 import { ItemModifierGroupsPanel } from "./ItemModifierGroupsPanel";
 import { ItemAvailabilityPanel } from "./ItemAvailabilityPanel";
 import { ItemSoldOutPanel } from "./ItemSoldOutPanel";
 
+type ItemEditorTab =
+  | "variants"
+  | "modifierGroups"
+  | "availability"
+  | "soldOut";
+
 type ItemEditorProps = {
   itemId: string;
   dictionary: MenuDictionary["items"];
-  /** The locale-prefixed path of the items list (back navigation). */
-  itemsPath: string;
+  /** The tab the editor starts on; row actions open a specific one. */
+  defaultTab?: ItemEditorTab;
 };
 
 /**
- * The item editor page body: the item's full configuration across tabs —
- * basics (shared with the create/edit dialog form), variants, attached
- * modifier groups, availability windows, and the 86 (sold-out) switch.
+ * The item editor body: the item's full configuration across tabs —
+ * variants, attached modifier groups, availability windows, and the
+ * 86 (sold-out) switch. Basics live in the quick edit dialog instead.
+ * Hosted by {@link ItemEditorDialog}, which supplies the dialog title.
  */
-function ItemEditor({ itemId, dictionary, itemsPath }: ItemEditorProps) {
+function ItemEditor({ itemId, dictionary, defaultTab }: ItemEditorProps) {
   const editor = dictionary.editor;
-  const router = useRouter();
-  const direction = useDirection();
   const { canWorkspace } = usePermissions();
-  const { activeWorkspace } = useActiveWorkspace();
-  const currency = activeWorkspace?.currency ?? "";
-  const minorUnits = activeWorkspace?.minorUnits ?? 2;
 
   const queryKey = React.useMemo(
     () => [CATALOG_ITEMS_PATH, itemId],
@@ -66,12 +57,6 @@ function ItemEditor({ itemId, dictionary, itemsPath }: ItemEditorProps) {
 
   const item: MenuItem | null = data?.item ?? null;
 
-  const backIcon = direction === "rtl" ? (
-    <ChevronLeftIcon />
-  ) : (
-    <ArrowRightIcon />
-  );
-
   if (isLoading) {
     return (
       <div className="flex min-h-0 flex-1 flex-col gap-4">
@@ -82,96 +67,72 @@ function ItemEditor({ itemId, dictionary, itemsPath }: ItemEditorProps) {
 
   if (!item) {
     return (
-      <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-4">
+      <div className="flex min-h-0 flex-1 items-center justify-center">
         <p className="text-sm text-muted-foreground">{editor.notFound}</p>
-        <Button variant="outline" size="sm" onClick={() => router.push(itemsPath)}>
-          {backIcon}
-          {editor.back}
-        </Button>
       </div>
     );
   }
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-4">
-      <div className="flex items-center gap-2">
-        <Tooltip>
-          <TooltipTrigger
-            render={
-              <Button
-                variant="ghost"
-                size="icon-sm"
-                aria-label={editor.back}
-                onClick={() => router.push(itemsPath)}
-              />
-            }
-          >
-            {backIcon}
-          </TooltipTrigger>
-          <TooltipContent>{editor.back}</TooltipContent>
-        </Tooltip>
-        <h2 className="text-lg font-semibold">{item.name}</h2>
-      </div>
-      <Tabs defaultValue="basics" className="flex min-h-0 flex-1 flex-col gap-0">
-        <TabsList className="shrink-0 justify-start rounded-none border-b px-0">
-          <TabsTrigger value="basics">{editor.tabs.basics}</TabsTrigger>
-          <TabsTrigger value="variants">{editor.tabs.variants}</TabsTrigger>
-          <TabsTrigger value="modifierGroups">
+    <Tabs
+      defaultValue={defaultTab ?? "variants"}
+      className="flex min-h-0 flex-1 flex-col gap-4"
+    >
+      {/* Equal-width triggers; the wrapper scrolls when they overflow and
+          centers them (auto margins collapse to 0 while overflowing, so the
+          scrolled-out start edge stays reachable). */}
+      <div className="w-full overflow-x-auto">
+        <TabsList className="mx-auto flex w-max">
+          <TabsTrigger className="w-36 flex-none" value="variants">
+            {editor.tabs.variants}
+          </TabsTrigger>
+          <TabsTrigger className="w-36 flex-none" value="modifierGroups">
             {editor.tabs.modifierGroups}
           </TabsTrigger>
-          <TabsTrigger value="availability">
+          <TabsTrigger className="w-36 flex-none" value="availability">
             {editor.tabs.availability}
           </TabsTrigger>
-          <TabsTrigger value="soldOut">{editor.tabs.soldOut}</TabsTrigger>
+          <TabsTrigger className="w-36 flex-none" value="soldOut">
+            {editor.tabs.soldOut}
+          </TabsTrigger>
         </TabsList>
-        <TabsContent
-          value="basics"
-          className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto rounded-md border p-4"
-        >
-          <ItemForm
-            item={item}
-            dictionary={dictionary}
-            workspaceCurrency={currency}
-            workspaceMinorUnits={minorUnits}
-          />
-        </TabsContent>
-        <TabsContent
-          value="variants"
-          className="flex min-h-0 flex-1 flex-col gap-3"
-        >
-          <ItemVariantsPanel
-            itemId={itemId}
-            dictionary={dictionary}
-            canCreate={canWorkspace("catalog:item:create")}
-            canUpdate={canWorkspace("catalog:item:update")}
-            canDelete={canWorkspace("catalog:item:delete")}
-          />
-        </TabsContent>
-        <TabsContent
-          value="modifierGroups"
-          className="flex min-h-0 flex-1 flex-col gap-3"
-        >
-          <ItemModifierGroupsPanel itemId={itemId} dictionary={dictionary} />
-        </TabsContent>
-        <TabsContent
-          value="availability"
-          className="flex min-h-0 flex-1 flex-col gap-3"
-        >
-          <ItemAvailabilityPanel itemId={itemId} dictionary={dictionary} />
-        </TabsContent>
-        <TabsContent
-          value="soldOut"
-          className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto"
-        >
-          <ItemSoldOutPanel
-            item={item}
-            dictionary={dictionary}
-          />
-        </TabsContent>
-      </Tabs>
-    </div>
+      </div>
+      <TabsContent
+        value="variants"
+        className="flex min-h-0 flex-1 flex-col gap-3"
+      >
+        <ItemVariantsPanel
+          itemId={itemId}
+          dictionary={dictionary}
+          canCreate={canWorkspace("catalog:item:create")}
+          canUpdate={canWorkspace("catalog:item:update")}
+          canDelete={canWorkspace("catalog:item:delete")}
+        />
+      </TabsContent>
+      <TabsContent
+        value="modifierGroups"
+        className="flex min-h-0 flex-1 flex-col gap-3"
+      >
+        <ItemModifierGroupsPanel itemId={itemId} dictionary={dictionary} />
+      </TabsContent>
+      <TabsContent
+        value="availability"
+        className="flex min-h-0 flex-1 flex-col gap-3"
+      >
+        <ItemAvailabilityPanel itemId={itemId} dictionary={dictionary} />
+      </TabsContent>
+      <TabsContent
+        value="soldOut"
+        className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto"
+      >
+        <ItemSoldOutPanel
+          item={item}
+          dictionary={dictionary}
+        />
+      </TabsContent>
+    </Tabs>
   );
 }
 
-export type { ItemEditorProps };
+export type { ItemEditorProps, ItemEditorTab };
 export { ItemEditor };

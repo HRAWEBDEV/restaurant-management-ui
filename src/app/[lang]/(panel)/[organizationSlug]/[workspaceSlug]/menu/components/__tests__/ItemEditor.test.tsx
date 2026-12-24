@@ -2,7 +2,6 @@ import "@testing-library/jest-dom/vitest";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { useRouter } from "next/navigation";
 import { LocaleProvider } from "@/internalization/LocaleProvider";
 import { DirectionProvider } from "@/components/ui/direction";
 import {
@@ -15,10 +14,6 @@ import type { PanelWorkspace } from "@/app/[lang]/(panel)/workspaces/services/wo
 import { createPermissionsContextValue } from "@/test/permissions";
 
 import menuFa from "@/internalization/dictionaries/menu/fa.json";
-
-vi.mock("next/navigation", () => ({
-  useRouter: vi.fn(),
-}));
 
 vi.mock("../../services/catalog-item-service", async (importOriginal) => {
   const actual =
@@ -51,7 +46,8 @@ import type {
   GetItemVariantsResponse,
 } from "../../services/catalog-item-service";
 import type { MenuItem } from "../../schemas/catalog-item-schema";
-import { ItemEditor } from "../ItemEditor";
+import { ItemEditorDialog } from "../ItemEditorDialog";
+import type { ItemEditorTab } from "../ItemEditor";
 
 const dictionary = menuFa.items;
 const editor = dictionary.editor;
@@ -91,24 +87,18 @@ const testWorkspace: PanelWorkspace = {
   minorUnits: 2,
 };
 
-function renderEditor({
+function renderEditorDialog({
   item = testItem,
   pending = false,
-}: { item?: MenuItem | null; pending?: boolean } = {}) {
+  tab = "variants",
+}: {
+  item?: MenuItem | null;
+  pending?: boolean;
+  tab?: ItemEditorTab;
+} = {}) {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
-
-  const push = vi.fn();
-
-  vi.mocked(useRouter).mockReturnValue({
-    push,
-    replace: vi.fn(),
-    back: vi.fn(),
-    forward: vi.fn(),
-    refresh: vi.fn(),
-    prefetch: vi.fn(),
-  } as unknown as ReturnType<typeof useRouter>);
 
   if (pending) {
     vi.mocked(getMenuItemById).mockReturnValue(new Promise(() => {}));
@@ -136,10 +126,12 @@ function renderEditor({
             <PermissionsContext.Provider
               value={createPermissionsContextValue({ workspaceRole: "admin" })}
             >
-              <ItemEditor
+              <ItemEditorDialog
+                open
+                onOpenChange={vi.fn()}
                 itemId={ITEM_ID}
+                tab={tab}
                 dictionary={dictionary}
-                itemsPath="/fa/x/y/menu/items"
               />
             </PermissionsContext.Provider>
           </ActiveWorkspaceContext.Provider>
@@ -148,7 +140,7 @@ function renderEditor({
     </QueryClientProvider>
   );
 
-  return { push, view };
+  return view;
 }
 
 afterEach(() => {
@@ -156,36 +148,27 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
-describe("ItemEditor", () => {
+describe("ItemEditorDialog", () => {
   it("shows the loading bar while the item query is pending", () => {
-    renderEditor({ pending: true });
+    renderEditorDialog({ pending: true });
 
     expect(screen.getByRole("progressbar", { name: editor.loading })).toBeInTheDocument();
   });
 
   it("shows the not-found state when the item is null", async () => {
-    const { push } = renderEditor({ item: null });
+    renderEditorDialog({ item: null });
 
-    await waitFor(() => {
-      expect(screen.getByText(editor.notFound)).toBeInTheDocument();
-    });
-    expect(
-      screen.getByRole("button", { name: editor.back })
-    ).toBeInTheDocument();
+    // The dialog title and the editor body both surface the message.
+    const messages = await screen.findAllByText(editor.notFound);
 
-    screen
-      .getByRole("button", { name: editor.back })
-      .click();
-
-    expect(push).toHaveBeenCalledWith("/fa/x/y/menu/items");
+    expect(messages.length).toBeGreaterThanOrEqual(1);
   });
 
-  it("renders the item name and every tab", async () => {
-    renderEditor();
+  it("titles the dialog with the item name and renders every tab", async () => {
+    renderEditorDialog();
 
     await screen.findByText(testItem.name);
 
-    expect(screen.getByRole("tab", { name: editor.tabs.basics })).toBeInTheDocument();
     expect(screen.getByRole("tab", { name: editor.tabs.variants })).toBeInTheDocument();
     expect(
       screen.getByRole("tab", { name: editor.tabs.modifierGroups })
@@ -196,29 +179,33 @@ describe("ItemEditor", () => {
     expect(screen.getByRole("tab", { name: editor.tabs.soldOut })).toBeInTheDocument();
   });
 
-  it("mounts the basics form (shared with the create/edit dialog) on the default tab", async () => {
-    renderEditor();
+  it("mounts the variants panel on the default tab", async () => {
+    renderEditorDialog();
 
     await screen.findByText(testItem.name);
 
     expect(
-      await screen.findByLabelText(dictionary.form.name.label)
-    ).toBeInTheDocument();
-    expect(getMenuItemById).toHaveBeenCalledWith(ITEM_ID);
-  });
-
-  it("mounts the variants panel when its tab is selected", async () => {
-    renderEditor();
-
-    await screen.findByText(testItem.name);
-
-    const variantsTab = screen.getByRole("tab", { name: editor.tabs.variants });
-
-    variantsTab.click();
-
+      screen.getByRole("tab", { name: editor.tabs.variants })
+    ).toHaveAttribute("data-active");
     await waitFor(() => {
       expect(
         screen.getByText(dictionary.editor.variants.empty)
+      ).toBeInTheDocument();
+    });
+    expect(getMenuItemById).toHaveBeenCalledWith(ITEM_ID);
+  });
+
+  it("opens on the requested tab and mounts its panel", async () => {
+    renderEditorDialog({ tab: "soldOut" });
+
+    await screen.findByText(testItem.name);
+
+    expect(
+      screen.getByRole("tab", { name: editor.tabs.soldOut })
+    ).toHaveAttribute("data-active");
+    await waitFor(() => {
+      expect(
+        screen.getByText(dictionary.editor.soldOut.statusActive)
       ).toBeInTheDocument();
     });
   });

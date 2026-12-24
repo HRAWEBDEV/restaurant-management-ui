@@ -52,7 +52,6 @@
       "rowMenu": {
         "label": "Item actions",
         "edit": "Edit",
-        "manage": "Full management",
         "archive": "Archive",
         "restore": "Restore"
       }
@@ -122,10 +121,8 @@
     },
     "editor": {
       "loading": "Loading item",
-      "back": "Back to items",
       "notFound": "Item not found or unavailable.",
       "tabs": {
-        "basics": "Basics",
         "variants": "Variants",
         "modifierGroups": "Modifier groups",
         "availability": "Availability windows",
