@@ -358,6 +358,11 @@
         "label": "Manage columns"
       },
       "reload": "Reload",
+      "resizeColumn": "Resize {column} column",
+      "pinColumn": "Pin {column} column",
+      "pinToStart": "Pin to start",
+      "pinToEnd": "Pin to end",
+      "unpin": "Unpin",
       "status": {
         "active": "Active",
         "archived": "Archived"
@@ -437,6 +442,11 @@
         "label": "Manage columns"
       },
       "reload": "Reload",
+      "resizeColumn": "Resize {column} column",
+      "pinColumn": "Pin {column} column",
+      "pinToStart": "Pin to start",
+      "pinToEnd": "Pin to end",
+      "unpin": "Unpin",
       "status": {
         "active": "Active",
         "archived": "Archived"

@@ -17,7 +17,6 @@ import {
   tableFeatures,
   useTable,
 } from "@tanstack/react-table";
-import type { ColumnPinningPosition } from "@tanstack/react-table";
 import {
   ArchiveIcon,
   ArchiveRestoreIcon,
@@ -29,8 +28,6 @@ import {
   ImageIcon,
   Loader2Icon,
   PencilIcon,
-  PinIcon,
-  PinOffIcon,
   PlusIcon,
   RefreshCwIcon,
   Settings2Icon,
@@ -47,6 +44,7 @@ import { formatMinorUnits } from "@/lib/format-money";
 import { getStaticAssetUrl } from "@/lib/static-url";
 import { cn } from "@/lib/utils";
 import { LinearLoading } from "@/components/linear-loading";
+import { formatTemplate } from "@/lib/format-template";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -115,6 +113,8 @@ import type {
 } from "../services/catalog-item-service";
 import { ItemDialog } from "./ItemDialog";
 import { ColumnsManager } from "./ColumnsManager";
+import { ColumnPinMenu } from "./ColumnPinMenu";
+import { ColumnResizeHandle } from "./ColumnResizeHandle";
 
 type ItemsListProps = {
   dictionary: MenuDictionary["items"];
@@ -141,9 +141,6 @@ const COLUMN_COUNT = 7;
 /** Fixed widths for the two columns that are not resizable. */
 const IMAGE_COLUMN_WIDTH = 64;
 const ACTIONS_COLUMN_WIDTH = 96;
-
-/** Arrow-key resize step on a focused resize handle. */
-const RESIZE_KEYBOARD_STEP_PX = 24;
 
 const CENTERED_COLUMN_IDS = new Set(["image", "actions"]);
 
@@ -260,17 +257,6 @@ const tableColumns = helper.columns([
   }),
 ]);
 
-/** Replaces `{key}` placeholders in a dictionary template. */
-function formatTemplate(
-  template: string,
-  values: Record<string, string>,
-): string {
-  return Object.entries(values).reduce(
-    (text, [key, value]) => text.replaceAll(`{${key}}`, value),
-    template,
-  );
-}
-
 function getStatusFilterLabel(
   value: StatusFilterValue,
   list: MenuDictionary["items"]["list"],
@@ -278,139 +264,6 @@ function getStatusFilterLabel(
   if (value === "all") return list.statusFilter.all;
 
   return list.status[value];
-}
-
-/**
- * Drag handle on the inline-end edge of a resizable column head. Pointer
- * interactions go through TanStack's `getResizeHandler` (which handles the
- * document-level move listeners and the RTL delta itself); the arrow keys
- * step the size through `setColumnSizing` so the column is also
- * keyboard-operable. Double-click restores the configured default width.
- */
-function ColumnResizeHandle({
-  label,
-  direction,
-  width,
-  minWidth,
-  isResizing,
-  onStartResize,
-  onResizeByStep,
-  onReset,
-}: {
-  label: string;
-  direction: "ltr" | "rtl";
-  width: number;
-  minWidth: number;
-  isResizing: boolean;
-  onStartResize: (event: unknown) => void;
-  onResizeByStep: (step: number) => void;
-  onReset: () => void;
-}) {
-  // The handle sits at the inline-end edge, which is the left border in
-  // RTL, so the widening arrow flips with the layout direction.
-  const widenKey = direction === "rtl" ? "ArrowLeft" : "ArrowRight";
-  const shrinkKey = direction === "rtl" ? "ArrowRight" : "ArrowLeft";
-
-  return (
-    <div
-      role="separator"
-      aria-orientation="vertical"
-      aria-label={label}
-      aria-valuemin={minWidth}
-      aria-valuenow={Math.round(width)}
-      tabIndex={0}
-      onMouseDown={onStartResize}
-      onTouchStart={onStartResize}
-      onDoubleClick={onReset}
-      onKeyDown={(event) => {
-        if (event.key === widenKey) {
-          event.preventDefault();
-          onResizeByStep(RESIZE_KEYBOARD_STEP_PX);
-
-          return;
-        }
-
-        if (event.key === shrinkKey) {
-          event.preventDefault();
-          onResizeByStep(-RESIZE_KEYBOARD_STEP_PX);
-        }
-      }}
-      className={cn(
-        "absolute inset-y-0 end-0 z-10 w-2.5 cursor-col-resize touch-none select-none rounded-e-sm outline-none",
-        "hover:bg-ring/20 focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50",
-        isResizing && "bg-ring/30",
-      )}
-    />
-  );
-}
-
-/**
- * Pin control in a pinnable column head: a tooltip-wrapped menu trigger with
- * pin-to-start / pin-to-end / unpin actions (unpin is offered only while the
- * column is pinned). Positions are TanStack's logical start/end regions, so
- * they follow the layout direction automatically.
- */
-function ColumnPinMenu({
-  label,
-  menuAlign,
-  isPinned,
-  onPin,
-  pinToStartLabel,
-  pinToEndLabel,
-  unpinLabel,
-}: {
-  label: string;
-  menuAlign: "start" | "end";
-  isPinned: ColumnPinningPosition;
-  onPin: (position: ColumnPinningPosition) => void;
-  pinToStartLabel: string;
-  pinToEndLabel: string;
-  unpinLabel: string;
-}) {
-  return (
-    <DropdownMenu>
-      <Tooltip>
-        <TooltipTrigger
-          render={
-            <DropdownMenuTrigger
-              render={
-                <Button variant="ghost" size="icon-sm" aria-label={label} />
-              }
-            />
-          }
-        >
-          <PinIcon />
-        </TooltipTrigger>
-        <TooltipContent>{label}</TooltipContent>
-      </Tooltip>
-      <DropdownMenuContent align={menuAlign} className="w-40">
-        {isPinned !== "start" ? (
-          <DropdownMenuItem
-            className="min-h-9"
-            onClick={() => onPin("start")}
-          >
-            <PinIcon />
-            {pinToStartLabel}
-          </DropdownMenuItem>
-        ) : null}
-        {isPinned !== "end" ? (
-          <DropdownMenuItem
-            className="min-h-9"
-            onClick={() => onPin("end")}
-          >
-            <PinIcon />
-            {pinToEndLabel}
-          </DropdownMenuItem>
-        ) : null}
-        {isPinned ? (
-          <DropdownMenuItem className="min-h-9" onClick={() => onPin(false)}>
-            <PinOffIcon />
-            {unpinLabel}
-          </DropdownMenuItem>
-        ) : null}
-      </DropdownMenuContent>
-    </DropdownMenu>
-  );
 }
 
 const COLUMN_MANAGER_IDS = ["name", "category", "price", "status", "createdAt"];

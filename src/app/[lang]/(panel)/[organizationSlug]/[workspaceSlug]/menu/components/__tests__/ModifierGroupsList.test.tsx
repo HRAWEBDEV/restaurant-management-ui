@@ -10,6 +10,7 @@ import {
 } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { LocaleProvider } from "@/internalization/LocaleProvider";
+import { DirectionProvider } from "@/components/ui/direction";
 import {
   PermissionsContext,
 } from "@/app/[lang]/(panel)/services/permissions-context";
@@ -117,10 +118,12 @@ function renderList({
   const view = render(
     <QueryClientProvider client={queryClient}>
       <LocaleProvider locale="fa">
-        <PermissionsContext.Provider value={permissionStubs}>
-          <ModifierGroupsList dictionary={dictionary} />
-          <Toaster />
-        </PermissionsContext.Provider>
+        <DirectionProvider direction="rtl">
+          <PermissionsContext.Provider value={permissionStubs}>
+            <ModifierGroupsList dictionary={dictionary} />
+            <Toaster />
+          </PermissionsContext.Provider>
+        </DirectionProvider>
       </LocaleProvider>
     </QueryClientProvider>
   );
@@ -192,6 +195,117 @@ describe("ModifierGroupsList", () => {
     );
 
     expect(within(tableElement).getByText(rulesLabel)).toBeInTheDocument();
+  });
+
+  it("renders resize handles only on the resizable columns", async () => {
+    renderList();
+
+    await findRowByName(testGroupA.name);
+
+    // name, rules, status and createdAt are resizable; actions is not.
+    const separators = screen.getAllByRole("separator");
+
+    expect(separators).toHaveLength(4);
+    expect(
+      screen.queryByRole("separator", {
+        name: list.resizeColumn.replace("{column}", list.columns.actions),
+      })
+    ).toBeNull();
+  });
+
+  it("resizes a column with the keyboard and resets it on double click", async () => {
+    renderList();
+
+    await findRowByName(testGroupA.name);
+
+    const handle = screen.getByRole("separator", {
+      name: list.resizeColumn.replace("{column}", list.columns.rules),
+    });
+
+    // The fa locale is RTL: the inline-end handle edge is the left border,
+    // so ArrowLeft widens and ArrowRight shrinks.
+    expect(handle).toHaveAttribute("aria-valuenow", "160");
+
+    fireEvent.keyDown(handle, { key: "ArrowLeft" });
+    expect(handle).toHaveAttribute("aria-valuenow", "184");
+
+    fireEvent.keyDown(handle, { key: "ArrowRight" });
+    expect(handle).toHaveAttribute("aria-valuenow", "160");
+
+    fireEvent.keyDown(handle, { key: "ArrowLeft" });
+    fireEvent.doubleClick(handle);
+    expect(handle).toHaveAttribute("aria-valuenow", "160");
+  });
+
+  it("pins actions to the end and offers no pin control on actions", async () => {
+    renderList();
+
+    await findRowByName(testGroupA.name);
+
+    const actionsHead = screen.getByText(list.columns.actions).closest("th")!;
+
+    expect(actionsHead.classList.contains("sticky")).toBe(true);
+    expect(actionsHead.getAttribute("style")).toContain(
+      "inset-inline-end: 0px"
+    );
+
+    const actionsCell = screen
+      .getByText(testGroupA.name)
+      .closest("tr")!
+      .querySelector("td:last-child")!;
+    expect(actionsCell.classList.contains("sticky")).toBe(true);
+    expect(actionsCell.getAttribute("style")).toContain(
+      "inset-inline-end: 0px"
+    );
+
+    // Exactly the four text columns offer the pin control.
+    expect(
+      screen.getAllByRole("button", { name: /سنجاق کردن ستون/ })
+    ).toHaveLength(4);
+    expect(
+      screen.queryByRole("button", {
+        name: list.pinColumn.replace("{column}", list.columns.actions),
+      })
+    ).toBeNull();
+  });
+
+  it("pins a column to the start and unpins it again", async () => {
+    renderList();
+
+    await findRowByName(testGroupA.name);
+
+    const headerRow = screen.getByText(list.columns.rules).closest("tr")!;
+
+    // Initial order: name, rules, ...
+    expect(
+      within(headerRow.children[0] as HTMLElement).getByText(list.columns.name)
+    ).toBeInTheDocument();
+
+    const pinLabel = list.pinColumn.replace("{column}", list.columns.rules);
+    fireEvent.click(screen.getByRole("button", { name: pinLabel }));
+    fireEvent.click(await screen.findByText(list.pinToStart));
+
+    // Rules now lead the header and its head sticks at the region start.
+    const rulesHead = screen.getByText(list.columns.rules).closest("th")!;
+    expect(headerRow.children[0]).toBe(rulesHead);
+    expect(rulesHead.classList.contains("sticky")).toBe(true);
+    expect(rulesHead.getAttribute("style")).toContain(
+      "inset-inline-start: 0px"
+    );
+
+    // Row cells follow the same pin-ordered model.
+    const row = screen.getByText(testGroupA.name).closest("tr")!;
+    expect(
+      within(row.children[0] as HTMLElement).getByText("حداقل ۱ · حداکثر ۳")
+    ).toBeInTheDocument();
+
+    // The pin menu now offers the unpin action.
+    fireEvent.click(screen.getByRole("button", { name: pinLabel }));
+    fireEvent.click(await screen.findByText(list.unpin));
+
+    expect(
+      within(headerRow.children[1] as HTMLElement).getByText(list.columns.rules)
+    ).toBeInTheDocument();
   });
 
   it("renders the localized selection-rule summary per group", async () => {

@@ -358,6 +358,11 @@
         "label": "مدیریت ستون‌ها"
       },
       "reload": "بارگذاری مجدد",
+      "resizeColumn": "تغییر عرض ستون {column}",
+      "pinColumn": "سنجاق کردن ستون {column}",
+      "pinToStart": "سنجاق کردن به ابتدا",
+      "pinToEnd": "سنجاق کردن به انتها",
+      "unpin": "برداشتن سنجاق",
       "status": {
         "active": "فعال",
         "archived": "بایگانی‌شده"
@@ -437,6 +442,11 @@
         "label": "مدیریت ستون‌ها"
       },
       "reload": "بارگذاری مجدد",
+      "resizeColumn": "تغییر عرض ستون {column}",
+      "pinColumn": "سنجاق کردن ستون {column}",
+      "pinToStart": "سنجاق کردن به ابتدا",
+      "pinToEnd": "سنجاق کردن به انتها",
+      "unpin": "برداشتن سنجاق",
       "status": {
         "active": "فعال",
         "archived": "بایگانی‌شده"

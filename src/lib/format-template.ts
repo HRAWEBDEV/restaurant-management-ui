@@ -1,0 +1,12 @@
+/** Replaces `{key}` placeholders in a dictionary template. */
+function formatTemplate(
+  template: string,
+  values: Record<string, string>,
+): string {
+  return Object.entries(values).reduce(
+    (text, [key, value]) => text.replaceAll(`{${key}}`, value),
+    template,
+  );
+}
+
+export { formatTemplate };

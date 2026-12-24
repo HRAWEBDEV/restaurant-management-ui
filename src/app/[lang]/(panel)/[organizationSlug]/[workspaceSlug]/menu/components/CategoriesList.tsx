@@ -2,9 +2,19 @@
 
 import * as React from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  columnPinningFeature,
+  columnResizingFeature,
+  columnSizingFeature,
+  columnVisibilityFeature,
+  createColumnHelper,
+  tableFeatures,
+  useTable,
+} from "@tanstack/react-table";
 import { DragDropProvider } from "@dnd-kit/react";
 import { isSortable, useSortable } from "@dnd-kit/react/sortable";
 import type { DragEndEvent } from "@dnd-kit/react";
+import type { ReactTable, Row } from "@tanstack/react-table";
 import {
   ArchiveIcon,
   ArchiveRestoreIcon,
@@ -23,6 +33,7 @@ import { usePermissions } from "@/app/[lang]/(panel)/services/permissions-contex
 import { useDateFns } from "@/hooks/use-date-fns";
 import { cn } from "@/lib/utils";
 import { LinearLoading } from "@/components/linear-loading";
+import { formatTemplate } from "@/lib/format-template";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -91,6 +102,8 @@ import type {
 } from "../services/catalog-category-service";
 import { CategoryDialog } from "./CategoryDialog";
 import { ColumnsManager } from "./ColumnsManager";
+import { ColumnPinMenu } from "./ColumnPinMenu";
+import { ColumnResizeHandle } from "./ColumnResizeHandle";
 
 type CategoriesListProps = {
   dictionary: MenuDictionary["categories"];
@@ -105,8 +118,284 @@ const LOADING_ROW_COUNT = 5;
 /** Columns that the columns manager can hide (drag handle and actions stay). */
 const COLUMN_MANAGER_IDS = ["name", "status", "createdAt"] as const;
 
-/** Total table columns: drag handle, name, status, createdAt, actions. */
-const CATEGORY_COLUMN_COUNT = 5;
+/** Fixed widths for the two columns that are not resizable. */
+const DRAG_HANDLE_COLUMN_WIDTH = 48;
+const ACTIONS_COLUMN_WIDTH = 96;
+
+const CENTERED_COLUMN_IDS = new Set(["handle", "actions"]);
+
+/**
+ * Per-render state handed to cell renderers through `table.options.meta`,
+ * so the column model itself can stay a static module-level constant.
+ */
+type CategoriesTableMeta = {
+  list: MenuDictionary["categories"]["list"];
+  canUpdate: boolean;
+  canDelete: boolean;
+  isDragEnabled: boolean;
+  onEdit: (category: CatalogCategory) => void;
+  onArchive: (category: CatalogCategory) => void;
+  onRestore: (category: CatalogCategory) => void;
+};
+
+const features = tableFeatures({
+  columnSizingFeature,
+  columnResizingFeature,
+  columnPinningFeature,
+  // Registered for the pin-ordered `row.getVisibleCells()`.
+  columnVisibilityFeature,
+  tableMeta: {} as CategoriesTableMeta,
+});
+const helper = createColumnHelper<typeof features, CatalogCategory>();
+
+/**
+ * Column model driving widths, the resize interaction and pinning order.
+ * The drag handle and actions keep fixed widths; neither is pinnable, and
+ * actions is always pinned to the end region. Cells resolve per-render
+ * state (dictionary, permissions, callbacks) through the table meta.
+ */
+const tableColumns = helper.columns([
+  helper.display({
+    id: "handle",
+    enableResizing: false,
+    enablePinning: false,
+    size: DRAG_HANDLE_COLUMN_WIDTH,
+    // Rendered manually inside SortableCategoryRow: the drag handle ref
+    // comes from the row-level `useSortable` call.
+    cell: () => null,
+  }),
+  helper.display({
+    id: "name",
+    size: 220,
+    minSize: 120,
+    cell: ({ row }) => <CategoryNameCell category={row.original} />,
+  }),
+  helper.display({
+    id: "status",
+    size: 140,
+    minSize: 112,
+    cell: ({ row, table }) => (
+      <CategoryStatusCell
+        category={row.original}
+        list={table.options.meta!.list}
+      />
+    ),
+  }),
+  helper.display({
+    id: "createdAt",
+    size: 160,
+    minSize: 120,
+    cell: ({ row }) => <CategoryCreatedAtCell category={row.original} />,
+  }),
+  helper.display({
+    id: "actions",
+    enableResizing: false,
+    // Always pinned to the end region; no pin control is offered.
+    enablePinning: false,
+    size: ACTIONS_COLUMN_WIDTH,
+    cell: ({ row, table }) => {
+      const meta = table.options.meta!;
+
+      return (
+        <CategoryActionsCell
+          category={row.original}
+          list={meta.list}
+          canUpdate={meta.canUpdate}
+          canDelete={meta.canDelete}
+          onEdit={meta.onEdit}
+          onArchive={meta.onArchive}
+          onRestore={meta.onRestore}
+        />
+      );
+    },
+  }),
+]);
+
+function CategoryNameCell({ category }: { category: CatalogCategory }) {
+  return (
+    <div className="flex min-w-0 flex-col">
+      <span
+        className={cn(
+          "truncate font-medium",
+          !category.isActive && "text-muted-foreground"
+        )}
+      >
+        {category.name}
+      </span>
+      {category.description ? (
+        <span className="truncate text-xs text-muted-foreground">
+          {category.description}
+        </span>
+      ) : null}
+    </div>
+  );
+}
+
+function CategoryStatusCell({
+  category,
+  list,
+}: {
+  category: CatalogCategory;
+  list: MenuDictionary["categories"]["list"];
+}) {
+  return (
+    <Badge variant={category.isActive ? "secondary" : "outline"}>
+      {list.status[category.isActive ? "active" : "archived"]}
+    </Badge>
+  );
+}
+
+function CategoryCreatedAtCell({ category }: { category: CatalogCategory }) {
+  const dateFns = useDateFns();
+
+  return (
+    <span className="whitespace-nowrap text-muted-foreground tabular-nums">
+      {dateFns.format(dateFns.parseISO(category.createdAt), "d MMMM yyyy", {
+        locale: dateFns.locale,
+      })}
+    </span>
+  );
+}
+
+function CategoryActionsCell({
+  category,
+  list,
+  canUpdate,
+  canDelete,
+  onEdit,
+  onArchive,
+  onRestore,
+}: {
+  category: CatalogCategory;
+  list: MenuDictionary["categories"]["list"];
+  canUpdate: boolean;
+  canDelete: boolean;
+  onEdit: (category: CatalogCategory) => void;
+  onArchive: (category: CatalogCategory) => void;
+  onRestore: (category: CatalogCategory) => void;
+}) {
+  const direction = useDirection();
+  const menuAlign = direction === "rtl" ? "start" : "end";
+
+  if (!canUpdate && !canDelete) return null;
+
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger
+        render={
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            aria-label={list.rowMenu.label}
+          />
+        }
+      >
+        <EllipsisVerticalIcon />
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align={menuAlign} className="w-40">
+        {canUpdate ? (
+          <DropdownMenuItem className="min-h-9" onClick={() => onEdit(category)}>
+            <PencilIcon />
+            {list.rowMenu.edit}
+          </DropdownMenuItem>
+        ) : null}
+        {category.isActive && canDelete ? (
+          <DropdownMenuItem
+            className="min-h-9"
+            variant="destructive"
+            onClick={() => onArchive(category)}
+          >
+            <ArchiveIcon />
+            {list.rowMenu.archive}
+          </DropdownMenuItem>
+        ) : null}
+        {!category.isActive && canUpdate ? (
+          <DropdownMenuItem
+            className="min-h-9"
+            onClick={() => onRestore(category)}
+          >
+            <ArchiveRestoreIcon />
+            {list.rowMenu.restore}
+          </DropdownMenuItem>
+        ) : null}
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}
+
+/**
+ * Row renderer with the sortable wiring at the row level: the drag-handle
+ * column is rendered manually (its ref comes from `useSortable`), every
+ * other cell goes through the TanStack cell model with sticky pinned cells.
+ */
+function SortableCategoryRow({
+  row,
+  table,
+}: {
+  row: Row<typeof features, CatalogCategory>;
+  table: ReactTable<typeof features, CatalogCategory>;
+}) {
+  const meta = row.table.options.meta as CategoriesTableMeta;
+  const list = meta.list;
+  const { ref, handleRef, isDragging } = useSortable({
+    id: row.original.id,
+    index: row.index,
+    type: "category",
+    disabled: !meta.isDragEnabled,
+  });
+
+  return (
+    <TableRow
+      ref={ref}
+      className="divide-x bg-background"
+      style={{ opacity: isDragging ? 0.5 : undefined }}
+    >
+      {row.getVisibleCells().map((cell) => {
+        const pinned = cell.column.getIsPinned();
+
+        // The drag handle cell is wired to the row-level sortable handle.
+        if (cell.column.id === "handle") {
+          return (
+            <TableCell key={cell.id} className="text-center bg-inherit">
+              {meta.isDragEnabled ? (
+                <button
+                  type="button"
+                  ref={handleRef}
+                  className="inline-flex cursor-grab text-muted-foreground active:cursor-grabbing"
+                  aria-label={list.dragHandle}
+                >
+                  <GripVerticalIcon className="size-4" />
+                </button>
+              ) : null}
+            </TableCell>
+          );
+        }
+
+        return (
+          <TableCell
+            key={cell.id}
+            className={cn(
+              // Solid, row-inherited background so the sticky pinned cells
+              // mask content scrolling beneath.
+              "bg-inherit",
+              CENTERED_COLUMN_IDS.has(cell.column.id) && "text-center",
+              pinned && "sticky",
+            )}
+            style={
+              pinned === "start"
+                ? { insetInlineStart: cell.column.getStart("start") }
+                : pinned === "end"
+                  ? { insetInlineEnd: cell.column.getAfter("end") }
+                  : undefined
+            }
+          >
+            <table.FlexRender cell={cell} />
+          </TableCell>
+        );
+      })}
+    </TableRow>
+  );
+}
 
 /**
  * Moves one id between two indexes of the full id list — exactly what the
@@ -130,144 +419,6 @@ function getStatusFilterLabel(
   return list.status[value];
 }
 
-function SortableCategoryRow({
-  category,
-  index,
-  dictionary,
-  hiddenColumns,
-  isDragEnabled,
-  canUpdate,
-  canDelete,
-  onEdit,
-  onArchive,
-  onRestore,
-}: {
-  category: CatalogCategory;
-  index: number;
-  dictionary: MenuDictionary["categories"];
-  hiddenColumns: string[];
-  isDragEnabled: boolean;
-  canUpdate: boolean;
-  canDelete: boolean;
-  onEdit: (category: CatalogCategory) => void;
-  onArchive: (category: CatalogCategory) => void;
-  onRestore: (category: CatalogCategory) => void;
-}) {
-  const list = dictionary.list;
-  const dateFns = useDateFns();
-  const direction = useDirection();
-  const menuAlign = direction === "rtl" ? "start" : "end";
-  const { ref, handleRef, isDragging } = useSortable({
-    id: category.id,
-    index,
-    type: "category",
-    disabled: !isDragEnabled,
-  });
-
-  return (
-    <TableRow
-      ref={ref}
-      className="group/row divide-x"
-      style={{ opacity: isDragging ? 0.5 : undefined }}
-    >
-      <TableCell className="w-12 text-center">
-        {isDragEnabled ? (
-          <button
-            type="button"
-            ref={handleRef}
-            className="inline-flex cursor-grab text-muted-foreground active:cursor-grabbing"
-            aria-label={list.dragHandle}
-          >
-            <GripVerticalIcon className="size-4" />
-          </button>
-        ) : null}
-      </TableCell>
-      {!hiddenColumns.includes("name") ? (
-        <TableCell>
-          <div className="flex min-w-0 flex-col">
-            <span
-              className={cn(
-                "truncate font-medium",
-                !category.isActive && "text-muted-foreground"
-              )}
-            >
-              {category.name}
-            </span>
-            {category.description ? (
-              <span className="truncate text-xs text-muted-foreground">
-                {category.description}
-              </span>
-            ) : null}
-          </div>
-        </TableCell>
-      ) : null}
-      {!hiddenColumns.includes("status") ? (
-        <TableCell>
-          <Badge variant={category.isActive ? "secondary" : "outline"}>
-            {list.status[category.isActive ? "active" : "archived"]}
-          </Badge>
-        </TableCell>
-      ) : null}
-      {!hiddenColumns.includes("createdAt") ? (
-        <TableCell>
-          <span className="whitespace-nowrap text-muted-foreground tabular-nums">
-            {dateFns.format(dateFns.parseISO(category.createdAt), "d MMMM yyyy", {
-              locale: dateFns.locale,
-            })}
-          </span>
-        </TableCell>
-      ) : null}
-      <TableCell className="text-center">
-        {canUpdate || canDelete ? (
-          <DropdownMenu>
-            <DropdownMenuTrigger
-              render={
-                <Button
-                  variant="ghost"
-                  size="icon-sm"
-                  aria-label={list.rowMenu.label}
-                />
-              }
-            >
-              <EllipsisVerticalIcon />
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align={menuAlign} className="w-40">
-              {canUpdate ? (
-                <DropdownMenuItem
-                  className="min-h-9"
-                  onClick={() => onEdit(category)}
-                >
-                  <PencilIcon />
-                  {list.rowMenu.edit}
-                </DropdownMenuItem>
-              ) : null}
-              {category.isActive && canDelete ? (
-                <DropdownMenuItem
-                  className="min-h-9"
-                  variant="destructive"
-                  onClick={() => onArchive(category)}
-                >
-                  <ArchiveIcon />
-                  {list.rowMenu.archive}
-                </DropdownMenuItem>
-              ) : null}
-              {!category.isActive && canUpdate ? (
-                <DropdownMenuItem
-                  className="min-h-9"
-                  onClick={() => onRestore(category)}
-                >
-                  <ArchiveRestoreIcon />
-                  {list.rowMenu.restore}
-                </DropdownMenuItem>
-              ) : null}
-            </DropdownMenuContent>
-          </DropdownMenu>
-        ) : null}
-      </TableCell>
-    </TableRow>
-  );
-}
-
 function CategoriesList({ dictionary, className, ...props }: CategoriesListProps) {
   const list = dictionary.list;
   const queryClient = useQueryClient();
@@ -276,7 +427,6 @@ function CategoriesList({ dictionary, className, ...props }: CategoriesListProps
   const menuAlign = direction === "rtl" ? "start" : "end";
   const [statusFilter, setStatusFilter] = React.useState<StatusFilterValue>("all");
   const [searchQuery, setSearchQuery] = React.useState("");
-  const [hiddenColumns, setHiddenColumns] = React.useState<string[]>([]);
   const [isCreateOpen, setIsCreateOpen] = React.useState(false);
   const [editCategory, setEditCategory] = React.useState<CatalogCategory | null>(null);
   const [archiveTarget, setArchiveTarget] = React.useState<CatalogCategory | null>(null);
@@ -456,7 +606,35 @@ function CategoriesList({ dictionary, className, ...props }: CategoriesListProps
     [statusFilterOptions],
   );
 
-  const columnCount = CATEGORY_COLUMN_COUNT - hiddenColumns.length;
+  const headerLabels: Record<string, string> = {
+    handle: list.dragHandle,
+    ...list.columns,
+  };
+
+  const table = useTable({
+    features,
+    columns: tableColumns,
+    data: visibleCategories,
+    // `onChange` commits widths while dragging for a live preview; the
+    // direction inverts the drag delta at the source for RTL layouts.
+    columnResizeMode: "onChange",
+    columnResizeDirection: direction,
+    // The actions column is always pinned to the end region.
+    initialState: {
+      columnPinning: { start: [], end: ["actions"] },
+    },
+    meta: {
+      list,
+      canUpdate,
+      canDelete,
+      isDragEnabled,
+      onEdit: setEditCategory,
+      onArchive: setArchiveTarget,
+      onRestore: (target) => restoreMutation.mutate(target.id),
+    },
+  });
+
+  const columnCount = table.getVisibleLeafColumns().length;
 
   return (
     <div
@@ -547,46 +725,109 @@ function CategoriesList({ dictionary, className, ...props }: CategoriesListProps
               menuAlign={menuAlign}
               columns={COLUMN_MANAGER_IDS.map((id) => ({
                 id,
-                label: list.columns[id],
-                isVisible: !hiddenColumns.includes(id),
+                label: headerLabels[id],
+                isVisible: table.getColumn(id)?.getIsVisible() ?? false,
                 onToggle: (visible) =>
-                  setHiddenColumns((columns) =>
-                    visible
-                      ? columns.filter((columnId) => columnId !== id)
-                      : columns.includes(id)
-                        ? columns
-                        : [...columns, id],
-                  ),
+                  table.getColumn(id)?.toggleVisibility(visible),
               }))}
             />
           </div>
         </div>
         {isLoading ? <LinearLoading label={dictionary.loading} /> : null}
-        <Table>
+        <Table
+          className="table-fixed"
+          style={{ width: `max(100%, ${table.getTotalSize()}px)` }}
+        >
+          <colgroup>
+            {table.getHeaderGroups()[0]?.headers.map((header) => (
+              <col key={header.id} style={{ width: header.column.getSize() }} />
+            ))}
+          </colgroup>
           <TableHeader className="sticky top-0 z-(--table-header-z-index)">
-            <TableRow className="divide-x">
-              <TableHead className="w-12 bg-table-header">
-                <span className="sr-only">{list.columns.status}</span>
-              </TableHead>
-              {!hiddenColumns.includes("name") ? (
-                <TableHead className="bg-table-header text-start">
-                  {list.columns.name}
-                </TableHead>
-              ) : null}
-              {!hiddenColumns.includes("status") ? (
-                <TableHead className="bg-table-header text-start">
-                  {list.columns.status}
-                </TableHead>
-              ) : null}
-              {!hiddenColumns.includes("createdAt") ? (
-                <TableHead className="bg-table-header text-start">
-                  {list.columns.createdAt}
-                </TableHead>
-              ) : null}
-              <TableHead className="w-24 bg-table-header text-center">
-                {list.columns.actions}
-              </TableHead>
-            </TableRow>
+            {table.getHeaderGroups().map((headerGroup) => (
+              <TableRow key={headerGroup.id} className="divide-x">
+                {headerGroup.headers.map((header) => {
+                  const column = header.column;
+                  const pinned = column.getIsPinned();
+
+                  return (
+                    <TableHead
+                      key={header.id}
+                      className={cn(
+                        "bg-table-header",
+                        CENTERED_COLUMN_IDS.has(column.id)
+                          ? "text-center"
+                          : "text-start",
+                        // Pinned heads stick horizontally inside the sticky
+                        // thead; center heads only anchor the resize handle.
+                        pinned ? "sticky z-10" : "relative",
+                      )}
+                      style={
+                        pinned === "start"
+                          ? { insetInlineStart: column.getStart("start") }
+                          : pinned === "end"
+                            ? { insetInlineEnd: column.getAfter("end") }
+                            : undefined
+                      }
+                    >
+                      <div
+                        className={cn(
+                          "flex min-w-0 items-center gap-1",
+                          column.getCanPin()
+                            ? "justify-between"
+                            : "justify-center",
+                        )}
+                      >
+                        <span
+                          className={
+                            column.id === "handle" ? "sr-only" : undefined
+                          }
+                        >
+                          {headerLabels[column.id]}
+                        </span>
+                        {column.getCanPin() ? (
+                          <ColumnPinMenu
+                            label={formatTemplate(list.pinColumn, {
+                              column: headerLabels[column.id],
+                            })}
+                            menuAlign={menuAlign}
+                            isPinned={column.getIsPinned()}
+                            onPin={(position) => column.pin(position)}
+                            pinToStartLabel={list.pinToStart}
+                            pinToEndLabel={list.pinToEnd}
+                            unpinLabel={list.unpin}
+                          />
+                        ) : null}
+                      </div>
+                      {column.getCanResize() ? (
+                        <ColumnResizeHandle
+                          label={formatTemplate(list.resizeColumn, {
+                            column: headerLabels[column.id],
+                          })}
+                          direction={direction}
+                          width={column.getSize()}
+                          minWidth={column.columnDef.minSize ?? 0}
+                          isResizing={column.getIsResizing()}
+                          onStartResize={header.getResizeHandler()}
+                          onResizeByStep={(step) =>
+                            table.setColumnSizing((sizing) => ({
+                              ...sizing,
+                              [column.id]: Math.max(
+                                column.columnDef.minSize ?? 0,
+                                (sizing[column.id] ??
+                                  column.columnDef.size ??
+                                  0) + step,
+                              ),
+                            }))
+                          }
+                          onReset={() => column.resetSize()}
+                        />
+                      ) : null}
+                    </TableHead>
+                  );
+                })}
+              </TableRow>
+            ))}
           </TableHeader>
           <TableBody>
             {isLoading ? (
@@ -617,20 +858,8 @@ function CategoriesList({ dictionary, className, ...props }: CategoriesListProps
               </TableRow>
             ) : (
               <DragDropProvider onDragEnd={handleDragEnd}>
-                {visibleCategories.map((category, index) => (
-                  <SortableCategoryRow
-                    key={category.id}
-                    category={category}
-                    index={index}
-                    dictionary={dictionary}
-                    hiddenColumns={hiddenColumns}
-                    isDragEnabled={isDragEnabled}
-                    canUpdate={canUpdate}
-                    canDelete={canDelete}
-                    onEdit={setEditCategory}
-                    onArchive={setArchiveTarget}
-                    onRestore={(target) => restoreMutation.mutate(target.id)}
-                  />
+                {table.getRowModel().rows.map((row) => (
+                  <SortableCategoryRow key={row.id} row={row} table={table} />
                 ))}
               </DragDropProvider>
             )}
