@@ -19,6 +19,7 @@ source-of-truth plan for every page we will implement.
 | Tenant header sync, permissions provider, user provider, history, shortcuts | ✅ Built |
 | Menu: categories page (CRUD, drag reorder, archive) | ✅ Built |
 | Menu: items page (paginated grid, server filters, create/edit, archive, image upload) | ✅ Built |
+| Menu: modifier-groups page (groups CRUD, per-group modifiers CRUD, nesting attach/detach) | ✅ Built |
 | **Workspace home** | ❌ Placeholder (`<>test</>`) |
 | **All other operational pages** | ❌ Not started |
 

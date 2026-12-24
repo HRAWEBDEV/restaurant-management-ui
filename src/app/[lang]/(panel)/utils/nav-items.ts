@@ -6,7 +6,7 @@ export type NavUrl = (typeof NAV_URLS)[number];
 
 export const MENU_URL = "menu";
 
-export const MENU_SUB_URLS = ["items", "categories"] as const;
+export const MENU_SUB_URLS = ["items", "categories", "modifier-groups"] as const;
 
 export type MenuSubUrl = (typeof MENU_SUB_URLS)[number];
 
@@ -31,6 +31,7 @@ const SETTINGS_LABEL_KEYS: Record<SettingsSubUrl, keyof NavItemsLabels> = {
 const MENU_SUB_LABEL_KEYS: Record<MenuSubUrl, keyof NavItemsLabels> = {
   items: "menuItems",
   categories: "menuCategories",
+  "modifier-groups": "menuModifierGroups",
 };
 
 type NavItemsLabels = {
@@ -40,6 +41,7 @@ type NavItemsLabels = {
   menu: string;
   menuItems: string;
   menuCategories: string;
+  menuModifierGroups: string;
   settings: string;
   organizations: string;
   workspaces: string;

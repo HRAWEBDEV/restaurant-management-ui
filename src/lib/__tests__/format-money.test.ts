@@ -2,8 +2,10 @@ import { describe, expect, it } from "vitest";
 
 import {
   formatMinorUnits,
+  formatMinorUnitsDelta,
   minorUnitsToInputString,
   parseMinorUnits,
+  parseSignedMinorUnits,
 } from "../format-money";
 
 describe("formatMinorUnits", () => {
@@ -51,5 +53,34 @@ describe("parseMinorUnits", () => {
     expect(parseMinorUnits("+12.50", 2)).toBeNull();
     expect(parseMinorUnits("12.5.0", 2)).toBeNull();
     expect(parseMinorUnits("abc", 2)).toBeNull();
+  });
+});
+
+describe("parseSignedMinorUnits", () => {
+  it("parses a signed major-unit amount into integer minor units", () => {
+    expect(parseSignedMinorUnits("2.50", 2)).toBe(250);
+    expect(parseSignedMinorUnits("-2.50", 2)).toBe(-250);
+    expect(parseSignedMinorUnits("+2.50", 2)).toBe(250);
+    expect(parseSignedMinorUnits("-250", 0)).toBe(-250);
+    expect(parseSignedMinorUnits("0", 2)).toBe(0);
+    expect(parseSignedMinorUnits("  -1,5  ", 2)).toBe(-150);
+  });
+
+  it("rejects empty and non-numeric input like parseMinorUnits", () => {
+    expect(parseSignedMinorUnits("", 2)).toBeNull();
+    expect(parseSignedMinorUnits("-", 2)).toBeNull();
+    expect(parseSignedMinorUnits("12.5.0", 2)).toBeNull();
+    expect(parseSignedMinorUnits("abc", 2)).toBeNull();
+  });
+});
+
+describe("formatMinorUnitsDelta", () => {
+  it("prefixes positive deltas with an explicit plus sign", () => {
+    expect(formatMinorUnitsDelta(250, "USD", 2, "en-US")).toBe("+$2.50");
+  });
+
+  it("leaves zero and negative amounts to the plain currency format", () => {
+    expect(formatMinorUnitsDelta(0, "USD", 2, "en-US")).toBe("$0.00");
+    expect(formatMinorUnitsDelta(-250, "USD", 2, "en-US")).toBe("-$2.50");
   });
 });

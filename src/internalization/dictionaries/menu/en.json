@@ -190,5 +190,168 @@
         "generic": "The action failed; please try again."
       }
     }
+  },
+  "modifierGroups": {
+    "title": "Modifier groups",
+    "subtitle": "Modifier groups attach to menu items and appear as add-on choices on the order entry screen.",
+    "loading": "Loading modifier groups",
+    "create": "New group",
+    "list": {
+      "columns": {
+        "name": "Name",
+        "rules": "Selection rules",
+        "status": "Status",
+        "createdAt": "Created at",
+        "actions": "Actions"
+      },
+      "status": {
+        "active": "Active",
+        "archived": "Archived"
+      },
+      "statusFilter": {
+        "label": "Status",
+        "all": "All"
+      },
+      "search": {
+        "label": "Search groups",
+        "notFound": "No items found"
+      },
+      "rules": {
+        "min": "Min {count}",
+        "max": "Max {count}",
+        "noMin": "No minimum",
+        "noMax": "Unlimited"
+      },
+      "empty": "No groups have been created yet.",
+      "emptyFiltered": "No groups match these filters.",
+      "rowMenu": {
+        "label": "Group actions",
+        "edit": "Edit",
+        "manage": "Manage modifiers",
+        "archive": "Archive",
+        "restore": "Restore"
+      }
+    },
+    "form": {
+      "createTitle": "New modifier group",
+      "editTitle": "Edit group",
+      "name": {
+        "label": "Name",
+        "placeholder": "e.g. Sauces"
+      },
+      "minSelects": {
+        "label": "Minimum selections",
+        "hint": "Empty or zero means optional; above zero makes the group required."
+      },
+      "maxSelects": {
+        "label": "Maximum selections",
+        "hint": "Empty means unlimited."
+      },
+      "submitLabel": {
+        "create": "Create",
+        "edit": "Save"
+      },
+      "messages": {
+        "nameRequired": "Group name is required.",
+        "nameTooLong": "Group name must be at most 100 characters.",
+        "minInvalid": "Minimum selections must be a non-negative integer.",
+        "maxInvalid": "Maximum selections must be a non-negative integer.",
+        "minExceedsMax": "Minimum selections cannot exceed the maximum."
+      }
+    },
+    "archiveDialog": {
+      "title": "Archive group",
+      "description": "An archived group no longer appears on the order entry menu, but its item attachments and nested groups are kept.",
+      "confirm": "Archive",
+      "cancel": "Cancel"
+    },
+    "toasts": {
+      "created": "Group created.",
+      "updated": "Group updated.",
+      "archived": "Group archived.",
+      "restored": "Group restored.",
+      "errors": {
+        "conflict": "The group name is already used or the selection rules are invalid.",
+        "notFound": "Group not found.",
+        "forbidden": "You do not have permission for this action.",
+        "generic": "The action failed; please try again."
+      }
+    },
+    "manager": {
+      "subtitle": "Modifiers and nested groups of this group",
+      "tabs": {
+        "modifiers": "Modifiers",
+        "children": "Nested groups"
+      },
+      "loading": "Loading",
+      "empty": "Nothing to show yet.",
+      "modifiersCount": "{count} modifiers",
+      "childrenCount": "{count} groups",
+      "addModifier": "New modifier",
+      "attach": "Attach group",
+      "attachPlaceholder": "Pick a group",
+      "attachAllSelected": "Every group is already attached or there is nothing to attach",
+      "columns": {
+        "name": "Name",
+        "priceDelta": "Price delta",
+        "status": "Status",
+        "actions": "Actions"
+      },
+      "rowMenu": {
+        "label": "Actions",
+        "edit": "Edit",
+        "archive": "Archive",
+        "restore": "Restore",
+        "detach": "Detach"
+      },
+      "detachDialog": {
+        "title": "Detach group",
+        "description": "The group is not deleted; it is only detached from this one and stays on its own.",
+        "confirm": "Detach",
+        "cancel": "Cancel"
+      },
+      "toasts": {
+        "created": "Modifier created.",
+        "updated": "Modifier updated.",
+        "archived": "Modifier archived.",
+        "restored": "Modifier restored.",
+        "attached": "Group attached.",
+        "detached": "Group detached.",
+        "errors": {
+          "nameConflict": "Another modifier already uses this name in this group.",
+          "attachConflict": "This group cannot be attached; it would create a cycle or exceed the allowed depth.",
+          "notFound": "Item not found.",
+          "forbidden": "You do not have permission for this action.",
+          "generic": "The action failed; please try again."
+        }
+      }
+    },
+    "modifierForm": {
+      "createTitle": "New modifier",
+      "editTitle": "Edit modifier",
+      "name": {
+        "label": "Name",
+        "placeholder": "e.g. Soy sauce"
+      },
+      "priceDelta": {
+        "label": "Price delta",
+        "hint": "The number can be negative; positive adds to the item price."
+      },
+      "submitLabel": {
+        "create": "Create",
+        "edit": "Save"
+      },
+      "messages": {
+        "nameRequired": "Modifier name is required.",
+        "nameTooLong": "Modifier name must be at most 100 characters.",
+        "priceInvalid": "The entered price delta is not valid."
+      }
+    },
+    "modifierArchiveDialog": {
+      "title": "Archive modifier",
+      "description": "An archived modifier is no longer selectable on the order entry menu, but past orders still reference it.",
+      "confirm": "Archive",
+      "cancel": "Cancel"
+    }
   }
 }

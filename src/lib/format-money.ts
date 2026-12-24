@@ -54,8 +54,43 @@ function parseMinorUnits(input: string, minorUnits: number): number | null {
   return Math.round(Number(normalized) * getScale(minorUnits));
 }
 
+/**
+ * The signed counterpart of `parseMinorUnits` for price *deltas* (modifier
+ * price deltas are legal in either direction): an optional leading `-`/`+`
+ * is accepted, everything else behaves exactly like `parseMinorUnits`.
+ */
+function parseSignedMinorUnits(input: string, minorUnits: number): number | null {
+  const normalized = input.trim();
+
+  const sign = normalized.startsWith("-") ? -1 : 1;
+  const unsigned =
+    normalized.startsWith("-") || normalized.startsWith("+")
+      ? normalized.slice(1)
+      : normalized;
+
+  const parsed = parseMinorUnits(unsigned, minorUnits);
+
+  return parsed === null ? null : sign * parsed;
+}
+
+/**
+ * Formats a minor-unit *delta* (signed) as a localized currency string with
+ * an explicit `+` for gains, e.g. `formatMinorUnitsDelta(50, "USD", 2)` →
+ * "+$0.50"; zero renders without a sign.
+ */
+function formatMinorUnitsDelta(
+  amount: number,
+  currency: string,
+  minorUnits: number,
+  locale?: string,
+): string {
+  return (amount > 0 ? "+" : "") + formatMinorUnits(amount, currency, minorUnits, locale);
+}
+
 export {
   formatMinorUnits,
+  formatMinorUnitsDelta,
   minorUnitsToInputString,
   parseMinorUnits,
+  parseSignedMinorUnits,
 };

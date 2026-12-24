@@ -91,6 +91,21 @@ import type {
   stationsResponseSchema,
   taxClassesResponseSchema,
 } from "@/app/[lang]/(panel)/[organizationSlug]/[workspaceSlug]/menu/schemas/catalog-settings-schema";
+import type {
+  modifierGroupChildrenResponseSchema,
+  modifierGroupResponseSchema,
+  modifierGroupsResponseSchema,
+  modifierNestingResponseSchema,
+  modifierResponseSchema,
+  modifiersResponseSchema,
+} from "@/app/[lang]/(panel)/[organizationSlug]/[workspaceSlug]/menu/services/catalog-modifier-service";
+import type {
+  attachChildGroupBodySchema,
+  createModifierBodySchema,
+  createModifierGroupBodySchema,
+  updateModifierBodySchema,
+  updateModifierGroupBodySchema,
+} from "@/app/[lang]/(panel)/[organizationSlug]/[workspaceSlug]/menu/schemas/catalog-modifier-schema";
 
 type Extends<A, B> = A extends B ? true : false;
 
@@ -362,6 +377,73 @@ type CatalogSettingsChecks = {
   ];
 };
 
+type CatalogModifierChecks = {
+  getModifierGroups: [
+    Assert<Extends<z.infer<typeof modifierGroupsResponseSchema>, ApiJsonResponse<"getModifierGroups">>>,
+    Assert<Extends<ApiJsonResponse<"getModifierGroups">, z.infer<typeof modifierGroupsResponseSchema>>>,
+  ];
+  createModifierGroupResponse: [
+    Assert<Extends<z.infer<typeof modifierGroupResponseSchema>, ApiJsonResponse<"createModifierGroup", 201>>>,
+    Assert<Extends<ApiJsonResponse<"createModifierGroup", 201>, z.infer<typeof modifierGroupResponseSchema>>>,
+  ];
+  updateModifierGroupResponse: [
+    Assert<Extends<z.infer<typeof modifierGroupResponseSchema>, ApiJsonResponse<"updateModifierGroup">>>,
+    Assert<Extends<ApiJsonResponse<"updateModifierGroup">, z.infer<typeof modifierGroupResponseSchema>>>,
+  ];
+  archiveModifierGroupResponse: [
+    Assert<Extends<z.infer<typeof modifierGroupResponseSchema>, ApiJsonResponse<"archiveModifierGroup">>>,
+    Assert<Extends<ApiJsonResponse<"archiveModifierGroup">, z.infer<typeof modifierGroupResponseSchema>>>,
+  ];
+  getGroupModifiers: [
+    Assert<Extends<z.infer<typeof modifiersResponseSchema>, ApiJsonResponse<"getGroupModifiers">>>,
+    Assert<Extends<ApiJsonResponse<"getGroupModifiers">, z.infer<typeof modifiersResponseSchema>>>,
+  ];
+  createModifierResponse: [
+    Assert<Extends<z.infer<typeof modifierResponseSchema>, ApiJsonResponse<"createModifier", 201>>>,
+    Assert<Extends<ApiJsonResponse<"createModifier", 201>, z.infer<typeof modifierResponseSchema>>>,
+  ];
+  updateModifierResponse: [
+    Assert<Extends<z.infer<typeof modifierResponseSchema>, ApiJsonResponse<"updateModifier">>>,
+    Assert<Extends<ApiJsonResponse<"updateModifier">, z.infer<typeof modifierResponseSchema>>>,
+  ];
+  archiveModifierResponse: [
+    Assert<Extends<z.infer<typeof modifierResponseSchema>, ApiJsonResponse<"archiveModifier">>>,
+    Assert<Extends<ApiJsonResponse<"archiveModifier">, z.infer<typeof modifierResponseSchema>>>,
+  ];
+  getChildModifierGroups: [
+    Assert<Extends<z.infer<typeof modifierGroupChildrenResponseSchema>, ApiJsonResponse<"getChildModifierGroups">>>,
+    Assert<Extends<ApiJsonResponse<"getChildModifierGroups">, z.infer<typeof modifierGroupChildrenResponseSchema>>>,
+  ];
+  attachChildModifierGroupResponse: [
+    Assert<Extends<z.infer<typeof modifierNestingResponseSchema>, ApiJsonResponse<"attachChildModifierGroup", 201>>>,
+    Assert<Extends<ApiJsonResponse<"attachChildModifierGroup", 201>, z.infer<typeof modifierNestingResponseSchema>>>,
+  ];
+  detachChildModifierGroupResponse: [
+    Assert<Extends<z.infer<typeof modifierNestingResponseSchema>, ApiJsonResponse<"detachChildModifierGroup">>>,
+    Assert<Extends<ApiJsonResponse<"detachChildModifierGroup">, z.infer<typeof modifierNestingResponseSchema>>>,
+  ];
+  createModifierGroupBody: [
+    Assert<Extends<z.infer<typeof createModifierGroupBodySchema>, ApiRequestBody<"createModifierGroup">>>,
+    Assert<Extends<ApiRequestBody<"createModifierGroup">, z.infer<typeof createModifierGroupBodySchema>>>,
+  ];
+  updateModifierGroupBody: [
+    Assert<Extends<z.infer<typeof updateModifierGroupBodySchema>, ApiRequestBody<"updateModifierGroup">>>,
+    Assert<Extends<ApiRequestBody<"updateModifierGroup">, z.infer<typeof updateModifierGroupBodySchema>>>,
+  ];
+  createModifierBody: [
+    Assert<Extends<z.infer<typeof createModifierBodySchema>, ApiRequestBody<"createModifier">>>,
+    Assert<Extends<ApiRequestBody<"createModifier">, z.infer<typeof createModifierBodySchema>>>,
+  ];
+  updateModifierBody: [
+    Assert<Extends<z.infer<typeof updateModifierBodySchema>, ApiRequestBody<"updateModifier">>>,
+    Assert<Extends<ApiRequestBody<"updateModifier">, z.infer<typeof updateModifierBodySchema>>>,
+  ];
+  attachChildGroupBody: [
+    Assert<Extends<z.infer<typeof attachChildGroupBodySchema>, ApiRequestBody<"attachChildModifierGroup">>>,
+    Assert<Extends<ApiRequestBody<"attachChildModifierGroup">, z.infer<typeof attachChildGroupBodySchema>>>,
+  ];
+};
+
 export type ContractChecks = [
   WorkspaceChecks,
   PermissionsChecks,
@@ -373,4 +455,5 @@ export type ContractChecks = [
   CatalogCategoryChecks,
   CatalogItemChecks,
   CatalogSettingsChecks,
+  CatalogModifierChecks,
 ];
