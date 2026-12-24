@@ -2,6 +2,7 @@ import "@testing-library/jest-dom/vitest";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { useEffect, type ReactNode } from "react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { LocaleProvider } from "@/internalization/LocaleProvider";
 import { getActiveTenant, resetActiveTenant } from "@/services/tenant-headers";
 
@@ -147,15 +148,17 @@ function renderWithProvider({
 }: RenderPanelOptions = {}) {
   return render(
     <LocaleProvider locale="fa">
-      <OrganizationContext.Provider
-        value={{ ...organizationContextValue, ...organizations }}
-      >
-        <WorkspaceContext.Provider
-          value={{ ...workspaceContextValue, ...workspaces }}
+      <QueryClientProvider client={new QueryClient()}>
+        <OrganizationContext.Provider
+          value={{ ...organizationContextValue, ...organizations }}
         >
-          <ActiveWorkspaceProvider>{children}</ActiveWorkspaceProvider>
-        </WorkspaceContext.Provider>
-      </OrganizationContext.Provider>
+          <WorkspaceContext.Provider
+            value={{ ...workspaceContextValue, ...workspaces }}
+          >
+            <ActiveWorkspaceProvider>{children}</ActiveWorkspaceProvider>
+          </WorkspaceContext.Provider>
+        </OrganizationContext.Provider>
+      </QueryClientProvider>
     </LocaleProvider>,
   );
 }
