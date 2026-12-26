@@ -30,6 +30,7 @@ vi.mock("../../services/floor-service", async (importOriginal) => {
     getTables: vi.fn(),
     getSections: vi.fn(),
     deleteTable: vi.fn(),
+    restoreTable: vi.fn(),
   };
 });
 
@@ -37,6 +38,7 @@ import {
   deleteTable,
   getSections,
   getTables,
+  restoreTable,
 } from "../../services/floor-service";
 import type {
   GetTablesResponse,
@@ -101,6 +103,10 @@ const tablesResponse: GetTablesResponse = {
 vi.mocked(getSections).mockResolvedValue({ sections: [testSection] });
 vi.mocked(deleteTable).mockResolvedValue({
   table: { ...testTable, isActive: false },
+});
+
+vi.mocked(restoreTable).mockResolvedValue({
+  table: { ...testTable, isActive: true },
 });
 
 type RenderListProps = {
@@ -238,6 +244,55 @@ describe("TablesList", () => {
       expect(deleteTable).toHaveBeenCalledWith(testTable.id);
     });
     expect(deleteTable).toHaveBeenCalledTimes(1);
+  });
+
+  it("offers restore instead of archive on an archived table", async () => {
+    renderList();
+
+    await findRowByName(testTable.name);
+
+    const archivedRow = screen.getByText("میز ۱۰۳").closest("tr")!;
+
+    // Archived rows swap the archive action for restore.
+    fireEvent.click(
+      within(archivedRow).getByRole("button", { name: list.rowMenu.label })
+    );
+
+    expect(screen.queryByText(list.rowMenu.archive)).toBeNull();
+
+    fireEvent.click(await screen.findByText(list.rowMenu.restore));
+
+    await waitFor(() => {
+      expect(restoreTable).toHaveBeenCalledWith(
+        "e6b24d8f-9a53-4c8b-0d2e-7f1a3b5c9d42"
+      );
+    });
+    expect(deleteTable).not.toHaveBeenCalled();
+  });
+
+  it("shows the merged-restore conflict toast when restore is rejected with 409", async () => {
+    vi.mocked(restoreTable).mockRejectedValueOnce(
+      Object.assign(new Error("409"), {
+        isAxiosError: true,
+        response: { status: 409 },
+      })
+    );
+
+    renderList();
+
+    await findRowByName(testTable.name);
+
+    const archivedRow = screen.getByText("میز ۱۰۳").closest("tr")!;
+    fireEvent.click(
+      within(archivedRow).getByRole("button", { name: list.rowMenu.label })
+    );
+    fireEvent.click(await screen.findByText(list.rowMenu.restore));
+
+    await waitFor(() => {
+      expect(
+        screen.getByText(dictionary.toasts.errors.restoreBlocked)
+      ).toBeInTheDocument();
+    });
   });
 
   it("shows the tables error message on a 403 response", async () => {

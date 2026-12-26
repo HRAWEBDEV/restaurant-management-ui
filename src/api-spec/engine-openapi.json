@@ -25698,6 +25698,183 @@
         }
       }
     },
+    "/api/v1/workspace/floor/sections/{sectionId}/restore": {
+      "post": {
+        "operationId": "restoreSection",
+        "tags": [
+          "floor"
+        ],
+        "summary": "Restore an archived floor section of the active workspace",
+        "description": "Restores an archived section (is_active = true) — the un-archive edge of the delete endpoint; its tables reappear on the floor grid through their kept assignment. Already-active sections return the current row without a new audit row. Requires floor:section:restore; a floor_section.restored audit row and a floor.section.restored event are written on the same transaction. A section of another workspace is indistinguishable from a missing one and reported as not found.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "sectionId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "Active organization for this request; membership and permissions are resolved from it.",
+              "example": "f47ac10b-58cc-4372-a567-0e02b2c3d479"
+            },
+            "required": true,
+            "description": "Active organization for this request; membership and permissions are resolved from it.",
+            "name": "x-organization-id",
+            "in": "header"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "Active workspace for this request; membership and permissions are resolved from it.",
+              "example": "f47ac10b-58cc-4372-a567-0e02b2c3d479"
+            },
+            "required": true,
+            "description": "Active workspace for this request; membership and permissions are resolved from it.",
+            "name": "x-workspace-id",
+            "in": "header"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Section restored (or already active); returns the updated row",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "section": {
+                      "type": "object",
+                      "nullable": true,
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "workspaceId": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "name": {
+                          "type": "string",
+                          "maxLength": 100
+                        },
+                        "position": {
+                          "type": "integer",
+                          "minimum": -2147483648,
+                          "maximum": 2147483647
+                        },
+                        "isActive": {
+                          "type": "boolean"
+                        },
+                        "createdAt": {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        "updatedAt": {
+                          "type": "string",
+                          "format": "date-time"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "workspaceId",
+                        "name",
+                        "position",
+                        "isActive",
+                        "createdAt",
+                        "updatedAt"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "section"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string"
+                    },
+                    "description": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Missing or invalid tenant headers, not a member of the organization/workspace, or the caller's roles do not grant floor:section:restore",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string"
+                    },
+                    "description": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No section with that id in the x-workspace-id workspace",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string"
+                    },
+                    "description": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/workspace/floor": {
       "get": {
         "operationId": "getFloorGrid",
@@ -27201,6 +27378,244 @@
           },
           "409": {
             "description": "The table is not free (clean it first) or has tables merged into it (split first)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string"
+                    },
+                    "description": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/workspace/floor/tables/{tableId}/restore": {
+      "post": {
+        "operationId": "restoreTable",
+        "tags": [
+          "floor"
+        ],
+        "summary": "Restore an archived table of the active workspace",
+        "description": "Restores an archived table (is_active = true) — the un-archive edge of the delete endpoint; the table reappears on the floor grid in the state it carried when archived (always free). Already-active tables return the current row without a new audit row, and a table that was archived while merged stays blocked until a split restores it. Requires floor:table:restore; a floor_table.restored audit row and a floor.table.restored event are written on the same transaction. A table of another workspace is indistinguishable from a missing one and reported as not found.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "tableId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "Active organization for this request; membership and permissions are resolved from it.",
+              "example": "f47ac10b-58cc-4372-a567-0e02b2c3d479"
+            },
+            "required": true,
+            "description": "Active organization for this request; membership and permissions are resolved from it.",
+            "name": "x-organization-id",
+            "in": "header"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "Active workspace for this request; membership and permissions are resolved from it.",
+              "example": "f47ac10b-58cc-4372-a567-0e02b2c3d479"
+            },
+            "required": true,
+            "description": "Active workspace for this request; membership and permissions are resolved from it.",
+            "name": "x-workspace-id",
+            "in": "header"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Table restored (or already active); returns the updated row",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "table": {
+                      "type": "object",
+                      "nullable": true,
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "workspaceId": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "sectionId": {
+                          "type": "string",
+                          "nullable": true,
+                          "format": "uuid"
+                        },
+                        "name": {
+                          "type": "string",
+                          "maxLength": 50
+                        },
+                        "seatCount": {
+                          "type": "integer",
+                          "minimum": -2147483648,
+                          "maximum": 2147483647
+                        },
+                        "state": {
+                          "type": "string",
+                          "enum": [
+                            "free",
+                            "seated",
+                            "ordered",
+                            "bill_requested",
+                            "dirty"
+                          ]
+                        },
+                        "posX": {
+                          "type": "integer",
+                          "nullable": true,
+                          "minimum": -2147483648,
+                          "maximum": 2147483647
+                        },
+                        "posY": {
+                          "type": "integer",
+                          "nullable": true,
+                          "minimum": -2147483648,
+                          "maximum": 2147483647
+                        },
+                        "mergedIntoId": {
+                          "type": "string",
+                          "nullable": true,
+                          "format": "uuid"
+                        },
+                        "isActive": {
+                          "type": "boolean"
+                        },
+                        "createdAt": {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        "updatedAt": {
+                          "type": "string",
+                          "format": "date-time"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "workspaceId",
+                        "sectionId",
+                        "name",
+                        "seatCount",
+                        "state",
+                        "posX",
+                        "posY",
+                        "mergedIntoId",
+                        "isActive",
+                        "createdAt",
+                        "updatedAt"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "table"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string"
+                    },
+                    "description": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Missing or invalid tenant headers, not a member of the organization/workspace, or the caller's roles do not grant floor:table:restore",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string"
+                    },
+                    "description": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No table with that id in the x-workspace-id workspace",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string"
+                    },
+                    "description": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ]
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The table was archived while merged into another table",
             "content": {
               "application/json": {
                 "schema": {
@@ -40720,9 +41135,11 @@
                         "floor.section.created",
                         "floor.section.updated",
                         "floor.section.archived",
+                        "floor.section.restored",
                         "floor.table.created",
                         "floor.table.updated",
                         "floor.table.archived",
+                        "floor.table.restored",
                         "floor.table.seated",
                         "floor.table.state_changed",
                         "floor.table.merged",
@@ -41042,9 +41459,11 @@
                         "floor.section.created",
                         "floor.section.updated",
                         "floor.section.archived",
+                        "floor.section.restored",
                         "floor.table.created",
                         "floor.table.updated",
                         "floor.table.archived",
+                        "floor.table.restored",
                         "floor.table.seated",
                         "floor.table.state_changed",
                         "floor.table.merged",

@@ -15,6 +15,7 @@ import type { ReactTable, Row } from "@tanstack/react-table";
 import { Combobox as ComboboxPrimitive } from "@base-ui/react";
 import {
   ArchiveIcon,
+  ArchiveRestoreIcon,
   EllipsisVerticalIcon,
   Loader2Icon,
   PencilIcon,
@@ -86,9 +87,11 @@ import {
   FLOOR_TABLES_PATH,
   deleteTable,
   getDeleteTableErrorStatus,
+  getRestoreTableErrorStatus,
   getSections,
   getTables,
   getTablesErrorStatus,
+  restoreTable,
 } from "../services/floor-service";
 import { TableDialog } from "./TableDialog";
 
@@ -155,8 +158,10 @@ type TablesTableMeta = {
   sectionNames: Map<string, string>;
   canUpdate: boolean;
   canDelete: boolean;
+  canRestore: boolean;
   onEdit: (table: FloorTable) => void;
   onArchive: (table: FloorTable) => void;
+  onRestore: (table: FloorTable) => void;
 };
 
 const features = tableFeatures({
@@ -239,8 +244,10 @@ const tableColumns = helper.columns([
           list={meta.list}
           canUpdate={meta.canUpdate}
           canDelete={meta.canDelete}
+          canRestore={meta.canRestore}
           onEdit={meta.onEdit}
           onArchive={meta.onArchive}
+          onRestore={meta.onRestore}
         />
       );
     },
@@ -351,20 +358,24 @@ function TableActionsCell({
   list,
   canUpdate,
   canDelete,
+  canRestore,
   onEdit,
   onArchive,
+  onRestore,
 }: {
   table: FloorTable;
   list: FloorDictionary["tables"]["list"];
   canUpdate: boolean;
   canDelete: boolean;
+  canRestore: boolean;
   onEdit: (table: FloorTable) => void;
   onArchive: (table: FloorTable) => void;
+  onRestore: (table: FloorTable) => void;
 }) {
   const direction = useDirection();
   const menuAlign = direction === "rtl" ? "start" : "end";
 
-  if (!canUpdate && !canDelete) return null;
+  if (!canUpdate && !canDelete && !canRestore) return null;
 
   return (
     <DropdownMenu>
@@ -394,6 +405,15 @@ function TableActionsCell({
           >
             <ArchiveIcon />
             {list.rowMenu.archive}
+          </DropdownMenuItem>
+        ) : null}
+        {!table.isActive && canRestore ? (
+          <DropdownMenuItem
+            className="min-h-9"
+            onClick={() => onRestore(table)}
+          >
+            <ArchiveRestoreIcon />
+            {list.rowMenu.restore}
           </DropdownMenuItem>
         ) : null}
       </DropdownMenuContent>
@@ -496,6 +516,7 @@ function TablesList({ dictionary, className, ...props }: TablesListProps) {
   const canCreate = canWorkspace("floor:table:create");
   const canUpdate = canWorkspace("floor:table:update");
   const canDelete = canWorkspace("floor:table:delete");
+  const canRestore = canWorkspace("floor:table:restore");
 
   const firstErrorStatus = isTablesError
     ? getTablesErrorStatus(tablesError)
@@ -575,6 +596,39 @@ function TablesList({ dictionary, className, ...props }: TablesListProps) {
     },
   });
 
+  const restoreMutation = useMutation({
+    mutationFn: (tableId: string) => restoreTable(tableId),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: [FLOOR_TABLES_PATH] });
+      toast.success(dictionary.toasts.restored);
+    },
+    onError: (restoreError) => {
+      const status = getRestoreTableErrorStatus(restoreError);
+
+      if (status === 409) {
+        // The table was archived while merged into another one; only the
+        // split of the parent can restore it.
+        toast.error(dictionary.toasts.errors.restoreBlocked);
+
+        return;
+      }
+
+      if (status === 404) {
+        toast.error(dictionary.toasts.errors.notFound);
+
+        return;
+      }
+
+      if (status === 403) {
+        toast.error(dictionary.toasts.errors.forbidden);
+
+        return;
+      }
+
+      toast.error(dictionary.toasts.errors.generic);
+    },
+  });
+
   const statusFilterOptions = React.useMemo(
     () =>
       STATUS_FILTER_VALUES.map((value) => ({
@@ -622,8 +676,10 @@ function TablesList({ dictionary, className, ...props }: TablesListProps) {
     sectionNames,
     canUpdate,
     canDelete,
+    canRestore,
     onEdit: setEditTable,
     onArchive: setArchiveTarget,
+    onRestore: (target) => restoreMutation.mutate(target.id),
   };
 
   const table = useTable({

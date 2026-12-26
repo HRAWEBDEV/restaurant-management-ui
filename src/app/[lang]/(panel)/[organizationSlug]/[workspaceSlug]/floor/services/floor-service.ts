@@ -52,10 +52,12 @@ type GetSectionsResponse = ApiJsonResponse<"getSections">;
 type CreateSectionResponse = ApiJsonResponse<"createSection", 201>;
 type UpdateSectionResponse = ApiJsonResponse<"updateSection">;
 type DeleteSectionResponse = ApiJsonResponse<"deleteSection">;
+type RestoreSectionResponse = ApiJsonResponse<"restoreSection">;
 type GetTablesResponse = ApiJsonResponse<"getTables">;
 type CreateTableResponse = ApiJsonResponse<"createTable", 201>;
 type UpdateTableResponse = ApiJsonResponse<"updateTable">;
 type DeleteTableResponse = ApiJsonResponse<"deleteTable">;
+type RestoreTableResponse = ApiJsonResponse<"restoreTable">;
 
 type GetSectionsErrorStatus = 401 | 403;
 
@@ -120,6 +122,20 @@ type DeleteSectionErrorStatus = 401 | 403 | 404;
 function getDeleteSectionErrorStatus(
   error: unknown
 ): DeleteSectionErrorStatus | null {
+  if (!isAxiosError(error)) return null;
+
+  const status = error.response?.status;
+
+  if (status === 401 || status === 403 || status === 404) return status;
+
+  return null;
+}
+
+type RestoreSectionErrorStatus = 401 | 403 | 404;
+
+function getRestoreSectionErrorStatus(
+  error: unknown
+): RestoreSectionErrorStatus | null {
   if (!isAxiosError(error)) return null;
 
   const status = error.response?.status;
@@ -206,6 +222,27 @@ function getDeleteTableErrorStatus(
   return null;
 }
 
+type RestoreTableErrorStatus = 401 | 403 | 404 | 409;
+
+function getRestoreTableErrorStatus(
+  error: unknown
+): RestoreTableErrorStatus | null {
+  if (!isAxiosError(error)) return null;
+
+  const status = error.response?.status;
+
+  if (
+    status === 401 ||
+    status === 403 ||
+    status === 404 ||
+    status === 409
+  ) {
+    return status;
+  }
+
+  return null;
+}
+
 async function getSections(): Promise<GetSectionsResponse> {
   const { data } = await api.get(FLOOR_SECTIONS_PATH);
 
@@ -234,14 +271,28 @@ async function updateSection(
 }
 
 /**
- * Deleting a section archives it (`isActive: false`). The engine offers no
- * restore — `updateSection` accepts neither an `isActive` flag nor does any
- * other operation flip it back — so archived sections stay archived.
+ * Deleting a section archives it (`isActive: false`); its tables keep their
+ * assignment and reappear with it on the floor grid once the section is
+ * restored again through `restoreSection`.
  */
 async function deleteSection(
   sectionId: string
 ): Promise<DeleteSectionResponse> {
   const { data } = await api.delete(`${FLOOR_SECTIONS_PATH}/${sectionId}`);
+
+  return sectionResponseSchema.parse(data);
+}
+
+/**
+ * Restores an archived section (`isActive: true`) — the un-archive edge of
+ * `deleteSection`. Already-active sections return the current row unchanged.
+ */
+async function restoreSection(
+  sectionId: string
+): Promise<RestoreSectionResponse> {
+  const { data } = await api.post(
+    `${FLOOR_SECTIONS_PATH}/${sectionId}/restore`
+  );
 
   return sectionResponseSchema.parse(data);
 }
@@ -293,11 +344,23 @@ async function updateTable(
 
 /**
  * Deleting a table archives it (`isActive: false`). The engine only allows
- * it for free, unmerged tables (409 otherwise). Like sections, archived
- * tables cannot be restored — `updateTable` accepts no `isActive` flag.
+ * it for free, unmerged tables (409 otherwise); it reappears on the dining
+ * view through `restoreTable` in the state it carried when archived.
  */
 async function deleteTable(tableId: string): Promise<DeleteTableResponse> {
   const { data } = await api.delete(`${FLOOR_TABLES_PATH}/${tableId}`);
+
+  return tableResponseSchema.parse(data);
+}
+
+/**
+ * Restores an archived table (`isActive: true`) — the un-archive edge of
+ * `deleteTable`. Already-active tables return the current row unchanged; a
+ * table archived while merged into another stays blocked (409) until the
+ * split of its parent restores it.
+ */
+async function restoreTable(tableId: string): Promise<RestoreTableResponse> {
+  const { data } = await api.post(`${FLOOR_TABLES_PATH}/${tableId}/restore`);
 
   return tableResponseSchema.parse(data);
 }
@@ -316,6 +379,10 @@ export type {
   GetTablesErrorStatus,
   GetTablesResponse,
   ReorderSectionsInput,
+  RestoreSectionErrorStatus,
+  RestoreSectionResponse,
+  RestoreTableErrorStatus,
+  RestoreTableResponse,
   UpdateSectionErrorStatus,
   UpdateSectionResponse,
   UpdateTableErrorStatus,
@@ -332,6 +399,8 @@ export {
   getCreateTableErrorStatus,
   getDeleteSectionErrorStatus,
   getDeleteTableErrorStatus,
+  getRestoreSectionErrorStatus,
+  getRestoreTableErrorStatus,
   getSections,
   getSectionsErrorStatus,
   getTables,
@@ -339,6 +408,8 @@ export {
   getUpdateSectionErrorStatus,
   getUpdateTableErrorStatus,
   reorderSections,
+  restoreSection,
+  restoreTable,
   sectionResponseSchema,
   sectionsResponseSchema,
   tableResponseSchema,

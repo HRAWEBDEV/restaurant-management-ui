@@ -27,11 +27,16 @@ vi.mock("../../services/floor-service", async (importOriginal) => {
     ...actual,
     getSections: vi.fn(),
     deleteSection: vi.fn(),
+    restoreSection: vi.fn(),
     reorderSections: vi.fn(),
   };
 });
 
-import { getSections, deleteSection } from "../../services/floor-service";
+import {
+  getSections,
+  deleteSection,
+  restoreSection,
+} from "../../services/floor-service";
 import type {
   GetSectionsResponse,
   GetSectionsErrorStatus,
@@ -69,6 +74,10 @@ const response: GetSectionsResponse = {
 
 vi.mocked(deleteSection).mockResolvedValue({
   section: { ...testSectionA, isActive: false },
+});
+
+vi.mocked(restoreSection).mockResolvedValue({
+  section: { ...testSectionB, isActive: true },
 });
 
 type RenderListProps = {
@@ -342,5 +351,27 @@ describe("SectionsList", () => {
     await waitFor(() => {
       expect(deleteSection).toHaveBeenCalledWith(testSectionA.id);
     });
+  });
+
+  it("offers restore instead of archive on an archived section", async () => {
+    renderList();
+
+    await findRowByName(testSectionA.name);
+
+    const archivedRow = screen.getByText(testSectionB.name).closest("tr")!;
+
+    // Archived rows swap the archive action for restore.
+    fireEvent.click(
+      within(archivedRow).getByRole("button", { name: list.rowMenu.label })
+    );
+
+    expect(screen.queryByText(list.rowMenu.archive)).toBeNull();
+
+    fireEvent.click(await screen.findByText(list.rowMenu.restore));
+
+    await waitFor(() => {
+      expect(restoreSection).toHaveBeenCalledWith(testSectionB.id);
+    });
+    expect(deleteSection).not.toHaveBeenCalled();
   });
 });

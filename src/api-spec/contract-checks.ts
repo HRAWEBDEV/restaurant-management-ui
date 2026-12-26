@@ -554,6 +554,10 @@ type FloorChecks = {
     Assert<Extends<z.infer<typeof sectionResponseSchema>, ApiJsonResponse<"deleteSection">>>,
     Assert<Extends<ApiJsonResponse<"deleteSection">, z.infer<typeof sectionResponseSchema>>>,
   ];
+  restoreSectionResponse: [
+    Assert<Extends<z.infer<typeof sectionResponseSchema>, ApiJsonResponse<"restoreSection">>>,
+    Assert<Extends<ApiJsonResponse<"restoreSection">, z.infer<typeof sectionResponseSchema>>>,
+  ];
   createSectionBody: [
     Assert<Extends<z.infer<typeof createSectionBodySchema>, ApiRequestBody<"createSection">>>,
     Assert<Extends<ApiRequestBody<"createSection">, z.infer<typeof createSectionBodySchema>>>,
@@ -577,6 +581,10 @@ type FloorChecks = {
   deleteTableResponse: [
     Assert<Extends<z.infer<typeof tableResponseSchema>, ApiJsonResponse<"deleteTable">>>,
     Assert<Extends<ApiJsonResponse<"deleteTable">, z.infer<typeof tableResponseSchema>>>,
+  ];
+  restoreTableResponse: [
+    Assert<Extends<z.infer<typeof tableResponseSchema>, ApiJsonResponse<"restoreTable">>>,
+    Assert<Extends<ApiJsonResponse<"restoreTable">, z.infer<typeof tableResponseSchema>>>,
   ];
   createTableBody: [
     Assert<Extends<z.infer<typeof createTableBodySchema>, ApiRequestBody<"createTable">>>,

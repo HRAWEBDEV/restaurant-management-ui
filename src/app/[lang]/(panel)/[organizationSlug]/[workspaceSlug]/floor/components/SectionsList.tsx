@@ -18,6 +18,7 @@ import type { DragEndEvent } from "@dnd-kit/react";
 import { Combobox as ComboboxPrimitive } from "@base-ui/react";
 import {
   ArchiveIcon,
+  ArchiveRestoreIcon,
   EllipsisVerticalIcon,
   GripVerticalIcon,
   Loader2Icon,
@@ -89,10 +90,12 @@ import {
   FLOOR_SECTIONS_PATH,
   deleteSection,
   getDeleteSectionErrorStatus,
+  getRestoreSectionErrorStatus,
   getSections,
   getSectionsErrorStatus,
   getUpdateSectionErrorStatus,
   reorderSections,
+  restoreSection,
 } from "../services/floor-service";
 import type {
   GetSectionsResponse,
@@ -128,9 +131,11 @@ type SectionsTableMeta = {
   list: FloorDictionary["sections"]["list"];
   canUpdate: boolean;
   canDelete: boolean;
+  canRestore: boolean;
   isDragEnabled: boolean;
   onEdit: (section: FloorSection) => void;
   onArchive: (section: FloorSection) => void;
+  onRestore: (section: FloorSection) => void;
 };
 
 const features = tableFeatures({
@@ -203,8 +208,10 @@ const tableColumns = helper.columns([
           list={meta.list}
           canUpdate={meta.canUpdate}
           canDelete={meta.canDelete}
+          canRestore={meta.canRestore}
           onEdit={meta.onEdit}
           onArchive={meta.onArchive}
+          onRestore={meta.onRestore}
         />
       );
     },
@@ -263,20 +270,24 @@ function SectionActionsCell({
   list,
   canUpdate,
   canDelete,
+  canRestore,
   onEdit,
   onArchive,
+  onRestore,
 }: {
   section: FloorSection;
   list: FloorDictionary["sections"]["list"];
   canUpdate: boolean;
   canDelete: boolean;
+  canRestore: boolean;
   onEdit: (section: FloorSection) => void;
   onArchive: (section: FloorSection) => void;
+  onRestore: (section: FloorSection) => void;
 }) {
   const direction = useDirection();
   const menuAlign = direction === "rtl" ? "start" : "end";
 
-  if (!canUpdate && !canDelete) return null;
+  if (!canUpdate && !canDelete && !canRestore) return null;
 
   return (
     <DropdownMenu>
@@ -306,6 +317,15 @@ function SectionActionsCell({
           >
             <ArchiveIcon />
             {list.rowMenu.archive}
+          </DropdownMenuItem>
+        ) : null}
+        {!section.isActive && canRestore ? (
+          <DropdownMenuItem
+            className="min-h-9"
+            onClick={() => onRestore(section)}
+          >
+            <ArchiveRestoreIcon />
+            {list.rowMenu.restore}
           </DropdownMenuItem>
         ) : null}
       </DropdownMenuContent>
@@ -439,6 +459,7 @@ function SectionsList({ dictionary, className, ...props }: SectionsListProps) {
   const canCreate = canWorkspace("floor:section:create");
   const canUpdate = canWorkspace("floor:section:update");
   const canDelete = canWorkspace("floor:section:delete");
+  const canRestore = canWorkspace("floor:section:restore");
 
   const firstErrorStatus = isError ? getSectionsErrorStatus(error) : null;
 
@@ -476,6 +497,31 @@ function SectionsList({ dictionary, className, ...props }: SectionsListProps) {
     onError: (archiveError) => {
       const status: ReturnType<typeof getDeleteSectionErrorStatus> =
         getDeleteSectionErrorStatus(archiveError);
+
+      if (status === 404) {
+        toast.error(dictionary.toasts.errors.notFound);
+
+        return;
+      }
+
+      if (status === 403) {
+        toast.error(dictionary.toasts.errors.forbidden);
+
+        return;
+      }
+
+      toast.error(dictionary.toasts.errors.generic);
+    },
+  });
+
+  const restoreMutation = useMutation({
+    mutationFn: (sectionId: string) => restoreSection(sectionId),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: [FLOOR_SECTIONS_PATH] });
+      toast.success(dictionary.toasts.restored);
+    },
+    onError: (restoreError) => {
+      const status = getRestoreSectionErrorStatus(restoreError);
 
       if (status === 404) {
         toast.error(dictionary.toasts.errors.notFound);
@@ -614,9 +660,11 @@ function SectionsList({ dictionary, className, ...props }: SectionsListProps) {
       list,
       canUpdate,
       canDelete,
+      canRestore,
       isDragEnabled,
       onEdit: setEditSection,
       onArchive: setArchiveTarget,
+      onRestore: (target) => restoreMutation.mutate(target.id),
     },
   });
 

@@ -38,7 +38,8 @@
       "rowMenu": {
         "label": "Section actions",
         "edit": "Edit",
-        "archive": "Archive"
+        "archive": "Archive",
+        "restore": "Restore"
       }
     },
     "form": {
@@ -67,6 +68,7 @@
       "updated": "Section updated.",
       "archived": "Section archived.",
       "reordered": "Section order saved.",
+      "restored": "Section restored.",
       "errors": {
         "nameConflict": "This name already exists.",
         "notFound": "The item was not found; the list was refreshed.",
@@ -76,7 +78,7 @@
     },
     "archiveDialog": {
       "title": "Archive section?",
-      "description": "Archived sections no longer appear on the dining view and cannot be restored.",
+      "description": "Archived sections no longer appear on the dining view; you can restore them from the row menu at any time.",
       "cancel": "Cancel",
       "confirm": "Archive"
     }
@@ -134,7 +136,8 @@
       "rowMenu": {
         "label": "Table actions",
         "edit": "Edit",
-        "archive": "Archive"
+        "archive": "Archive",
+        "restore": "Restore"
       }
     },
     "form": {
@@ -167,9 +170,11 @@
       "created": "Table created.",
       "updated": "Table updated.",
       "archived": "Table archived.",
+      "restored": "Table restored.",
       "errors": {
         "nameConflict": "This name already exists.",
         "tableInUse": "This table cannot be archived right now; only free, unmerged tables can be archived.",
+        "restoreBlocked": "This table was archived while merged into another table; it stays blocked until that merge is split.",
         "notFound": "The item was not found; the list was refreshed.",
         "forbidden": "You do not have permission for this action.",
         "generic": "The action failed; please try again."
@@ -177,7 +182,7 @@
     },
     "archiveDialog": {
       "title": "Archive table?",
-      "description": "Only free, unmerged tables can be archived. Archived tables no longer appear on the dining view and cannot be restored.",
+      "description": "Only free, unmerged tables can be archived. Archived tables no longer appear on the dining view; you can restore them at any time.",
       "cancel": "Cancel",
       "confirm": "Archive"
     }

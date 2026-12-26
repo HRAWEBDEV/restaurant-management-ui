@@ -1687,6 +1687,26 @@ export interface paths {
         patch: operations["updateSection"];
         trace?: never;
     };
+    "/api/v1/workspace/floor/sections/{sectionId}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Restore an archived floor section of the active workspace
+         * @description Restores an archived section (is_active = true) — the un-archive edge of the delete endpoint; its tables reappear on the floor grid through their kept assignment. Already-active sections return the current row without a new audit row. Requires floor:section:restore; a floor_section.restored audit row and a floor.section.restored event are written on the same transaction. A section of another workspace is indistinguishable from a missing one and reported as not found.
+         */
+        post: operations["restoreSection"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/workspace/floor": {
         parameters: {
             query?: never;
@@ -1757,6 +1777,26 @@ export interface paths {
          * @description Updates a table's name, seat count, section, and/or layout position. A no-change request returns the current row without writing an audit row. Requires floor:table:update; a floor_table.updated audit row with the field-level diff and a floor.table.updated event are written on the same transaction. A table of another workspace is indistinguishable from a missing one and reported as not found; a name already used in the workspace is rejected as a conflict.
          */
         patch: operations["updateTable"];
+        trace?: never;
+    };
+    "/api/v1/workspace/floor/tables/{tableId}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Restore an archived table of the active workspace
+         * @description Restores an archived table (is_active = true) — the un-archive edge of the delete endpoint; the table reappears on the floor grid in the state it carried when archived (always free). Already-active tables return the current row without a new audit row, and a table that was archived while merged stays blocked until a split restores it. Requires floor:table:restore; a floor_table.restored audit row and a floor.table.restored event are written on the same transaction. A table of another workspace is indistinguishable from a missing one and reported as not found.
+         */
+        post: operations["restoreTable"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/v1/workspace/floor/layout": {
@@ -13719,6 +13759,86 @@ export interface operations {
             };
         };
     };
+    restoreSection: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Active organization for this request; membership and permissions are resolved from it. */
+                "x-organization-id": string;
+                /** @description Active workspace for this request; membership and permissions are resolved from it. */
+                "x-workspace-id": string;
+            };
+            path: {
+                sectionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Section restored (or already active); returns the updated row */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        section: {
+                            /** Format: uuid */
+                            id: string;
+                            /** Format: uuid */
+                            workspaceId: string;
+                            name: string;
+                            position: number;
+                            isActive: boolean;
+                            /** Format: date-time */
+                            createdAt: string;
+                            /** Format: date-time */
+                            updatedAt: string;
+                        } | null;
+                    };
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        code?: string;
+                        description?: string;
+                    };
+                };
+            };
+            /** @description Missing or invalid tenant headers, not a member of the organization/workspace, or the caller's roles do not grant floor:section:restore */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        code?: string;
+                        description?: string;
+                    };
+                };
+            };
+            /** @description No section with that id in the x-workspace-id workspace */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        code?: string;
+                        description?: string;
+                    };
+                };
+            };
+        };
+    };
     getFloorGrid: {
         parameters: {
             query?: never;
@@ -14322,6 +14442,107 @@ export interface operations {
                 };
             };
             /** @description Another table in the workspace already uses that name */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        code?: string;
+                        description?: string;
+                    };
+                };
+            };
+        };
+    };
+    restoreTable: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Active organization for this request; membership and permissions are resolved from it. */
+                "x-organization-id": string;
+                /** @description Active workspace for this request; membership and permissions are resolved from it. */
+                "x-workspace-id": string;
+            };
+            path: {
+                tableId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Table restored (or already active); returns the updated row */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        table: {
+                            /** Format: uuid */
+                            id: string;
+                            /** Format: uuid */
+                            workspaceId: string;
+                            /** Format: uuid */
+                            sectionId: string | null;
+                            name: string;
+                            seatCount: number;
+                            /** @enum {string} */
+                            state: "free" | "seated" | "ordered" | "bill_requested" | "dirty";
+                            posX: number | null;
+                            posY: number | null;
+                            /** Format: uuid */
+                            mergedIntoId: string | null;
+                            isActive: boolean;
+                            /** Format: date-time */
+                            createdAt: string;
+                            /** Format: date-time */
+                            updatedAt: string;
+                        } | null;
+                    };
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        code?: string;
+                        description?: string;
+                    };
+                };
+            };
+            /** @description Missing or invalid tenant headers, not a member of the organization/workspace, or the caller's roles do not grant floor:table:restore */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        code?: string;
+                        description?: string;
+                    };
+                };
+            };
+            /** @description No table with that id in the x-workspace-id workspace */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        code?: string;
+                        description?: string;
+                    };
+                };
+            };
+            /** @description The table was archived while merged into another table */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -19391,7 +19612,7 @@ export interface operations {
                 "application/json": {
                     url: string;
                     /** @default [] */
-                    eventTypes?: ("catalog.category.created" | "catalog.category.updated" | "catalog.category.archived" | "catalog.tax_class.created" | "catalog.tax_class.updated" | "catalog.tax_class.deleted" | "catalog.station.created" | "catalog.station.updated" | "catalog.station.deleted" | "catalog.item.created" | "catalog.item.updated" | "catalog.item.archived" | "catalog.item.sold_out" | "catalog.item.restocked" | "catalog.item_variant.created" | "catalog.item_variant.updated" | "catalog.item_variant.deleted" | "catalog.modifier_group.created" | "catalog.modifier_group.updated" | "catalog.modifier_group.archived" | "catalog.modifier_group.attached" | "catalog.modifier_group.detached" | "catalog.modifier_group.nested" | "catalog.modifier_group.unnested" | "catalog.modifier.created" | "catalog.modifier.updated" | "catalog.modifier.archived" | "catalog.availability_window.created" | "catalog.availability_window.deleted" | "inventory.ingredient.created" | "inventory.ingredient.updated" | "inventory.ingredient.archived" | "inventory.ingredient.deleted" | "inventory.movement.recorded" | "inventory.recipe.created" | "inventory.recipe.updated" | "inventory.modifier_ingredient.updated" | "inventory.supplier.created" | "inventory.supplier.updated" | "inventory.purchase_order.created" | "inventory.purchase_order.sent" | "inventory.purchase_order.received" | "inventory.purchase_order.closed" | "inventory.purchase_order.cancelled" | "inventory.stock_count.created" | "inventory.stock_count.completed" | "floor.section.created" | "floor.section.updated" | "floor.section.archived" | "floor.table.created" | "floor.table.updated" | "floor.table.archived" | "floor.table.seated" | "floor.table.state_changed" | "floor.table.merged" | "floor.table.split" | "floor.reservation.created" | "floor.reservation.updated" | "floor.reservation.confirmed" | "floor.reservation.seated" | "floor.reservation.cancelled" | "floor.reservation.no_show" | "floor.reservation.deleted" | "order.created" | "order.updated" | "order.placed" | "order.cancelled" | "order.completed" | "order.item.added" | "order.item.edited" | "order.item.removed" | "order.item.voided" | "order.item.comped" | "order.course.fired" | "order.discount.applied" | "order.check.created" | "order.check.split" | "order.check.merged" | "order.check.updated" | "kitchen.ticket.created" | "kitchen.ticket.updated" | "kitchen.ticket.ready" | "kitchen.ticket.served" | "kitchen.ticket.recalled")[];
+                    eventTypes?: ("catalog.category.created" | "catalog.category.updated" | "catalog.category.archived" | "catalog.tax_class.created" | "catalog.tax_class.updated" | "catalog.tax_class.deleted" | "catalog.station.created" | "catalog.station.updated" | "catalog.station.deleted" | "catalog.item.created" | "catalog.item.updated" | "catalog.item.archived" | "catalog.item.sold_out" | "catalog.item.restocked" | "catalog.item_variant.created" | "catalog.item_variant.updated" | "catalog.item_variant.deleted" | "catalog.modifier_group.created" | "catalog.modifier_group.updated" | "catalog.modifier_group.archived" | "catalog.modifier_group.attached" | "catalog.modifier_group.detached" | "catalog.modifier_group.nested" | "catalog.modifier_group.unnested" | "catalog.modifier.created" | "catalog.modifier.updated" | "catalog.modifier.archived" | "catalog.availability_window.created" | "catalog.availability_window.deleted" | "inventory.ingredient.created" | "inventory.ingredient.updated" | "inventory.ingredient.archived" | "inventory.ingredient.deleted" | "inventory.movement.recorded" | "inventory.recipe.created" | "inventory.recipe.updated" | "inventory.modifier_ingredient.updated" | "inventory.supplier.created" | "inventory.supplier.updated" | "inventory.purchase_order.created" | "inventory.purchase_order.sent" | "inventory.purchase_order.received" | "inventory.purchase_order.closed" | "inventory.purchase_order.cancelled" | "inventory.stock_count.created" | "inventory.stock_count.completed" | "floor.section.created" | "floor.section.updated" | "floor.section.archived" | "floor.section.restored" | "floor.table.created" | "floor.table.updated" | "floor.table.archived" | "floor.table.restored" | "floor.table.seated" | "floor.table.state_changed" | "floor.table.merged" | "floor.table.split" | "floor.reservation.created" | "floor.reservation.updated" | "floor.reservation.confirmed" | "floor.reservation.seated" | "floor.reservation.cancelled" | "floor.reservation.no_show" | "floor.reservation.deleted" | "order.created" | "order.updated" | "order.placed" | "order.cancelled" | "order.completed" | "order.item.added" | "order.item.edited" | "order.item.removed" | "order.item.voided" | "order.item.comped" | "order.course.fired" | "order.discount.applied" | "order.check.created" | "order.check.split" | "order.check.merged" | "order.check.updated" | "kitchen.ticket.created" | "kitchen.ticket.updated" | "kitchen.ticket.ready" | "kitchen.ticket.served" | "kitchen.ticket.recalled")[];
                     isActive?: boolean;
                 };
             };
@@ -19566,7 +19787,7 @@ export interface operations {
             content: {
                 "application/json": {
                     url?: string;
-                    eventTypes?: ("catalog.category.created" | "catalog.category.updated" | "catalog.category.archived" | "catalog.tax_class.created" | "catalog.tax_class.updated" | "catalog.tax_class.deleted" | "catalog.station.created" | "catalog.station.updated" | "catalog.station.deleted" | "catalog.item.created" | "catalog.item.updated" | "catalog.item.archived" | "catalog.item.sold_out" | "catalog.item.restocked" | "catalog.item_variant.created" | "catalog.item_variant.updated" | "catalog.item_variant.deleted" | "catalog.modifier_group.created" | "catalog.modifier_group.updated" | "catalog.modifier_group.archived" | "catalog.modifier_group.attached" | "catalog.modifier_group.detached" | "catalog.modifier_group.nested" | "catalog.modifier_group.unnested" | "catalog.modifier.created" | "catalog.modifier.updated" | "catalog.modifier.archived" | "catalog.availability_window.created" | "catalog.availability_window.deleted" | "inventory.ingredient.created" | "inventory.ingredient.updated" | "inventory.ingredient.archived" | "inventory.ingredient.deleted" | "inventory.movement.recorded" | "inventory.recipe.created" | "inventory.recipe.updated" | "inventory.modifier_ingredient.updated" | "inventory.supplier.created" | "inventory.supplier.updated" | "inventory.purchase_order.created" | "inventory.purchase_order.sent" | "inventory.purchase_order.received" | "inventory.purchase_order.closed" | "inventory.purchase_order.cancelled" | "inventory.stock_count.created" | "inventory.stock_count.completed" | "floor.section.created" | "floor.section.updated" | "floor.section.archived" | "floor.table.created" | "floor.table.updated" | "floor.table.archived" | "floor.table.seated" | "floor.table.state_changed" | "floor.table.merged" | "floor.table.split" | "floor.reservation.created" | "floor.reservation.updated" | "floor.reservation.confirmed" | "floor.reservation.seated" | "floor.reservation.cancelled" | "floor.reservation.no_show" | "floor.reservation.deleted" | "order.created" | "order.updated" | "order.placed" | "order.cancelled" | "order.completed" | "order.item.added" | "order.item.edited" | "order.item.removed" | "order.item.voided" | "order.item.comped" | "order.course.fired" | "order.discount.applied" | "order.check.created" | "order.check.split" | "order.check.merged" | "order.check.updated" | "kitchen.ticket.created" | "kitchen.ticket.updated" | "kitchen.ticket.ready" | "kitchen.ticket.served" | "kitchen.ticket.recalled")[];
+                    eventTypes?: ("catalog.category.created" | "catalog.category.updated" | "catalog.category.archived" | "catalog.tax_class.created" | "catalog.tax_class.updated" | "catalog.tax_class.deleted" | "catalog.station.created" | "catalog.station.updated" | "catalog.station.deleted" | "catalog.item.created" | "catalog.item.updated" | "catalog.item.archived" | "catalog.item.sold_out" | "catalog.item.restocked" | "catalog.item_variant.created" | "catalog.item_variant.updated" | "catalog.item_variant.deleted" | "catalog.modifier_group.created" | "catalog.modifier_group.updated" | "catalog.modifier_group.archived" | "catalog.modifier_group.attached" | "catalog.modifier_group.detached" | "catalog.modifier_group.nested" | "catalog.modifier_group.unnested" | "catalog.modifier.created" | "catalog.modifier.updated" | "catalog.modifier.archived" | "catalog.availability_window.created" | "catalog.availability_window.deleted" | "inventory.ingredient.created" | "inventory.ingredient.updated" | "inventory.ingredient.archived" | "inventory.ingredient.deleted" | "inventory.movement.recorded" | "inventory.recipe.created" | "inventory.recipe.updated" | "inventory.modifier_ingredient.updated" | "inventory.supplier.created" | "inventory.supplier.updated" | "inventory.purchase_order.created" | "inventory.purchase_order.sent" | "inventory.purchase_order.received" | "inventory.purchase_order.closed" | "inventory.purchase_order.cancelled" | "inventory.stock_count.created" | "inventory.stock_count.completed" | "floor.section.created" | "floor.section.updated" | "floor.section.archived" | "floor.section.restored" | "floor.table.created" | "floor.table.updated" | "floor.table.archived" | "floor.table.restored" | "floor.table.seated" | "floor.table.state_changed" | "floor.table.merged" | "floor.table.split" | "floor.reservation.created" | "floor.reservation.updated" | "floor.reservation.confirmed" | "floor.reservation.seated" | "floor.reservation.cancelled" | "floor.reservation.no_show" | "floor.reservation.deleted" | "order.created" | "order.updated" | "order.placed" | "order.cancelled" | "order.completed" | "order.item.added" | "order.item.edited" | "order.item.removed" | "order.item.voided" | "order.item.comped" | "order.course.fired" | "order.discount.applied" | "order.check.created" | "order.check.split" | "order.check.merged" | "order.check.updated" | "kitchen.ticket.created" | "kitchen.ticket.updated" | "kitchen.ticket.ready" | "kitchen.ticket.served" | "kitchen.ticket.recalled")[];
                     isActive?: boolean;
                 };
             };
