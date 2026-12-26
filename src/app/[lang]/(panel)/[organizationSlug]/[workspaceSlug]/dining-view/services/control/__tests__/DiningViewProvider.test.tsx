@@ -195,7 +195,7 @@ describe("DiningViewProvider", () => {
 
     const hasSelectedCard = canvasCards.some(
       (card) =>
-        card.closest("div[data-is-selected]")?.getAttribute("data-is-selected") ===
+        card.closest("[data-is-selected]")?.getAttribute("data-is-selected") ===
         "true"
     );
 

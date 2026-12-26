@@ -18,10 +18,18 @@ type DiningTableCardProps = {
 };
 
 /**
- * One table on the floor map. Its position stays on the CSS `translate`
- * property (not `transform`) so dnd-kit's own drag `transform` composes with
- * it instead of overwriting it; the map surface is `direction: ltr` because
- * cell coordinates are physical.
+ * One table on the floor map.
+ *
+ * The wrapper carries the position: the CSS `translate` property (not
+ * `transform`, so dnd-kit's drag `transform` composes with it) and the cell
+ * size in pixels. The draggable ref stays on the button — dnd-kit's pointer
+ * sensor refuses to activate drags whose target is an interactive element
+ * *other than* the draggable itself, so attaching the ref to the wrapper
+ * under an interactive child silently kills dragging.
+ *
+ * The selection outline lives on the button for the same reason: dnd-kit
+ * transforms the draggable during the drag, so an outline on the button
+ * travels with the card instead of staying still.
  */
 function DiningTableCard({ table }: DiningTableCardProps) {
   const {
@@ -58,28 +66,25 @@ function DiningTableCard({ table }: DiningTableCardProps) {
   }
 
   return (
-    // The draggable ref lives on the wrapper, not the button: dnd-kit
-    // applies its drag `transform` to this element, so the selection
-    // outline and shadow travel with the card instead of staying still.
     <div
-      ref={ref}
-      data-is-selected={isSelected}
-      data-is-dragging={isDragging}
       style={{
         width: pxFromCells(size.widthCells),
         height: pxFromCells(size.heightCells),
         translate: `${pxFromCells(table.posX ?? 0)}px ${pxFromCells(table.posY ?? 0)}px`,
       }}
-      className={`group/card absolute start-0 top-0 isolate rounded-md p-1 data-[is-selected=true]:outline-2 data-[is-selected=true]:outline-primary data-[is-dragging=true]:z-10 data-[is-dragging=true]:shadow-lg ${
-        canArrange ? "cursor-grab active:cursor-grabbing" : ""
-      }`}
+      className="absolute start-0 top-0 isolate"
     >
       <Button
+        ref={ref}
+        data-is-selected={isSelected}
+        data-is-dragging={isDragging}
         variant="outline"
         aria-label={dictionary.canvas.select}
         disabled={!canArrange}
         onClick={handleClick}
-        className="flex size-full flex-col justify-center gap-0.5 overflow-hidden rounded-md p-0 text-start"
+        className={`flex size-full flex-col justify-center gap-0.5 overflow-hidden rounded-md p-1 text-start data-[is-selected=true]:outline-2 data-[is-selected=true]:outline-primary data-[is-dragging=true]:z-10 data-[is-dragging=true]:shadow-lg ${
+          canArrange ? "cursor-grab active:cursor-grabbing" : ""
+        }`}
       >
         <span className="line-clamp-2 w-full px-1 text-sm leading-tight font-medium">
           {table.name}
