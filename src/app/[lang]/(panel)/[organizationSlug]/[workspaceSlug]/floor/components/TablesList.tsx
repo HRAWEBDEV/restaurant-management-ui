@@ -432,7 +432,7 @@ function TableRowModel({
   table: ReactTable<typeof features, FloorTable>;
 }) {
   return (
-    <TableRow className="divide-x bg-background">
+    <TableRow className="divide-x">
       {row.getVisibleCells().map((cell) => {
         const pinned = cell.column.getIsPinned();
 

@@ -374,7 +374,7 @@ function ModifierGroupRow({
   table: ReactTable<typeof features, CatalogModifierGroup>;
 }) {
   return (
-    <TableRow className="divide-x bg-background">
+    <TableRow className="divide-x">
       {row.getVisibleCells().map((cell) => {
         const pinned = cell.column.getIsPinned();
 

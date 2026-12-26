@@ -122,6 +122,19 @@ partially filled bar with an opacity pulse (rules in `globals.css`). Reference
 implementations: `OrganizationMembersTable.tsx` / `WorkspaceMembersTable.tsx`
 in the organizations and workspaces components.
 
+### Zebra stripes (tables)
+
+Body rows are striped globally by the table primitive (`src/components/ui/table.tsx`,
+`TableRow`): odd rows carry the solid page background (`odd:bg-background` — keeps
+sticky `bg-inherit` pinned cells masking scrolled content), even rows get the
+striped tint (`even:bg-table-striped`). The tint is the
+`--table-row-striped-background` token in `globals.css` (`:root` and `.dark`),
+a `color-mix` of `--muted` into `--background` — rebrand it by editing the token,
+never per-component. State utilities on the row (`hover:bg-muted/50`,
+`has-aria-expanded:bg-muted/50`, `data-[state=selected]:bg-muted`) are emitted
+after the stripe variants, so they always win while active. No extra class is
+needed to stripe a table; a row-level `className="bg-background"` is redundant.
+
 ## 5. Internationalization (i18n)
 
 - Locales/config: `src/internalization/localications.ts` (the misspelling is intentional — don't rename without updating all imports).

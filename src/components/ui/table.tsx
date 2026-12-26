@@ -65,9 +65,13 @@ function TableRow({ className, ...props }: React.ComponentProps<"tr">) {
     <tr
       data-slot="table-row"
       // border-separate ignores borders on <tr>, so the row separator is
-      // painted by each cell instead
+      // painted by each cell instead. Zebra stripes: odd body rows keep the
+      // page background (solid, so sticky `bg-inherit` pinned cells mask
+      // scrolled content), even rows get the subtle striped tint — state
+      // utilities (hover / expanded / selected) win over both, and any
+      // className `bg-background` is redundant but harmless.
       className={cn(
-        "[&>td]:border-b transition-colors hover:bg-muted/50 has-aria-expanded:bg-muted/50 data-[state=selected]:bg-muted",
+        "[&>td]:border-b odd:bg-background even:bg-table-striped transition-colors hover:bg-muted/50 has-aria-expanded:bg-muted/50 data-[state=selected]:bg-muted",
         className
       )}
       {...props}

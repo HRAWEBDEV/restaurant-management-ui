@@ -1007,7 +1007,7 @@ function ItemsList({
               </TableRow>
             ) : (
               table.getRowModel().rows.map((row) => (
-                <TableRow key={row.id} className="divide-x bg-background">
+                <TableRow key={row.id} className="divide-x">
                   {row.getVisibleCells().map((cell) => {
                     const pinned = cell.column.getIsPinned();
 
