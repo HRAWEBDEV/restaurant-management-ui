@@ -100,6 +100,7 @@ function renderModifierForm({
       <ModifierForm
         group={testGroup}
         modifier={modifier}
+        currency="IRR"
         minorUnits={2}
         dictionary={dictionary}
         onSuccess={onSuccess}
@@ -203,7 +204,7 @@ describe("ModifierForm", () => {
     });
   });
 
-  it("rejects a non-numeric delta with the localized message", async () => {
+  it("drops non-numeric delta input without raising a validation error", async () => {
     renderModifierForm();
 
     fireEvent.change(screen.getByLabelText(dictionary.modifierForm.name.label), {
@@ -213,16 +214,12 @@ describe("ModifierForm", () => {
       screen.getByLabelText(dictionary.modifierForm.priceDelta.label),
       { target: { value: "abc" } }
     );
-    fireEvent.click(
-      screen.getByRole("button", {
-        name: dictionary.modifierForm.submitLabel.create,
-      })
-    );
 
-    await waitFor(() => {
-      expect(screen.getByText(messages.priceInvalid)).toBeInTheDocument();
-    });
-
+    // NumericFormat never lets non-numeric text through, so the field stays
+    // empty and no service call happens.
+    expect(
+      screen.getByLabelText(dictionary.modifierForm.priceDelta.label) as HTMLInputElement
+    ).toHaveValue("");
     expect(createModifier).not.toHaveBeenCalled();
   });
 
@@ -234,11 +231,12 @@ describe("ModifierForm", () => {
     ) as HTMLInputElement;
     expect(nameField).toHaveValue("سس سویا");
 
-    // -150 minor units with minorUnits: 2 prefills as -1.5.
+    // -150 minor units with minorUnits: 2 prefills as -1.50, shown with the
+    // workspace currency inside the field.
     const deltaField = screen.getByLabelText(
       dictionary.modifierForm.priceDelta.label
     ) as HTMLInputElement;
-    expect(deltaField).toHaveValue(-1.5);
+    expect(deltaField).toHaveValue("-1.50 IRR");
 
     fireEvent.change(deltaField, { target: { value: "0" } });
     fireEvent.click(

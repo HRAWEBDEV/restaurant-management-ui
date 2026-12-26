@@ -88,6 +88,25 @@ function formatMinorUnitsDelta(
 }
 
 /**
+ * Formats a minor-unit amount as a plain localized number with no currency
+ * decoration — for tables that state the currency unit in their column
+ * header instead of every cell, e.g. `formatMinorUnitsNumber(1250, 2)` →
+ * "12.50".
+ */
+function formatMinorUnitsNumber(
+  amount: number,
+  minorUnits: number,
+  locale?: string,
+): string {
+  const formatter = new Intl.NumberFormat(locale, {
+    minimumFractionDigits: minorUnits,
+    maximumFractionDigits: minorUnits,
+  });
+
+  return formatter.format(amount / getScale(minorUnits));
+}
+
+/**
  * Formats a minor-unit *delta* (signed) as a plain localized number with an
  * explicit `+` for gains and no currency decoration — for tables that state
  * the currency unit in their column header instead of every cell, e.g.
@@ -111,6 +130,7 @@ export {
   formatMinorUnits,
   formatMinorUnitsDelta,
   formatMinorUnitsDeltaNumber,
+  formatMinorUnitsNumber,
   minorUnitsToInputString,
   parseMinorUnits,
   parseSignedMinorUnits,

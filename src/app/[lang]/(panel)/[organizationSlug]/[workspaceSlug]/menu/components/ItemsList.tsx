@@ -43,7 +43,7 @@ import { useLocale } from "@/internalization/locale-context";
 import { usePermissions } from "@/app/[lang]/(panel)/services/permissions-context";
 import { useActiveWorkspace } from "@/app/[lang]/(panel)/services/active-workspace-context";
 import { useDateFns } from "@/hooks/use-date-fns";
-import { formatMinorUnits } from "@/lib/format-money";
+import { formatMinorUnitsNumber } from "@/lib/format-money";
 import { getStaticAssetUrl } from "@/lib/static-url";
 import { cn } from "@/lib/utils";
 import { LinearLoading } from "@/components/linear-loading";
@@ -350,12 +350,12 @@ function ItemCategoryCell({
 function ItemPriceCell({ item }: { item: MenuItem }) {
   const { tag: localeTag } = useLocale();
   const { activeWorkspace } = useActiveWorkspace();
-  const currency = activeWorkspace?.currency ?? "";
   const minorUnits = activeWorkspace?.minorUnits ?? 2;
 
+  // The workspace currency lives in the column header, not in every cell.
   return (
     <span className="block truncate tabular-nums">
-      {formatMinorUnits(item.basePrice, currency, minorUnits, localeTag)}
+      {formatMinorUnitsNumber(item.basePrice, minorUnits, localeTag)}
     </span>
   );
 }
@@ -563,6 +563,9 @@ function ItemsList({
   const headerLabels: Record<string, string> = {
     image: list.noImage,
     ...list.columns,
+    // The price column states the workspace currency once, in its header,
+    // instead of decorating every cell with it.
+    ...(currency ? { price: `${list.columns.price} (${currency})` } : {}),
   };
 
   const menuAlign = direction === "rtl" ? "start" : "end";

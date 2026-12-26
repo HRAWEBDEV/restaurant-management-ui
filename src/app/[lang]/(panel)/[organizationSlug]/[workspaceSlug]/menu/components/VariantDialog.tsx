@@ -14,6 +14,8 @@ type VariantDialogProps = {
   itemId: string;
   /** The variant to edit, or `null` to create a new one. */
   variant: ItemVariant | null;
+  /** The active workspace's currency and minor-unit exponent for the delta field. */
+  workspaceCurrency: string;
   workspaceMinorUnits: number;
   dictionary: MenuDictionary["items"];
 };
@@ -27,6 +29,7 @@ function VariantDialog({
   onOpenChange,
   itemId,
   variant,
+  workspaceCurrency,
   workspaceMinorUnits,
   dictionary,
 }: VariantDialogProps) {
@@ -45,6 +48,7 @@ function VariantDialog({
         <VariantForm
           itemId={itemId}
           variant={variant}
+          currency={workspaceCurrency}
           minorUnits={workspaceMinorUnits}
           dictionary={dictionary}
           onSuccess={() => onOpenChange(false)}

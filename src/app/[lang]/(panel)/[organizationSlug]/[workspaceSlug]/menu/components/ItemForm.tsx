@@ -14,6 +14,7 @@ import {
   parseMinorUnits,
 } from "@/lib/format-money";
 import { getStaticAssetUrl } from "@/lib/static-url";
+import { CurrencyInput } from "@/components/currency-input";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { DialogFooter } from "@/components/ui/dialog";
@@ -404,21 +405,22 @@ function ItemForm({
               control={form.control}
               name="price"
               render={({ field }) => (
-                <Input
+                <CurrencyInput
                   id="menu-item-price"
-                  type="text"
-                  inputMode="decimal"
+                  currency={workspaceCurrency}
+                  minorUnits={workspaceMinorUnits}
+                  allowNegative={false}
                   placeholder={dictionary.form.price.placeholder}
                   aria-invalid={isPriceInvalid}
                   disabled={mutation.isPending}
-                  {...field}
+                  value={field.value}
+                  onValueChange={(values) => field.onChange(values.value)}
                 />
               )}
             />
             {isPriceInvalid ? (
               <FieldError errors={[form.formState.errors.price]} />
             ) : null}
-            <FieldDescription>{workspaceCurrency}</FieldDescription>
           </Field>
           <Field>
             <FieldLabel htmlFor="menu-item-category">

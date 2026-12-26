@@ -186,23 +186,18 @@ describe("ItemForm", () => {
     expect(onSuccess).not.toHaveBeenCalled();
   });
 
-  it("rejects a non-numeric price with the localized message", async () => {
+  it("filters non-numeric characters out of the price input", async () => {
     renderItemForm();
 
-    fireEvent.change(screen.getByLabelText(dictionary.form.name.label), {
-      target: { value: "چلوکباب" },
-    });
     fireEvent.change(screen.getByLabelText(dictionary.form.price.label), {
       target: { value: "12.5abc" },
     });
-    fireEvent.click(
-      screen.getByRole("button", { name: dictionary.form.submitLabel.create })
-    );
 
-    await waitFor(() => {
-      expect(screen.getByText(messages.priceInvalid)).toBeInTheDocument();
-    });
-
+    // NumericFormat keeps the numeric part and shows the workspace currency.
+    expect(
+      screen.getByLabelText(dictionary.form.price.label) as HTMLInputElement
+    ).toHaveValue("12.5 IRR");
+    expect(screen.queryByText(messages.priceInvalid)).toBeNull();
     expect(createMenuItem).not.toHaveBeenCalled();
   });
 

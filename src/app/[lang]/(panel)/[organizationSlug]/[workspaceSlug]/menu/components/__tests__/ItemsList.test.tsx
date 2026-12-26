@@ -21,7 +21,7 @@ import {
 import type { PanelWorkspace } from "@/app/[lang]/(panel)/workspaces/services/workspace-service";
 import { createPermissionsContextValue } from "@/test/permissions";
 import { Toaster } from "@/components/ui/sonner";
-import { formatMinorUnits } from "@/lib/format-money";
+import { formatMinorUnitsNumber } from "@/lib/format-money";
 
 import menuFa from "@/internalization/dictionaries/menu/fa.json";
 
@@ -75,6 +75,15 @@ import { ItemsList } from "../ItemsList";
 
 const dictionary = menuFa.items;
 const list = dictionary.list;
+
+// The price column states the workspace currency once, in its header.
+const priceHeader = `${list.columns.price} (IRR)`;
+
+// Intl uses NBSP between number groups; testing library normalizes node
+// text, so normalize the expectations too.
+function priceCellText(amount: number) {
+  return formatMinorUnitsNumber(amount, 2, "fa").replace(/\u00a0/g, " ");
+}
 
 const workspaceId = "f47ac10b-58cc-4372-a567-0e02b2c3d479";
 const categoryId = "9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d";
@@ -259,12 +268,9 @@ describe("ItemsList", () => {
 
     const activeRow = await findRowByName(testItem.name);
     expect(within(activeRow!).getByText(testCategory.name)).toBeInTheDocument();
-    // Intl uses NBSP between the currency label and the amount; testing
-    // library normalizes the node text, so normalize the expectation too.
+    // The cells carry the plain amount; the currency lives in the header.
     expect(
-      within(activeRow!).getByText(
-        formatMinorUnits(testItem.basePrice, "IRR", 2, "fa").replace(/\u00a0/g, " ")
-      )
+      within(activeRow!).getByText(priceCellText(testItem.basePrice))
     ).toBeInTheDocument();
 
     const uncategorizedRow = screen.getByText(soldOutItem.name).closest("tr");
@@ -452,7 +458,7 @@ describe("ItemsList", () => {
     await screen.findByText(testItem.name);
 
     const handle = screen.getByRole("separator", {
-      name: list.resizeColumn.replace("{column}", list.columns.price),
+      name: list.resizeColumn.replace("{column}", priceHeader),
     });
 
     expect(handle).toHaveAttribute("aria-valuenow", "140");
@@ -471,36 +477,32 @@ describe("ItemsList", () => {
 
     await screen.findByText(testItem.name);
 
-    expect(screen.getByText(list.columns.price)).toBeInTheDocument();
+    expect(screen.getByText(priceHeader)).toBeInTheDocument();
 
     fireEvent.click(
       screen.getByRole("button", { name: list.columnsManager.label })
     );
     fireEvent.click(
-      await screen.findByRole("menuitemcheckbox", { name: list.columns.price })
+      await screen.findByRole("menuitemcheckbox", { name: priceHeader })
     );
 
     // The menu stays open so several columns can be toggled in a row.
     expect(
-      screen.getByRole("menuitemcheckbox", { name: list.columns.price })
+      screen.getByRole("menuitemcheckbox", { name: priceHeader })
     ).toHaveAttribute("aria-checked", "false");
     // Scope to the table: the open menu item itself carries the column label.
     const tableElement = screen.getByRole("table");
-    const priceText = formatMinorUnits(testItem.basePrice, "IRR", 2, "fa").replace(
-      /\u00a0/g,
-      " "
-    );
-    expect(within(tableElement).queryByText(list.columns.price)).toBeNull();
-    expect(within(tableElement).queryByText(priceText)).toBeNull();
+    expect(within(tableElement).queryByText(priceHeader)).toBeNull();
+    expect(within(tableElement).queryByText(priceCellText(testItem.basePrice))).toBeNull();
     // The name column is untouched.
     expect(within(tableElement).getByText(testItem.name)).toBeInTheDocument();
 
     fireEvent.click(
-      screen.getByRole("menuitemcheckbox", { name: list.columns.price })
+      screen.getByRole("menuitemcheckbox", { name: priceHeader })
     );
 
-    expect(within(tableElement).getByText(list.columns.price)).toBeInTheDocument();
-    expect(within(tableElement).getByText(priceText)).toBeInTheDocument();
+    expect(within(tableElement).getByText(priceHeader)).toBeInTheDocument();
+    expect(within(tableElement).getByText(priceCellText(testItem.basePrice))).toBeInTheDocument();
   });
 
   it("refetches the items through the reload button", async () => {
@@ -571,7 +573,7 @@ describe("ItemsList", () => {
 
     await screen.findByText(testItem.name);
 
-    const headerRow = screen.getByText(list.columns.price).closest("tr")!;
+    const headerRow = screen.getByText(priceHeader).closest("tr")!;
 
     // Initial order: image, name, ...
     expect(

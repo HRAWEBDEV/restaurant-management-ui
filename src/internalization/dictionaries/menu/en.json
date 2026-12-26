@@ -533,7 +533,7 @@
       "attachAllSelected": "Every group is already attached or there is nothing to attach",
       "columns": {
         "name": "Name",
-        "priceDelta": "Price delta (Rial)",
+        "priceDelta": "Price delta",
         "status": "Status",
         "actions": "Actions"
       },

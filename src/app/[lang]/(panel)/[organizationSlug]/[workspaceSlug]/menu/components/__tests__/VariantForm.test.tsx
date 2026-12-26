@@ -81,6 +81,7 @@ function renderVariantForm({
       <VariantForm
         itemId={ITEM_ID}
         variant={variant}
+        currency="IRR"
         minorUnits={2}
         dictionary={dictionary}
         onSuccess={onSuccess}
@@ -129,26 +130,21 @@ describe("VariantForm", () => {
     expect(onSuccess).not.toHaveBeenCalled();
   });
 
-  it("rejects a non-numeric delta with the localized message", async () => {
+  it("filters non-numeric characters out of the delta input", async () => {
     renderVariantForm();
 
-    fireEvent.change(screen.getByLabelText(formDictionary.name.label), {
-      target: { value: "اندازه بزرگ" },
-    });
     fireEvent.change(
       screen.getByLabelText(formDictionary.priceDelta.label),
       { target: { value: "12.5abc" } }
     );
-    fireEvent.click(
-      screen.getByRole("button", { name: formDictionary.submitLabel.create })
-    );
 
-    await waitFor(() => {
-      expect(
-        screen.getByText(formDictionary.messages.priceInvalid)
-      ).toBeInTheDocument();
-    });
-
+    // NumericFormat keeps the numeric part and shows the workspace currency.
+    expect(
+      screen.getByLabelText(formDictionary.priceDelta.label) as HTMLInputElement
+    ).toHaveValue("12.5 IRR");
+    expect(
+      screen.queryByText(formDictionary.messages.priceInvalid)
+    ).toBeNull();
     expect(createItemVariant).not.toHaveBeenCalled();
   });
 

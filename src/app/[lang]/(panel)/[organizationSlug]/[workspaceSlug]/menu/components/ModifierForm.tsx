@@ -18,6 +18,7 @@ import {
   FieldGroup,
   FieldLabel,
 } from "@/components/ui/field";
+import { CurrencyInput } from "@/components/currency-input";
 import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
 
@@ -40,7 +41,8 @@ type ModifierFormProps = {
   group: CatalogModifierGroup;
   /** The modifier to edit, or `null` to create a new one. */
   modifier: CatalogModifier | null;
-  /** The workspace's minor-unit exponent, for the price-delta input. */
+  /** The active workspace's currency and minor-unit exponent for the delta field. */
+  currency: string;
   minorUnits: number;
   dictionary: MenuDictionary["modifierGroups"];
   onSuccess?: () => void;
@@ -61,6 +63,7 @@ function toFormValues(
 function ModifierForm({
   group,
   modifier,
+  currency,
   minorUnits,
   dictionary,
   onSuccess,
@@ -190,15 +193,15 @@ function ModifierForm({
             control={form.control}
             name="priceDelta"
             render={({ field }) => (
-              <Input
+              <CurrencyInput
                 id="modifier-price-delta"
-                type="number"
-                step="any"
-                inputMode="decimal"
+                currency={currency}
+                minorUnits={minorUnits}
                 placeholder="0"
                 aria-invalid={isPriceDeltaInvalid}
                 disabled={mutation.isPending}
-                {...field}
+                value={field.value}
+                onValueChange={(values) => field.onChange(values.value)}
               />
             )}
           />

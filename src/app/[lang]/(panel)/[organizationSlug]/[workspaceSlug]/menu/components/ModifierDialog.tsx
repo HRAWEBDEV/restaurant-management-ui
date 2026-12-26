@@ -16,7 +16,8 @@ type ModifierDialogProps = {
   group: CatalogModifierGroup;
   /** The modifier to edit, or `null` to create a new one. */
   modifier: CatalogModifier | null;
-  /** The workspace's minor-unit exponent, for the price-delta input. */
+  /** The active workspace's currency and minor-unit exponent for the delta field. */
+  currency: string;
   minorUnits: number;
   dictionary: MenuDictionary["modifierGroups"];
 };
@@ -30,6 +31,7 @@ function ModifierDialog({
   onOpenChange,
   group,
   modifier,
+  currency,
   minorUnits,
   dictionary,
 }: ModifierDialogProps) {
@@ -46,6 +48,7 @@ function ModifierDialog({
         <ModifierForm
           group={group}
           modifier={modifier}
+          currency={currency}
           minorUnits={minorUnits}
           dictionary={dictionary}
           onSuccess={() => onOpenChange(false)}

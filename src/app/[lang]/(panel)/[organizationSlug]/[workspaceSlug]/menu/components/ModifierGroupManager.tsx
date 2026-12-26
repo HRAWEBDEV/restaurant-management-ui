@@ -194,6 +194,7 @@ function ModifiersPanel({
   const direction = useDirection();
   const menuAlign = direction === "rtl" ? "start" : "end";
   const { activeWorkspace } = useActiveWorkspace();
+  const currency = activeWorkspace?.currency ?? "";
   const minorUnits = activeWorkspace?.minorUnits ?? 2;
 
   const queryKey = [getGroupModifiersPath(group.id)];
@@ -295,7 +296,9 @@ function ModifiersPanel({
                 {manager.columns.name}
               </TableHead>
               <TableHead className="bg-table-header text-start">
-                {manager.columns.priceDelta}
+                {currency
+                  ? `${manager.columns.priceDelta} (${currency})`
+                  : manager.columns.priceDelta}
               </TableHead>
               <TableHead className="bg-table-header text-center">
                 {manager.columns.status}
@@ -410,6 +413,7 @@ function ModifiersPanel({
         }}
         group={group}
         modifier={editModifier}
+        currency={currency}
         minorUnits={minorUnits}
         dictionary={dictionary}
       />

@@ -4,6 +4,7 @@ import {
   formatMinorUnits,
   formatMinorUnitsDelta,
   formatMinorUnitsDeltaNumber,
+  formatMinorUnitsNumber,
   minorUnitsToInputString,
   parseMinorUnits,
   parseSignedMinorUnits,
@@ -96,5 +97,16 @@ describe("formatMinorUnitsDeltaNumber", () => {
   it("supports zero-decimal minor units", () => {
     expect(formatMinorUnitsDeltaNumber(1250, 0, "en-US")).toBe("+1,250");
     expect(formatMinorUnitsDeltaNumber(-500, 0, "en-US")).toBe("-500");
+  });
+});
+
+describe("formatMinorUnitsNumber", () => {
+  it("formats a plain localized number without currency decoration", () => {
+    expect(formatMinorUnitsNumber(1250, 2, "en-US")).toBe("12.50");
+    expect(formatMinorUnitsNumber(0, 2, "en-US")).toBe("0.00");
+  });
+
+  it("supports zero-decimal minor units", () => {
+    expect(formatMinorUnitsNumber(1250, 0, "en-US")).toBe("1,250");
   });
 });

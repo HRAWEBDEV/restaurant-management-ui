@@ -14,7 +14,7 @@ import { toast } from "sonner";
 import type { Dictionary as MenuDictionary } from "@/internalization/dictionaries/menu/dictionary";
 import { useLocale } from "@/internalization/locale-context";
 import { useActiveWorkspace } from "@/app/[lang]/(panel)/services/active-workspace-context";
-import { formatMinorUnitsDelta } from "@/lib/format-money";
+import { formatMinorUnitsDeltaNumber } from "@/lib/format-money";
 import { LinearLoading } from "@/components/linear-loading";
 import {
   AlertDialog,
@@ -85,6 +85,7 @@ function ItemVariantsPanel({
   const direction = useDirection();
   const menuAlign = direction === "rtl" ? "start" : "end";
   const { activeWorkspace } = useActiveWorkspace();
+  const currency = activeWorkspace?.currency ?? "";
   const minorUnits = activeWorkspace?.minorUnits ?? 2;
 
   const queryKey = React.useMemo(
@@ -162,7 +163,9 @@ function ItemVariantsPanel({
                 {variants.columns.name}
               </TableHead>
               <TableHead className="bg-table-header text-start">
-                {variants.columns.priceDelta}
+                {currency
+                  ? `${variants.columns.priceDelta} (${currency})`
+                  : variants.columns.priceDelta}
               </TableHead>
               <TableHead className="bg-table-header text-start">
                 {variants.columns.default}
@@ -210,9 +213,8 @@ function ItemVariantsPanel({
                   </TableCell>
                   <TableCell>
                     <span className="whitespace-nowrap tabular-nums">
-                      {formatMinorUnitsDelta(
+                      {formatMinorUnitsDeltaNumber(
                         variant.priceDelta,
-                        activeWorkspace?.currency ?? "",
                         minorUnits,
                         localeTag,
                       )}
@@ -277,6 +279,7 @@ function ItemVariantsPanel({
         }}
         itemId={itemId}
         variant={editVariant}
+        workspaceCurrency={currency}
         workspaceMinorUnits={minorUnits}
         dictionary={dictionary}
       />

@@ -21,6 +21,7 @@ import {
   FieldGroup,
   FieldLabel,
 } from "@/components/ui/field";
+import { CurrencyInput } from "@/components/currency-input";
 import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -44,7 +45,8 @@ type VariantFormProps = {
   itemId: string;
   /** The variant to edit, or `null` to create a new one. */
   variant: ItemVariant | null;
-  /** The workspace's minor-unit exponent, for the price-delta input. */
+  /** The active workspace's currency and minor-unit exponent for the delta field. */
+  currency: string;
   minorUnits: number;
   dictionary: MenuDictionary["items"];
   onSuccess?: () => void;
@@ -68,6 +70,7 @@ function toFormValues(
 function VariantForm({
   itemId,
   variant,
+  currency,
   minorUnits,
   dictionary,
   onSuccess,
@@ -208,15 +211,15 @@ function VariantForm({
             control={form.control}
             name="priceDelta"
             render={({ field }) => (
-              <Input
+              <CurrencyInput
                 id="menu-item-variant-price-delta"
-                type="number"
-                step="any"
-                inputMode="decimal"
+                currency={currency}
+                minorUnits={minorUnits}
                 placeholder="0"
                 aria-invalid={isPriceDeltaInvalid}
                 disabled={mutation.isPending}
-                {...field}
+                value={field.value}
+                onValueChange={(values) => field.onChange(values.value)}
               />
             )}
           />

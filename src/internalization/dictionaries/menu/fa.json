@@ -533,7 +533,7 @@
       "attachAllSelected": "همه گروه‌ها متصل شده‌اند یا گزینه‌ای وجود ندارد",
       "columns": {
         "name": "نام",
-        "priceDelta": "اختلاف قیمت (ریال)",
+        "priceDelta": "اختلاف قیمت",
         "status": "وضعیت",
         "actions": "عملیات"
       },
