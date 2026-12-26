@@ -87,9 +87,30 @@ function formatMinorUnitsDelta(
   return (amount > 0 ? "+" : "") + formatMinorUnits(amount, currency, minorUnits, locale);
 }
 
+/**
+ * Formats a minor-unit *delta* (signed) as a plain localized number with an
+ * explicit `+` for gains and no currency decoration — for tables that state
+ * the currency unit in their column header instead of every cell, e.g.
+ * `formatMinorUnitsDeltaNumber(50, 2)` → "+0.50"; zero renders without a
+ * sign.
+ */
+function formatMinorUnitsDeltaNumber(
+  amount: number,
+  minorUnits: number,
+  locale?: string,
+): string {
+  const formatter = new Intl.NumberFormat(locale, {
+    minimumFractionDigits: minorUnits,
+    maximumFractionDigits: minorUnits,
+  });
+
+  return (amount > 0 ? "+" : "") + formatter.format(amount / getScale(minorUnits));
+}
+
 export {
   formatMinorUnits,
   formatMinorUnitsDelta,
+  formatMinorUnitsDeltaNumber,
   minorUnitsToInputString,
   parseMinorUnits,
   parseSignedMinorUnits,

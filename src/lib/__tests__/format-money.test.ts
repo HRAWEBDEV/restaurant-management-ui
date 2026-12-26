@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   formatMinorUnits,
   formatMinorUnitsDelta,
+  formatMinorUnitsDeltaNumber,
   minorUnitsToInputString,
   parseMinorUnits,
   parseSignedMinorUnits,
@@ -82,5 +83,18 @@ describe("formatMinorUnitsDelta", () => {
   it("leaves zero and negative amounts to the plain currency format", () => {
     expect(formatMinorUnitsDelta(0, "USD", 2, "en-US")).toBe("$0.00");
     expect(formatMinorUnitsDelta(-250, "USD", 2, "en-US")).toBe("-$2.50");
+  });
+});
+
+describe("formatMinorUnitsDeltaNumber", () => {
+  it("formats a plain localized number without currency decoration", () => {
+    expect(formatMinorUnitsDeltaNumber(250, 2, "en-US")).toBe("+2.50");
+    expect(formatMinorUnitsDeltaNumber(0, 2, "en-US")).toBe("0.00");
+    expect(formatMinorUnitsDeltaNumber(-250, 2, "en-US")).toBe("-2.50");
+  });
+
+  it("supports zero-decimal minor units", () => {
+    expect(formatMinorUnitsDeltaNumber(1250, 0, "en-US")).toBe("+1,250");
+    expect(formatMinorUnitsDeltaNumber(-500, 0, "en-US")).toBe("-500");
   });
 });

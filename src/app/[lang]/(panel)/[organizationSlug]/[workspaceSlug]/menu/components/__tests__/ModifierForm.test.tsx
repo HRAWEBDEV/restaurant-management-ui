@@ -131,11 +131,20 @@ describe("ModifierForm", () => {
   it("rejects an empty name with the localized message and never calls the service", async () => {
     const { onSuccess } = renderModifierForm();
 
-    fireEvent.click(
-      screen.getByRole("button", {
-        name: dictionary.modifierForm.submitLabel.create,
-      })
+    // The confirm button stays disabled while the form is pristine.
+    const submitButton = screen.getByRole("button", {
+      name: dictionary.modifierForm.submitLabel.create,
+    });
+    expect(submitButton).toBeDisabled();
+
+    // Dirtying the form through the optional delta field enables the
+    // confirm button, so an empty-name submit still reaches validation.
+    fireEvent.change(
+      screen.getByLabelText(dictionary.modifierForm.priceDelta.label),
+      { target: { value: "1" } }
     );
+    expect(submitButton).toBeEnabled();
+    fireEvent.click(submitButton);
 
     await waitFor(() => {
       expect(screen.getByText(messages.nameRequired)).toBeInTheDocument();

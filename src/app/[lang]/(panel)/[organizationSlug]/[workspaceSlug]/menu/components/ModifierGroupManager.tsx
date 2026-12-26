@@ -18,7 +18,7 @@ import type { Dictionary as MenuDictionary } from "@/internalization/dictionarie
 import { useLocale } from "@/internalization/locale-context";
 import { useActiveWorkspace } from "@/app/[lang]/(panel)/services/active-workspace-context";
 import { cn } from "@/lib/utils";
-import { formatMinorUnitsDelta } from "@/lib/format-money";
+import { formatMinorUnitsDeltaNumber } from "@/lib/format-money";
 import { LinearLoading } from "@/components/linear-loading";
 import {
   AlertDialog,
@@ -194,7 +194,6 @@ function ModifiersPanel({
   const direction = useDirection();
   const menuAlign = direction === "rtl" ? "start" : "end";
   const { activeWorkspace } = useActiveWorkspace();
-  const currency = activeWorkspace?.currency ?? "";
   const minorUnits = activeWorkspace?.minorUnits ?? 2;
 
   const queryKey = [getGroupModifiersPath(group.id)];
@@ -298,7 +297,7 @@ function ModifiersPanel({
               <TableHead className="bg-table-header text-start">
                 {manager.columns.priceDelta}
               </TableHead>
-              <TableHead className="bg-table-header text-start">
+              <TableHead className="bg-table-header text-center">
                 {manager.columns.status}
               </TableHead>
               <TableHead className="w-24 bg-table-header text-center">
@@ -348,15 +347,14 @@ function ModifiersPanel({
                   </TableCell>
                   <TableCell>
                     <span className="whitespace-nowrap tabular-nums">
-                      {formatMinorUnitsDelta(
+                      {formatMinorUnitsDeltaNumber(
                         modifier.priceDelta,
-                        currency,
                         minorUnits,
                         localeTag,
                       )}
                     </span>
                   </TableCell>
-                  <TableCell>
+                  <TableCell className="text-center">
                     <StatusBadge
                       isActive={modifier.isActive}
                       labels={list.status}
@@ -625,7 +623,7 @@ function ChildrenPanel({
               <TableHead className="bg-table-header text-start">
                 {manager.columns.name}
               </TableHead>
-              <TableHead className="bg-table-header text-start">
+              <TableHead className="bg-table-header text-center">
                 {manager.columns.status}
               </TableHead>
               <TableHead className="w-24 bg-table-header text-center">
@@ -673,7 +671,7 @@ function ChildrenPanel({
                       {entry.group.name}
                     </span>
                   </TableCell>
-                  <TableCell>
+                  <TableCell className="text-center">
                     <StatusBadge
                       isActive={entry.group.isActive}
                       labels={list.status}

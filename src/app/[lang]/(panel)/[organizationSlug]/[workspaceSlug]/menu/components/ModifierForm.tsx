@@ -146,6 +146,9 @@ function ModifierForm({
 
   const isNameInvalid = form.formState.errors.name !== undefined;
   const isPriceDeltaInvalid = form.formState.errors.priceDelta !== undefined;
+  // The confirm button stays disabled until the form data actually differs
+  // from the initially rendered values (RHF `isDirty`).
+  const isDirty = form.formState.isDirty;
 
   return (
     <form
@@ -209,7 +212,7 @@ function ModifierForm({
         <Button
           type="submit"
           className="sm:min-w-32"
-          disabled={mutation.isPending}
+          disabled={mutation.isPending || !isDirty}
         >
           {mutation.isPending ? <Spinner /> : null}
           {isCreateMode
