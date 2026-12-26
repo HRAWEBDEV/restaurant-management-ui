@@ -7,6 +7,7 @@ import {
   Loader2Icon,
   PencilIcon,
   PlusIcon,
+  StarIcon,
   Trash2Icon,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -52,6 +53,8 @@ import {
   getItemVariants,
   getItemVariantsErrorStatus,
   getItemVariantsPath,
+  getUpdateItemVariantErrorStatus,
+  updateItemVariant,
 } from "../services/catalog-item-service";
 import type { DeleteItemVariantErrorStatus } from "../services/catalog-item-service";
 import { VariantDialog } from "./VariantDialog";
@@ -117,6 +120,32 @@ function ItemVariantsPanel({
     onError: (deleteError) => {
       const status: DeleteItemVariantErrorStatus | null =
         getDeleteItemVariantErrorStatus(deleteError);
+
+      if (status === 404) {
+        toast.error(variants.toasts.errors.notFound);
+
+        return;
+      }
+
+      if (status === 403) {
+        toast.error(variants.toasts.errors.forbidden);
+
+        return;
+      }
+
+      toast.error(variants.toasts.errors.generic);
+    },
+  });
+
+  const makeDefaultMutation = useMutation({
+    mutationFn: (variantId: string) =>
+      updateItemVariant(itemId, variantId, { isDefault: true }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey });
+      toast.success(variants.toasts.defaultSet);
+    },
+    onError: (makeDefaultError) => {
+      const status = getUpdateItemVariantErrorStatus(makeDefaultError);
 
       if (status === 404) {
         toast.error(variants.toasts.errors.notFound);
@@ -247,6 +276,18 @@ function ItemVariantsPanel({
                             >
                               <PencilIcon />
                               {variants.rowMenu.edit}
+                            </DropdownMenuItem>
+                          ) : null}
+                          {canUpdate && !variant.isDefault ? (
+                            <DropdownMenuItem
+                              className="min-h-9"
+                              disabled={makeDefaultMutation.isPending}
+                              onClick={() =>
+                                makeDefaultMutation.mutate(variant.id)
+                              }
+                            >
+                              <StarIcon />
+                              {variants.rowMenu.makeDefault}
                             </DropdownMenuItem>
                           ) : null}
                           {canDelete ? (

@@ -141,6 +141,7 @@
         "rowMenu": {
           "label": "Variant actions",
           "edit": "Edit",
+          "makeDefault": "Make default",
           "delete": "Delete"
         },
         "deleteDialog": {
@@ -154,6 +155,7 @@
           "created": "Variant created.",
           "updated": "Variant updated.",
           "deleted": "Variant deleted.",
+          "defaultSet": "Variant set as default.",
           "errors": {
             "nameConflict": "Another variant with that name already exists on this item.",
             "defaultConflict": "The current default variant cannot be unset; make another variant the default first.",
