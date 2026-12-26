@@ -46,6 +46,7 @@ type CreateMenuItemResponse = ApiJsonResponse<"createMenuItem", 201>;
 type UpdateMenuItemResponse = ApiJsonResponse<"updateMenuItem">;
 type ArchiveMenuItemResponse = ApiJsonResponse<"archiveMenuItem">;
 type UpdateMenuItemImageResponse = ApiJsonResponse<"updateMenuItemImage">;
+type DeleteMenuItemImageResponse = ApiJsonResponse<"deleteMenuItemImage">;
 
 type GetItemVariantsResponse = ApiJsonResponse<"getItemVariants">;
 type CreateItemVariantResponse = ApiJsonResponse<"createItemVariant", 201>;
@@ -73,6 +74,7 @@ type CreateMenuItemErrorStatus = 400 | 401 | 403 | 404;
 type UpdateMenuItemErrorStatus = 400 | 401 | 403 | 404;
 type ArchiveMenuItemErrorStatus = 400 | 401 | 403 | 404;
 type UpdateMenuItemImageErrorStatus = 400 | 401 | 403 | 404;
+type DeleteMenuItemImageErrorStatus = 401 | 403 | 404;
 
 type GetItemVariantsErrorStatus = 400 | 401 | 403 | 404;
 type CreateItemVariantErrorStatus = 400 | 401 | 403 | 404 | 409;
@@ -190,6 +192,20 @@ async function updateMenuItemImage(
   const { data } = await api.put(
     `${CATALOG_ITEMS_PATH}/${itemId}/image`,
     formData,
+  );
+
+  return itemImageResponseSchema.parse(data);
+}
+
+/**
+ * Clears the item's image and deletes the stored file. Deleting an item
+ * without an image is a no-op that still returns the row (no 400 exists).
+ */
+async function deleteMenuItemImage(
+  itemId: string,
+): Promise<DeleteMenuItemImageResponse> {
+  const { data } = await api.delete(
+    `${CATALOG_ITEMS_PATH}/${itemId}/image`,
   );
 
   return itemImageResponseSchema.parse(data);
@@ -389,6 +405,14 @@ function getUpdateMenuItemImageErrorStatus(
     | null;
 }
 
+function getDeleteMenuItemImageErrorStatus(
+  error: unknown,
+): DeleteMenuItemImageErrorStatus | null {
+  return getAxiosErrorStatus(error, [401, 403, 404]) as
+    | DeleteMenuItemImageErrorStatus
+    | null;
+}
+
 function getItemVariantsErrorStatus(
   error: unknown,
 ): GetItemVariantsErrorStatus | null {
@@ -498,6 +522,8 @@ export type {
   DeleteAvailabilityWindowResponse,
   DeleteItemVariantErrorStatus,
   DeleteItemVariantResponse,
+  DeleteMenuItemImageErrorStatus,
+  DeleteMenuItemImageResponse,
   DetachModifierGroupErrorStatus,
   DetachModifierGroupResponse,
   GetAvailabilityWindowsErrorStatus,
@@ -529,6 +555,7 @@ export {
   createMenuItem,
   deleteAvailabilityWindow,
   deleteItemVariant,
+  deleteMenuItemImage,
   detachModifierGroup,
   getArchiveMenuItemErrorStatus,
   getAttachModifierGroupErrorStatus,
@@ -539,6 +566,7 @@ export {
   getCreateMenuItemErrorStatus,
   getDeleteAvailabilityWindowErrorStatus,
   getDeleteItemVariantErrorStatus,
+  getDeleteMenuItemImageErrorStatus,
   getDetachModifierGroupErrorStatus,
   getItemAvailabilityPath,
   getItemModifierGroups,

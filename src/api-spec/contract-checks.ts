@@ -88,6 +88,7 @@ import type {
   createAvailabilityWindowBodySchema,
   createItemVariantBodySchema,
   createMenuItemBodySchema,
+  itemImageResponseSchema,
   itemModifierAttachmentResponseSchema,
   itemModifierGroupsResponseSchema,
   itemResponseSchema,
@@ -380,6 +381,14 @@ type CatalogItemChecks = {
   archiveMenuItemResponse: [
     Assert<Extends<z.infer<typeof itemResponseSchema>, ApiJsonResponse<"archiveMenuItem">>>,
     Assert<Extends<ApiJsonResponse<"archiveMenuItem">, z.infer<typeof itemResponseSchema>>>,
+  ];
+  updateMenuItemImageResponse: [
+    Assert<Extends<z.infer<typeof itemImageResponseSchema>, ApiJsonResponse<"updateMenuItemImage">>>,
+    Assert<Extends<ApiJsonResponse<"updateMenuItemImage">, z.infer<typeof itemImageResponseSchema>>>,
+  ];
+  deleteMenuItemImageResponse: [
+    Assert<Extends<z.infer<typeof itemImageResponseSchema>, ApiJsonResponse<"deleteMenuItemImage">>>,
+    Assert<Extends<ApiJsonResponse<"deleteMenuItemImage">, z.infer<typeof itemImageResponseSchema>>>,
   ];
   createMenuItemBody: [
     Assert<Extends<z.infer<typeof createMenuItemBodySchema>, ApiRequestBody<"createMenuItem">>>,

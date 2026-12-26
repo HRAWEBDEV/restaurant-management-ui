@@ -11656,6 +11656,230 @@
             }
           }
         }
+      },
+      "delete": {
+        "operationId": "deleteMenuItemImage",
+        "tags": [
+          "catalog"
+        ],
+        "summary": "Delete a menu item's image in the active workspace",
+        "description": "Clears the item's image (image = null), deletes the stored file, and returns the removed path. Deleting an item without an image returns the current row without writing an audit row or touching a file. The workspace is addressed by the x-workspace-id header. Requires catalog:item:update; a menu_item.updated audit row (diff over image) and a catalog.item.updated event are written on the same transaction. An item of another workspace is indistinguishable from a missing one and reported as not found.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "itemId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "Active organization for this request; membership and permissions are resolved from it.",
+              "example": "f47ac10b-58cc-4372-a567-0e02b2c3d479"
+            },
+            "required": true,
+            "description": "Active organization for this request; membership and permissions are resolved from it.",
+            "name": "x-organization-id",
+            "in": "header"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "Active workspace for this request; membership and permissions are resolved from it.",
+              "example": "f47ac10b-58cc-4372-a567-0e02b2c3d479"
+            },
+            "required": true,
+            "description": "Active workspace for this request; membership and permissions are resolved from it.",
+            "name": "x-workspace-id",
+            "in": "header"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Menu item image deleted (or already absent)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "item": {
+                      "type": "object",
+                      "nullable": true,
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "workspaceId": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "categoryId": {
+                          "type": "string",
+                          "nullable": true,
+                          "format": "uuid"
+                        },
+                        "name": {
+                          "type": "string",
+                          "maxLength": 100
+                        },
+                        "description": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "image": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "basePrice": {
+                          "type": "integer",
+                          "minimum": -2147483648,
+                          "maximum": 2147483647
+                        },
+                        "taxClassId": {
+                          "type": "string",
+                          "nullable": true,
+                          "format": "uuid"
+                        },
+                        "stationId": {
+                          "type": "string",
+                          "nullable": true,
+                          "format": "uuid"
+                        },
+                        "isActive": {
+                          "type": "boolean"
+                        },
+                        "isSoldOut": {
+                          "type": "boolean"
+                        },
+                        "soldOutUntil": {
+                          "type": "string",
+                          "nullable": true,
+                          "format": "date-time"
+                        },
+                        "position": {
+                          "type": "integer",
+                          "minimum": -2147483648,
+                          "maximum": 2147483647
+                        },
+                        "createdAt": {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        "updatedAt": {
+                          "type": "string",
+                          "format": "date-time"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "workspaceId",
+                        "categoryId",
+                        "name",
+                        "description",
+                        "image",
+                        "basePrice",
+                        "taxClassId",
+                        "stationId",
+                        "isActive",
+                        "isSoldOut",
+                        "soldOutUntil",
+                        "position",
+                        "createdAt",
+                        "updatedAt"
+                      ]
+                    },
+                    "previousImage": {
+                      "type": "string",
+                      "nullable": true
+                    }
+                  },
+                  "required": [
+                    "item",
+                    "previousImage"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string"
+                    },
+                    "description": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Missing or invalid tenant headers, not a member of the organization/workspace, or the caller's roles do not grant catalog:item:update",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string"
+                    },
+                    "description": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No item with that id in the x-workspace-id workspace",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string"
+                    },
+                    "description": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ]
+                }
+              }
+            }
+          }
+        }
       }
     },
     "/api/v1/workspace/catalog/items/{itemId}/sold-out": {

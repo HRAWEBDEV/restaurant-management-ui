@@ -16,6 +16,7 @@ import {
   createMenuItem,
   deleteAvailabilityWindow,
   deleteItemVariant,
+  deleteMenuItemImage,
   detachModifierGroup,
   getArchiveMenuItemErrorStatus,
   getAttachModifierGroupErrorStatus,
@@ -26,6 +27,7 @@ import {
   getCreateMenuItemErrorStatus,
   getDeleteAvailabilityWindowErrorStatus,
   getDeleteItemVariantErrorStatus,
+  getDeleteMenuItemImageErrorStatus,
   getDetachModifierGroupErrorStatus,
   getItemModifierGroups,
   getItemModifierGroupsErrorStatus,
@@ -260,6 +262,28 @@ describe("updateMenuItemImage", () => {
     expect(getUpdateMenuItemImageErrorStatus(axiosErrorWithStatus(400))).toBe(400);
     expect(getUpdateMenuItemImageErrorStatus(axiosErrorWithStatus(404))).toBe(404);
     expect(getUpdateMenuItemImageErrorStatus(new Error("boom"))).toBeNull();
+  });
+});
+
+describe("deleteMenuItemImage", () => {
+  test("deletes the item image endpoint and parses the response", async () => {
+    const response = { item: { ...item, image: null }, previousImage: "x.png" };
+    api.delete.mockResolvedValueOnce({ data: response } as AxiosResponse);
+
+    const result = await deleteMenuItemImage(ITEM_ID);
+
+    expect(api.delete).toHaveBeenCalledTimes(1);
+    expect(api.delete).toHaveBeenCalledWith(
+      `${CATALOG_ITEMS_PATH}/${ITEM_ID}/image`
+    );
+    expect(result).toEqual(response);
+  });
+
+  test("detects the image delete error statuses", () => {
+    // The delete route has no 400 (an item without an image is a no-op).
+    expect(getDeleteMenuItemImageErrorStatus(axiosErrorWithStatus(400))).toBeNull();
+    expect(getDeleteMenuItemImageErrorStatus(axiosErrorWithStatus(404))).toBe(404);
+    expect(getDeleteMenuItemImageErrorStatus(new Error("boom"))).toBeNull();
   });
 });
 

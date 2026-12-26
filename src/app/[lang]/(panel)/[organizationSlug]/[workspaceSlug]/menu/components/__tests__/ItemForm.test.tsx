@@ -17,6 +17,7 @@ vi.mock("../../services/catalog-item-service", async (importOriginal) => {
     createMenuItem: vi.fn(),
     updateMenuItem: vi.fn(),
     updateMenuItemImage: vi.fn(),
+    deleteMenuItemImage: vi.fn(),
   };
 });
 
@@ -34,6 +35,7 @@ vi.mock("../../services/catalog-settings-service", () => ({
 
 import {
   createMenuItem,
+  deleteMenuItemImage,
   updateMenuItem,
   updateMenuItemImage,
 } from "../../services/catalog-item-service";
@@ -63,6 +65,11 @@ const testItem: MenuItem = {
   position: 0,
   createdAt: "2026-01-01T00:00:00.000Z",
   updatedAt: "2026-01-01T00:00:00.000Z",
+};
+
+const testItemWithImage: MenuItem = {
+  ...testItem,
+  image: "workspaces/x/items/bruschetta.png",
 };
 
 type RenderFormProps = {
@@ -98,6 +105,9 @@ function renderItemForm({ item = null, errorStatus }: RenderFormProps = {}) {
     );
     vi.mocked(updateMenuItemImage).mockResolvedValue(
       listed as unknown as Awaited<ReturnType<typeof updateMenuItemImage>>
+    );
+    vi.mocked(deleteMenuItemImage).mockResolvedValue(
+      listed as unknown as Awaited<ReturnType<typeof deleteMenuItemImage>>
     );
   }
 
@@ -281,5 +291,83 @@ describe("ItemForm", () => {
     });
 
     expect(updateMenuItemImage).not.toHaveBeenCalled();
+  });
+
+  it("hides the remove button when the item has no image", () => {
+    renderItemForm({ item: testItem });
+
+    expect(
+      screen.queryByRole("button", { name: dictionary.form.image.remove })
+    ).toBeNull();
+  });
+
+  it("asks for confirmation before removing and never calls the service on cancel", async () => {
+    renderItemForm({ item: testItemWithImage });
+
+    fireEvent.click(
+      screen.getByRole("button", { name: dictionary.form.image.remove })
+    );
+
+    const removeConfirm = dictionary.form.image.removeConfirm;
+    expect(await screen.findByText(removeConfirm.title)).toBeInTheDocument();
+    expect(deleteMenuItemImage).not.toHaveBeenCalled();
+
+    fireEvent.click(
+      screen.getByRole("button", { name: removeConfirm.cancel })
+    );
+
+    await waitFor(() => {
+      expect(
+        screen.queryByText(removeConfirm.title)
+      ).not.toBeInTheDocument();
+    });
+    expect(deleteMenuItemImage).not.toHaveBeenCalled();
+  });
+
+  it("removes the item image after confirming the dialog", async () => {
+    renderItemForm({ item: testItemWithImage });
+
+    fireEvent.click(
+      screen.getByRole("button", { name: dictionary.form.image.remove })
+    );
+    fireEvent.click(
+      await screen.findByRole("button", {
+        name: dictionary.form.image.removeConfirm.confirm,
+      })
+    );
+
+    await waitFor(() => {
+      expect(deleteMenuItemImage).toHaveBeenCalledWith(testItemWithImage.id);
+      expect(
+        screen.getByText(dictionary.toasts.imageDeleted)
+      ).toBeInTheDocument();
+    });
+  });
+
+  it("rejects removing a missing item's image with the localized message", async () => {
+    renderItemForm({ item: testItemWithImage });
+
+    // Set after the render: renderItemForm stubs the delete with a
+    // resolved value, and the mutation reads the mock at mutate time.
+    const rejection = Object.assign(new Error("404"), {
+      isAxiosError: true,
+      response: { status: 404 },
+    });
+    vi.mocked(deleteMenuItemImage).mockRejectedValue(rejection);
+
+    fireEvent.click(
+      screen.getByRole("button", { name: dictionary.form.image.remove })
+    );
+    fireEvent.click(
+      await screen.findByRole("button", {
+        name: dictionary.form.image.removeConfirm.confirm,
+      })
+    );
+
+    await waitFor(() => {
+      expect(
+        screen.getByText(dictionary.toasts.errors.notFound)
+      ).toBeInTheDocument();
+    });
   });
 });

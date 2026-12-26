@@ -87,7 +87,14 @@
         "label": "تصویر",
         "hint": "PNG، JPEG یا WebP، حداکثر ۲ مگابایت",
         "upload": "بارگذاری تصویر",
-        "uploading": "در حال بارگذاری تصویر"
+        "uploading": "در حال بارگذاری تصویر",
+        "remove": "حذف تصویر",
+        "removeConfirm": {
+          "title": "حذف تصویر آیتم",
+          "description": "آیا از حذف تصویر این آیتم مطمئن هستید؟",
+          "confirm": "حذف",
+          "cancel": "انصراف"
+        }
       },
       "submitLabel": {
         "create": "تایید",
@@ -112,6 +119,7 @@
       "archived": "آیتم بایگانی شد.",
       "restored": "آیتم بازگردانی شد.",
       "imageUpdated": "تصویر آیتم به‌روزرسانی شد.",
+      "imageDeleted": "تصویر آیتم حذف شد.",
       "errors": {
         "notFound": "آیتم یافت نشد.",
         "forbidden": "برای این عملیات دسترسی ندارید.",

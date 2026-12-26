@@ -87,7 +87,14 @@
         "label": "Image",
         "hint": "PNG, JPEG, or WebP, up to 2 MB",
         "upload": "Upload image",
-        "uploading": "Uploading image"
+        "uploading": "Uploading image",
+        "remove": "Remove image",
+        "removeConfirm": {
+          "title": "Remove item image",
+          "description": "Are you sure you want to remove this item's image?",
+          "confirm": "Remove",
+          "cancel": "Cancel"
+        }
       },
       "submitLabel": {
         "create": "Confirm",
@@ -112,6 +119,7 @@
       "archived": "Item archived.",
       "restored": "Item restored.",
       "imageUpdated": "Item image updated.",
+      "imageDeleted": "Item image removed.",
       "errors": {
         "notFound": "Item not found.",
         "forbidden": "You do not have permission for this action.",

@@ -4,7 +4,7 @@ import * as React from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Controller, useForm } from "react-hook-form";
-import { ImageIcon, Loader2Icon, UploadIcon } from "lucide-react";
+import { ImageIcon, Loader2Icon, TrashIcon, UploadIcon } from "lucide-react";
 import { toast } from "sonner";
 
 import type { Dictionary as MenuDictionary } from "@/internalization/dictionaries/menu/dictionary";
@@ -34,6 +34,17 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Spinner } from "@/components/ui/spinner";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogMedia,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 
 import {
   createMenuItemFormSchema,
@@ -51,7 +62,9 @@ import {
 import {
   CATALOG_ITEMS_PATH,
   createMenuItem,
+  deleteMenuItemImage,
   getCreateMenuItemErrorStatus,
+  getDeleteMenuItemImageErrorStatus,
   getUpdateMenuItemErrorStatus,
   getUpdateMenuItemImageErrorStatus,
   updateMenuItem,
@@ -120,6 +133,8 @@ function ItemForm({
   const queryClient = useQueryClient();
   const isCreateMode = item === null;
   const formMessages = dictionary.form.messages;
+  const removeImageConfirm = dictionary.form.image.removeConfirm;
+  const [removeImageOpen, setRemoveImageOpen] = React.useState(false);
 
   const schema = React.useMemo(
     () => createMenuItemFormSchema(formMessages, workspaceMinorUnits),
@@ -278,6 +293,38 @@ function ItemForm({
     imageMutation.mutate({ itemId: item.id, file: parsed.data });
   }
 
+  const deleteImageMutation = useMutation({
+    mutationFn: (itemId: string) => deleteMenuItemImage(itemId),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: [CATALOG_ITEMS_PATH] });
+      toast.success(dictionary.toasts.imageDeleted);
+    },
+    onError: (error) => {
+      const status = getDeleteMenuItemImageErrorStatus(error);
+
+      if (status === 404) {
+        toast.error(dictionary.toasts.errors.notFound);
+
+        return;
+      }
+
+      if (status === 403) {
+        toast.error(dictionary.toasts.errors.forbidden);
+
+        return;
+      }
+
+      toast.error(dictionary.toasts.errors.generic);
+    },
+  });
+
+  function handleImageRemove() {
+    // The remove button is only rendered in edit mode, but guard anyway.
+    if (!item) return;
+
+    setRemoveImageOpen(true);
+  }
+
   const isNameInvalid = form.formState.errors.name !== undefined;
   const isDescriptionInvalid = form.formState.errors.description !== undefined;
   const isPriceInvalid = form.formState.errors.price !== undefined;
@@ -285,256 +332,312 @@ function ItemForm({
   // from the initially rendered values (RHF `isDirty`).
   const isDirty = form.formState.isDirty;
   const isImagePending = imageMutation.isPending;
-
+  const isImageRemoving = deleteImageMutation.isPending;
+  // Either image mutation in flight disables both image buttons.
+  const isImageBusy = isImagePending || isImageRemoving;
   return (
-    <form
-      noValidate
-      onSubmit={form.handleSubmit((values) => {
-        const basePrice = parseMinorUnits(values.price, workspaceMinorUnits);
+    <>
+      <form
+        noValidate
+        onSubmit={form.handleSubmit((values) => {
+          const basePrice = parseMinorUnits(values.price, workspaceMinorUnits);
 
-        if (basePrice === null) return;
+          if (basePrice === null) return;
 
-        mutation.mutate(toBody(values, basePrice));
-      })}
-      className={cn(
-        "flex min-h-0 flex-1 flex-col gap-0 overflow-hidden",
-        className,
-      )}
-      {...props}
-    >
-      <FieldGroup className="min-h-0 flex-1 gap-4 overflow-x-hidden overflow-y-auto p-6">
-        {!isCreateMode ? (
-          <Field>
-            <FieldLabel htmlFor="menu-item-image">
-              {dictionary.form.image.label}
-            </FieldLabel>
-            <div className="flex flex-col items-center gap-4">
-              <Avatar className="size-32">
-                {item.image ? (
-                  <AvatarImage
-                    src={getStaticAssetUrl(item.image)}
-                    alt={item.name}
-                  />
-                ) : null}
-                <AvatarFallback
-                  aria-label={dictionary.list.noImage}
-                  className="text-muted-foreground"
-                >
-                  <ImageIcon className="size-8" />
-                </AvatarFallback>
-              </Avatar>
-              <Input
-                ref={imageInputRef}
-                id="menu-item-image"
-                type="file"
-                accept=".png,.jpg,.jpeg,.webp"
-                className="hidden"
-                onChange={handleImageChange}
-                disabled={isImagePending}
-              />
-              <Button
-                type="button"
-                size="sm"
-                className="w-32"
-                disabled={isImagePending}
-                onClick={() => imageInputRef.current?.click()}
-              >
-                {isImagePending ? (
-                  <Loader2Icon className="animate-spin" />
-                ) : (
-                  <UploadIcon />
-                )}
-                {isImagePending
-                  ? dictionary.form.image.uploading
-                  : dictionary.form.image.upload}
-              </Button>
-              <FieldDescription className="text-center">
-                {dictionary.form.image.hint}
-              </FieldDescription>
-            </div>
-          </Field>
-        ) : null}
-        <Field data-invalid={isNameInvalid ? "" : undefined}>
-          <FieldLabel htmlFor="menu-item-name">
-            {dictionary.form.name.label}
-          </FieldLabel>
-          <Controller
-            control={form.control}
-            name="name"
-            render={({ field }) => (
-              <Input
-                id="menu-item-name"
-                placeholder={dictionary.form.name.placeholder}
-                aria-invalid={isNameInvalid}
-                disabled={mutation.isPending}
-                {...field}
-              />
-            )}
-          />
-          {isNameInvalid ? (
-            <FieldError errors={[form.formState.errors.name]} />
+          mutation.mutate(toBody(values, basePrice));
+        })}
+        className={cn(
+          "flex min-h-0 flex-1 flex-col gap-0 overflow-hidden",
+          className,
+        )}
+        {...props}
+      >
+        <FieldGroup className="min-h-0 flex-1 gap-4 overflow-x-hidden overflow-y-auto p-6">
+          {!isCreateMode ? (
+            <Field>
+              <FieldLabel htmlFor="menu-item-image">
+                {dictionary.form.image.label}
+              </FieldLabel>
+              <div className="flex flex-col items-center gap-4">
+                <Avatar className="size-32">
+                  {item.image ? (
+                    <AvatarImage
+                      src={getStaticAssetUrl(item.image)}
+                      alt={item.name}
+                    />
+                  ) : null}
+                  <AvatarFallback
+                    aria-label={dictionary.list.noImage}
+                    className="text-muted-foreground"
+                  >
+                    <ImageIcon className="size-8" />
+                  </AvatarFallback>
+                </Avatar>
+                <Input
+                  ref={imageInputRef}
+                  id="menu-item-image"
+                  type="file"
+                  accept=".png,.jpg,.jpeg,.webp"
+                  className="hidden"
+                  onChange={handleImageChange}
+                  disabled={isImageBusy}
+                />
+                <div className="flex items-center gap-2">
+                  {item.image ? (
+                    <Button
+                      type="button"
+                      variant="destructive"
+                      size="sm"
+                      className="w-32"
+                      disabled={isImageBusy || !item.image}
+                      onClick={handleImageRemove}
+                    >
+                      <TrashIcon />
+                      {dictionary.form.image.remove}
+                    </Button>
+                  ) : null}
+                  <Button
+                    type="button"
+                    size="sm"
+                    className="w-32"
+                    disabled={isImageBusy}
+                    onClick={() => imageInputRef.current?.click()}
+                  >
+                    {isImagePending ? (
+                      <Loader2Icon className="animate-spin" />
+                    ) : (
+                      <UploadIcon />
+                    )}
+                    {isImagePending
+                      ? dictionary.form.image.uploading
+                      : dictionary.form.image.upload}
+                  </Button>
+                </div>
+                <FieldDescription className="text-center">
+                  {dictionary.form.image.hint}
+                </FieldDescription>
+              </div>
+            </Field>
           ) : null}
-        </Field>
-        <Field data-invalid={isDescriptionInvalid ? "" : undefined}>
-          <FieldLabel htmlFor="menu-item-description">
-            {dictionary.form.description.label}
-          </FieldLabel>
-          <Controller
-            control={form.control}
-            name="description"
-            render={({ field }) => (
-              <Input
-                id="menu-item-description"
-                placeholder={dictionary.form.description.placeholder}
-                aria-invalid={isDescriptionInvalid}
-                disabled={mutation.isPending}
-                {...field}
-              />
-            )}
-          />
-          {isDescriptionInvalid ? (
-            <FieldError errors={[form.formState.errors.description]} />
-          ) : null}
-        </Field>
-        <div className="grid gap-4 sm:grid-cols-2">
-          <Field data-invalid={isPriceInvalid ? "" : undefined}>
-            <FieldLabel htmlFor="menu-item-price">
-              {dictionary.form.price.label}
+          <Field data-invalid={isNameInvalid ? "" : undefined}>
+            <FieldLabel htmlFor="menu-item-name">
+              {dictionary.form.name.label}
             </FieldLabel>
             <Controller
               control={form.control}
-              name="price"
+              name="name"
               render={({ field }) => (
-                <CurrencyInput
-                  id="menu-item-price"
-                  currency={workspaceCurrency}
-                  minorUnits={workspaceMinorUnits}
-                  allowNegative={false}
-                  placeholder={dictionary.form.price.placeholder}
-                  aria-invalid={isPriceInvalid}
+                <Input
+                  id="menu-item-name"
+                  placeholder={dictionary.form.name.placeholder}
+                  aria-invalid={isNameInvalid}
                   disabled={mutation.isPending}
-                  value={field.value}
-                  onValueChange={(values) => field.onChange(values.value)}
+                  {...field}
                 />
               )}
             />
-            {isPriceInvalid ? (
-              <FieldError errors={[form.formState.errors.price]} />
+            {isNameInvalid ? (
+              <FieldError errors={[form.formState.errors.name]} />
             ) : null}
           </Field>
-          <Field>
-            <FieldLabel htmlFor="menu-item-category">
-              {dictionary.form.category.label}
+          <Field data-invalid={isDescriptionInvalid ? "" : undefined}>
+            <FieldLabel htmlFor="menu-item-description">
+              {dictionary.form.description.label}
             </FieldLabel>
             <Controller
               control={form.control}
-              name="categoryId"
+              name="description"
               render={({ field }) => (
-                <Select
-                  items={categoryItems}
-                  value={field.value}
-                  onValueChange={(value) => field.onChange(value ?? "")}
+                <Input
+                  id="menu-item-description"
+                  placeholder={dictionary.form.description.placeholder}
+                  aria-invalid={isDescriptionInvalid}
                   disabled={mutation.isPending}
-                >
-                  <SelectTrigger
-                    id="menu-item-category"
-                    aria-label={dictionary.form.category.label}
-                    className="w-full"
-                  >
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {categoryItems.map((option) => (
-                      <SelectItem key={option.value} value={option.value}>
-                        {option.label}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                  {...field}
+                />
               )}
             />
+            {isDescriptionInvalid ? (
+              <FieldError errors={[form.formState.errors.description]} />
+            ) : null}
           </Field>
-        </div>
-        <div className="grid gap-4 sm:grid-cols-2">
-          <Field>
-            <FieldLabel htmlFor="menu-item-tax-class">
-              {dictionary.form.taxClass.label}
-            </FieldLabel>
-            <Controller
-              control={form.control}
-              name="taxClassId"
-              render={({ field }) => (
-                <Select
-                  items={taxClassItems}
-                  value={field.value}
-                  onValueChange={(value) => field.onChange(value ?? "")}
-                  disabled={mutation.isPending || taxClassesQuery.isPending}
-                >
-                  <SelectTrigger
-                    id="menu-item-tax-class"
-                    aria-label={dictionary.form.taxClass.label}
-                    className="w-full"
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field data-invalid={isPriceInvalid ? "" : undefined}>
+              <FieldLabel htmlFor="menu-item-price">
+                {dictionary.form.price.label}
+              </FieldLabel>
+              <Controller
+                control={form.control}
+                name="price"
+                render={({ field }) => (
+                  <CurrencyInput
+                    id="menu-item-price"
+                    currency={workspaceCurrency}
+                    minorUnits={workspaceMinorUnits}
+                    allowNegative={false}
+                    placeholder={dictionary.form.price.placeholder}
+                    aria-invalid={isPriceInvalid}
+                    disabled={mutation.isPending}
+                    value={field.value}
+                    onValueChange={(values) => field.onChange(values.value)}
+                  />
+                )}
+              />
+              {isPriceInvalid ? (
+                <FieldError errors={[form.formState.errors.price]} />
+              ) : null}
+            </Field>
+            <Field>
+              <FieldLabel htmlFor="menu-item-category">
+                {dictionary.form.category.label}
+              </FieldLabel>
+              <Controller
+                control={form.control}
+                name="categoryId"
+                render={({ field }) => (
+                  <Select
+                    items={categoryItems}
+                    value={field.value}
+                    onValueChange={(value) => field.onChange(value ?? "")}
+                    disabled={mutation.isPending}
                   >
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {taxClassItems.map((option) => (
-                      <SelectItem key={option.value} value={option.value}>
-                        {option.label}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              )}
-            />
-          </Field>
-          <Field>
-            <FieldLabel htmlFor="menu-item-station">
-              {dictionary.form.station.label}
-            </FieldLabel>
-            <Controller
-              control={form.control}
-              name="stationId"
-              render={({ field }) => (
-                <Select
-                  items={stationItems}
-                  value={field.value}
-                  onValueChange={(value) => field.onChange(value ?? "")}
-                  disabled={mutation.isPending || stationsQuery.isPending}
-                >
-                  <SelectTrigger
-                    id="menu-item-station"
-                    aria-label={dictionary.form.station.label}
-                    className="w-full"
+                    <SelectTrigger
+                      id="menu-item-category"
+                      aria-label={dictionary.form.category.label}
+                      className="w-full"
+                    >
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {categoryItems.map((option) => (
+                        <SelectItem key={option.value} value={option.value}>
+                          {option.label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                )}
+              />
+            </Field>
+          </div>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field>
+              <FieldLabel htmlFor="menu-item-tax-class">
+                {dictionary.form.taxClass.label}
+              </FieldLabel>
+              <Controller
+                control={form.control}
+                name="taxClassId"
+                render={({ field }) => (
+                  <Select
+                    items={taxClassItems}
+                    value={field.value}
+                    onValueChange={(value) => field.onChange(value ?? "")}
+                    disabled={mutation.isPending || taxClassesQuery.isPending}
                   >
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {stationItems.map((option) => (
-                      <SelectItem key={option.value} value={option.value}>
-                        {option.label}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                    <SelectTrigger
+                      id="menu-item-tax-class"
+                      aria-label={dictionary.form.taxClass.label}
+                      className="w-full"
+                    >
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {taxClassItems.map((option) => (
+                        <SelectItem key={option.value} value={option.value}>
+                          {option.label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                )}
+              />
+            </Field>
+            <Field>
+              <FieldLabel htmlFor="menu-item-station">
+                {dictionary.form.station.label}
+              </FieldLabel>
+              <Controller
+                control={form.control}
+                name="stationId"
+                render={({ field }) => (
+                  <Select
+                    items={stationItems}
+                    value={field.value}
+                    onValueChange={(value) => field.onChange(value ?? "")}
+                    disabled={mutation.isPending || stationsQuery.isPending}
+                  >
+                    <SelectTrigger
+                      id="menu-item-station"
+                      aria-label={dictionary.form.station.label}
+                      className="w-full"
+                    >
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {stationItems.map((option) => (
+                        <SelectItem key={option.value} value={option.value}>
+                          {option.label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                )}
+              />
+            </Field>
+          </div>
+        </FieldGroup>
+        <DialogFooter className="shrink-0 border-t p-2">
+          <Button
+            type="submit"
+            className="sm:min-w-32"
+            disabled={mutation.isPending || !isDirty}
+          >
+            {mutation.isPending ? <Spinner /> : null}
+            {isCreateMode
+              ? dictionary.form.submitLabel.create
+              : dictionary.form.submitLabel.edit}
+          </Button>
+        </DialogFooter>
+      </form>
+      <AlertDialog open={removeImageOpen} onOpenChange={setRemoveImageOpen}>
+        <AlertDialogContent size="sm">
+          <AlertDialogHeader>
+            <AlertDialogMedia className="text-destructive">
+              <TrashIcon />
+            </AlertDialogMedia>
+            <AlertDialogTitle>{removeImageConfirm.title}</AlertDialogTitle>
+            <AlertDialogDescription>
+              {removeImageConfirm.description}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={isImageRemoving}>
+              {removeImageConfirm.cancel}
+            </AlertDialogCancel>
+            <AlertDialogAction
+              type="button"
+              variant="destructive"
+              disabled={isImageRemoving}
+              onClick={() => {
+                if (!item) return;
+
+                deleteImageMutation.mutate(item.id, {
+                  onSuccess: () => setRemoveImageOpen(false),
+                });
+              }}
+            >
+              {isImageRemoving ? (
+                <Loader2Icon className="animate-spin" />
+              ) : (
+                <TrashIcon />
               )}
-            />
-          </Field>
-        </div>
-      </FieldGroup>
-      <DialogFooter className="shrink-0 border-t p-2">
-        <Button
-          type="submit"
-          className="sm:min-w-32"
-          disabled={mutation.isPending || !isDirty}
-        >
-          {mutation.isPending ? <Spinner /> : null}
-          {isCreateMode
-            ? dictionary.form.submitLabel.create
-            : dictionary.form.submitLabel.edit}
-        </Button>
-      </DialogFooter>
-    </form>
+              {removeImageConfirm.confirm}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </>
   );
 }
 

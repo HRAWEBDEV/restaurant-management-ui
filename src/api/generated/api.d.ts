@@ -837,7 +837,11 @@ export interface paths {
          */
         put: operations["updateMenuItemImage"];
         post?: never;
-        delete?: never;
+        /**
+         * Delete a menu item's image in the active workspace
+         * @description Clears the item's image (image = null), deletes the stored file, and returns the removed path. Deleting an item without an image returns the current row without writing an audit row or touching a file. The workspace is addressed by the x-workspace-id header. Requires catalog:item:update; a menu_item.updated audit row (diff over image) and a catalog.item.updated event are written on the same transaction. An item of another workspace is indistinguishable from a missing one and reported as not found.
+         */
+        delete: operations["deleteMenuItemImage"];
         options?: never;
         head?: never;
         patch?: never;
@@ -7631,6 +7635,99 @@ export interface operations {
                         message: string;
                         code?: string;
                         description?: string;
+                    };
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        code?: string;
+                        description?: string;
+                    };
+                };
+            };
+            /** @description Missing or invalid tenant headers, not a member of the organization/workspace, or the caller's roles do not grant catalog:item:update */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        code?: string;
+                        description?: string;
+                    };
+                };
+            };
+            /** @description No item with that id in the x-workspace-id workspace */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        code?: string;
+                        description?: string;
+                    };
+                };
+            };
+        };
+    };
+    deleteMenuItemImage: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Active organization for this request; membership and permissions are resolved from it. */
+                "x-organization-id": string;
+                /** @description Active workspace for this request; membership and permissions are resolved from it. */
+                "x-workspace-id": string;
+            };
+            path: {
+                itemId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Menu item image deleted (or already absent) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        item: {
+                            /** Format: uuid */
+                            id: string;
+                            /** Format: uuid */
+                            workspaceId: string;
+                            /** Format: uuid */
+                            categoryId: string | null;
+                            name: string;
+                            description: string | null;
+                            image: string | null;
+                            basePrice: number;
+                            /** Format: uuid */
+                            taxClassId: string | null;
+                            /** Format: uuid */
+                            stationId: string | null;
+                            isActive: boolean;
+                            isSoldOut: boolean;
+                            /** Format: date-time */
+                            soldOutUntil: string | null;
+                            position: number;
+                            /** Format: date-time */
+                            createdAt: string;
+                            /** Format: date-time */
+                            updatedAt: string;
+                        } | null;
+                        previousImage: string | null;
                     };
                 };
             };

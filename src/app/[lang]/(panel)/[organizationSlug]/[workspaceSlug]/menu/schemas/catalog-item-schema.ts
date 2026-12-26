@@ -380,6 +380,7 @@ type CreateMenuItemResponse = ApiJsonResponse<"createMenuItem", 201>;
 type UpdateMenuItemResponse = ApiJsonResponse<"updateMenuItem">;
 type ArchiveMenuItemResponse = ApiJsonResponse<"archiveMenuItem">;
 type UpdateMenuItemImageResponse = ApiJsonResponse<"updateMenuItemImage">;
+type DeleteMenuItemImageResponse = ApiJsonResponse<"deleteMenuItemImage">;
 type CreateMenuItemBody = ApiRequestBody<"createMenuItem">;
 type UpdateMenuItemBody = ApiRequestBody<"updateMenuItem">;
 type ListItemsQuery = z.infer<typeof listItemsQuerySchema>;
@@ -464,6 +465,7 @@ export type {
   CreateMenuItemResponse,
   DeleteAvailabilityWindowResponse,
   DeleteItemVariantResponse,
+  DeleteMenuItemImageResponse,
   DetachModifierGroupResponse,
   GetAvailabilityWindowsResponse,
   GetItemModifierGroupsResponse,
