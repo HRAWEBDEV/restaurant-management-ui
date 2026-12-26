@@ -6,9 +6,8 @@
     "navigation": "ناوبری"
   },
   "actions": {
-    "nav.dining-view": "رفتن به نمای سالن‌ها",
-    "nav.tables-rack": "رفتن به رک میزها",
-    "nav.new-order": "ثبت سفارش جدید",
+    "nav.sections": "رفتن به بخش‌ها",
+    "nav.tables": "رفتن به میزها",
     "sidebar.toggle": "باز و بسته کردن نوار کناری",
     "settings.open": "باز کردن تنظیمات"
   },

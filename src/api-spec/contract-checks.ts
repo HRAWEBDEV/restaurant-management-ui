@@ -117,6 +117,20 @@ import type {
   updateModifierBodySchema,
   updateModifierGroupBodySchema,
 } from "@/app/[lang]/(panel)/[organizationSlug]/[workspaceSlug]/menu/schemas/catalog-modifier-schema";
+import type {
+  sectionResponseSchema,
+  sectionsResponseSchema,
+  tableResponseSchema,
+  tablesResponseSchema,
+} from "@/app/[lang]/(panel)/[organizationSlug]/[workspaceSlug]/floor/services/floor-service";
+import type {
+  createSectionBodySchema,
+  updateSectionBodySchema,
+} from "@/app/[lang]/(panel)/[organizationSlug]/[workspaceSlug]/floor/schemas/floor-section-schema";
+import type {
+  createTableBodySchema,
+  updateTableBodySchema,
+} from "@/app/[lang]/(panel)/[organizationSlug]/[workspaceSlug]/floor/schemas/floor-table-schema";
 
 type Extends<A, B> = A extends B ? true : false;
 
@@ -523,6 +537,57 @@ type CatalogModifierChecks = {
   ];
 };
 
+type FloorChecks = {
+  getSections: [
+    Assert<Extends<z.infer<typeof sectionsResponseSchema>, ApiJsonResponse<"getSections">>>,
+    Assert<Extends<ApiJsonResponse<"getSections">, z.infer<typeof sectionsResponseSchema>>>,
+  ];
+  createSectionResponse: [
+    Assert<Extends<z.infer<typeof sectionResponseSchema>, ApiJsonResponse<"createSection", 201>>>,
+    Assert<Extends<ApiJsonResponse<"createSection", 201>, z.infer<typeof sectionResponseSchema>>>,
+  ];
+  updateSectionResponse: [
+    Assert<Extends<z.infer<typeof sectionResponseSchema>, ApiJsonResponse<"updateSection">>>,
+    Assert<Extends<ApiJsonResponse<"updateSection">, z.infer<typeof sectionResponseSchema>>>,
+  ];
+  deleteSectionResponse: [
+    Assert<Extends<z.infer<typeof sectionResponseSchema>, ApiJsonResponse<"deleteSection">>>,
+    Assert<Extends<ApiJsonResponse<"deleteSection">, z.infer<typeof sectionResponseSchema>>>,
+  ];
+  createSectionBody: [
+    Assert<Extends<z.infer<typeof createSectionBodySchema>, ApiRequestBody<"createSection">>>,
+    Assert<Extends<ApiRequestBody<"createSection">, z.infer<typeof createSectionBodySchema>>>,
+  ];
+  updateSectionBody: [
+    Assert<Extends<z.infer<typeof updateSectionBodySchema>, ApiRequestBody<"updateSection">>>,
+    Assert<Extends<ApiRequestBody<"updateSection">, z.infer<typeof updateSectionBodySchema>>>,
+  ];
+  getTables: [
+    Assert<Extends<z.infer<typeof tablesResponseSchema>, ApiJsonResponse<"getTables">>>,
+    Assert<Extends<ApiJsonResponse<"getTables">, z.infer<typeof tablesResponseSchema>>>,
+  ];
+  createTableResponse: [
+    Assert<Extends<z.infer<typeof tableResponseSchema>, ApiJsonResponse<"createTable", 201>>>,
+    Assert<Extends<ApiJsonResponse<"createTable", 201>, z.infer<typeof tableResponseSchema>>>,
+  ];
+  updateTableResponse: [
+    Assert<Extends<z.infer<typeof tableResponseSchema>, ApiJsonResponse<"updateTable">>>,
+    Assert<Extends<ApiJsonResponse<"updateTable">, z.infer<typeof tableResponseSchema>>>,
+  ];
+  deleteTableResponse: [
+    Assert<Extends<z.infer<typeof tableResponseSchema>, ApiJsonResponse<"deleteTable">>>,
+    Assert<Extends<ApiJsonResponse<"deleteTable">, z.infer<typeof tableResponseSchema>>>,
+  ];
+  createTableBody: [
+    Assert<Extends<z.infer<typeof createTableBodySchema>, ApiRequestBody<"createTable">>>,
+    Assert<Extends<ApiRequestBody<"createTable">, z.infer<typeof createTableBodySchema>>>,
+  ];
+  updateTableBody: [
+    Assert<Extends<z.infer<typeof updateTableBodySchema>, ApiRequestBody<"updateTable">>>,
+    Assert<Extends<ApiRequestBody<"updateTable">, z.infer<typeof updateTableBodySchema>>>,
+  ];
+};
+
 export type ContractChecks = [
   WorkspaceChecks,
   PermissionsChecks,
@@ -535,4 +600,5 @@ export type ContractChecks = [
   CatalogItemChecks,
   CatalogSettingsChecks,
   CatalogModifierChecks,
+  FloorChecks,
 ];

@@ -96,9 +96,9 @@ import type {
 } from "../services/catalog-modifier-service";
 import { ModifierGroupDialog } from "./ModifierGroupDialog";
 import { ModifierGroupManager } from "./ModifierGroupManager";
-import { ColumnsManager } from "./ColumnsManager";
-import { ColumnPinMenu } from "./ColumnPinMenu";
-import { ColumnResizeHandle } from "./ColumnResizeHandle";
+import { ColumnsManager } from "@/components/columns-manager";
+import { ColumnPinMenu } from "@/components/column-pin-menu";
+import { ColumnResizeHandle } from "@/components/column-resize-handle";
 
 type ModifierGroupsListProps = {
   dictionary: MenuDictionary["modifierGroups"];

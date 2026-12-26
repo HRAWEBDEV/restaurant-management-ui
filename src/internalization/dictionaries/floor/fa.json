@@ -1,0 +1,183 @@
+{
+  "sections": {
+    "title": "بخش‌ها",
+    "loading": "در حال بارگذاری بخش‌ها",
+    "create": "بخش جدید",
+    "list": {
+      "columns": {
+        "name": "نام",
+        "position": "ترتیب",
+        "status": "وضعیت",
+        "createdAt": "تاریخ ایجاد",
+        "actions": "عملیات"
+      },
+      "columnsManager": {
+        "label": "مدیریت ستون‌ها"
+      },
+      "reload": "بارگذاری مجدد",
+      "resizeColumn": "تغییر عرض ستون {column}",
+      "pinColumn": "سنجاق کردن ستون {column}",
+      "pinToStart": "سنجاق کردن به ابتدا",
+      "pinToEnd": "سنجاق کردن به انتها",
+      "unpin": "برداشتن سنجاق",
+      "status": {
+        "active": "فعال",
+        "archived": "بایگانی‌شده"
+      },
+      "statusFilter": {
+        "label": "وضعیت",
+        "all": "همه"
+      },
+      "search": {
+        "label": "جستجوی بخش",
+        "notFound": "موردی یافت نشد"
+      },
+      "empty": "هنوز بخشی ساخته نشده است.",
+      "emptyFiltered": "با این فیلترها بخشی یافت نشد.",
+      "rowMenu": {
+        "label": "عملیات بخش",
+        "edit": "ویرایش",
+        "archive": "بایگانی"
+      }
+    },
+    "form": {
+      "createTitle": "بخش جدید",
+      "editTitle": "ویرایش بخش",
+      "name": {
+        "label": "نام",
+        "placeholder": "مثلاً سالن اصلی"
+      },
+      "position": {
+        "label": "ترتیب نمایش",
+        "placeholder": "اختیاری"
+      },
+      "submitLabel": {
+        "create": "ایجاد بخش",
+        "edit": "ذخیره"
+      },
+      "messages": {
+        "nameRequired": "نام بخش را وارد کنید.",
+        "nameTooLong": "نام بخش حداکثر می‌تواند ۱۰۰ نویسه باشد.",
+        "positionInvalid": "ترتیب باید یک عدد غیرمنفی باشد."
+      }
+    },
+    "toasts": {
+      "created": "بخش ایجاد شد.",
+      "updated": "بخش به‌روزرسانی شد.",
+      "archived": "بخش بایگانی شد.",
+      "errors": {
+        "nameConflict": "این نام از قبل وجود دارد.",
+        "notFound": "مورد مورد نظر یافت نشد؛ فهرست تازه‌سازی شد.",
+        "forbidden": "برای این عمل دسترسی ندارید.",
+        "generic": "عملیات ناموفق بود؛ دوباره تلاش کنید."
+      }
+    },
+    "archiveDialog": {
+      "title": "بایگانی بخش؟",
+      "description": "بخش بایگانی‌شده در ویو سالن دیگر نمایش داده نمی‌شود و امکان بازگردانی آن وجود ندارد.",
+      "cancel": "انصراف",
+      "confirm": "بایگانی"
+    }
+  },
+  "tables": {
+    "title": "میزها",
+    "loading": "در حال بارگذاری میزها",
+    "create": "میز جدید",
+    "list": {
+      "columns": {
+        "name": "نام",
+        "section": "بخش",
+        "seatCount": "ظرفیت",
+        "state": "وضعیت میز",
+        "status": "وضعیت",
+        "createdAt": "تاریخ ایجاد",
+        "actions": "عملیات"
+      },
+      "columnsManager": {
+        "label": "مدیریت ستون‌ها"
+      },
+      "reload": "بارگذاری مجدد",
+      "resizeColumn": "تغییر عرض ستون {column}",
+      "pinColumn": "سنجاق کردن ستون {column}",
+      "pinToStart": "سنجاق کردن به ابتدا",
+      "pinToEnd": "سنجاق کردن به انتها",
+      "unpin": "برداشتن سنجاق",
+      "status": {
+        "active": "فعال",
+        "archived": "بایگانی‌شده"
+      },
+      "state": {
+        "free": "آزاد",
+        "seated": "مهمان نشسته",
+        "ordered": "سفارش داده شده",
+        "billRequested": "درخواست صورت‌حساب",
+        "dirty": "نیازمند بازآرایی"
+      },
+      "mergedBadge": "ادغام‌شده",
+      "noSection": "بدون بخش",
+      "statusFilter": {
+        "label": "وضعیت",
+        "all": "همه"
+      },
+      "sectionFilter": {
+        "label": "بخش",
+        "all": "همه بخش‌ها"
+      },
+      "search": {
+        "label": "جستجوی میز",
+        "notFound": "موردی یافت نشد"
+      },
+      "empty": "هنوز میزی ساخته نشده است.",
+      "emptyFiltered": "با این فیلترها میزی یافت نشد.",
+      "rowMenu": {
+        "label": "عملیات میز",
+        "edit": "ویرایش",
+        "archive": "بایگانی"
+      }
+    },
+    "form": {
+      "createTitle": "میز جدید",
+      "editTitle": "ویرایش میز",
+      "name": {
+        "label": "نام",
+        "placeholder": "مثلاً میز ۱۰۱"
+      },
+      "seatCount": {
+        "label": "ظرفیت",
+        "placeholder": "مثلاً ۴"
+      },
+      "section": {
+        "label": "بخش",
+        "none": "بدون بخش"
+      },
+      "submitLabel": {
+        "create": "ایجاد میز",
+        "edit": "ذخیره"
+      },
+      "messages": {
+        "nameRequired": "نام میز را وارد کنید.",
+        "nameTooLong": "نام میز حداکثر می‌تواند ۵۰ نویسه باشد.",
+        "seatCountRequired": "ظرفیت میز را وارد کنید.",
+        "seatCountInvalid": "ظرفیت باید عددی بزرگ‌تر از صفر باشد."
+      }
+    },
+    "toasts": {
+      "created": "میز ایجاد شد.",
+      "updated": "میز به‌روزرسانی شد.",
+      "archived": "میز بایگانی شد.",
+      "errors": {
+        "nameConflict": "این نام از قبل وجود دارد.",
+        "tableInUse": "این میز در حال حاضر قابل بایگانی نیست؛ تنها میز آزاد و ادغام‌نشده قابل بایگانی است.",
+        "notFound": "مورد مورد نظر یافت نشد؛ فهرست تازه‌سازی شد.",
+        "forbidden": "برای این عمل دسترسی ندارید.",
+        "generic": "عملیات ناموفق بود؛ دوباره تلاش کنید."
+      }
+    },
+    "archiveDialog": {
+      "title": "بایگانی میز؟",
+      "description": "تنها میز آزاد و ادغام‌نشده قابل بایگانی است. میز بایگانی‌شده در ویو سالن دیگر نمایش داده نمی‌شود و امکان بازگردانی آن وجود ندارد.",
+      "cancel": "انصراف",
+      "confirm": "بایگانی"
+    }
+  }
+}

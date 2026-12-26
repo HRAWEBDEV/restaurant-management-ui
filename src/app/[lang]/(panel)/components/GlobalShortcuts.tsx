@@ -25,9 +25,8 @@ function GlobalShortcuts() {
     );
   };
 
-  useAppShortcut("nav.dining-view", () => navigateTo("dining-view"));
-  useAppShortcut("nav.tables-rack", () => navigateTo("tables-rack"));
-  useAppShortcut("nav.new-order", () => navigateTo("new-order"));
+  useAppShortcut("nav.sections", () => navigateTo("floor/sections"));
+  useAppShortcut("nav.tables", () => navigateTo("floor/tables"));
   useAppShortcut("sidebar.toggle", () => toggleSidebar());
   useAppShortcut("settings.open", () => open("user"));
 

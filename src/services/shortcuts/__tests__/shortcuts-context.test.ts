@@ -41,10 +41,10 @@ describe("shortcuts-context storage helpers", () => {
   });
 
   it("round-trips custom hotkeys", () => {
-    writeStoredCustomHotkeys(storage, { "nav.new-order": "Mod+N" });
+    writeStoredCustomHotkeys(storage, { "nav.tables": "Mod+N" });
 
     expect(readStoredCustomHotkeys(storage)).toEqual({
-      "nav.new-order": "Mod+N",
+      "nav.tables": "Mod+N",
     });
   });
 

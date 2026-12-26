@@ -1,0 +1,183 @@
+{
+  "sections": {
+    "title": "Sections",
+    "loading": "Loading sections",
+    "create": "New section",
+    "list": {
+      "columns": {
+        "name": "Name",
+        "position": "Order",
+        "status": "Status",
+        "createdAt": "Created at",
+        "actions": "Actions"
+      },
+      "columnsManager": {
+        "label": "Manage columns"
+      },
+      "reload": "Reload",
+      "resizeColumn": "Resize column {column}",
+      "pinColumn": "Pin column {column}",
+      "pinToStart": "Pin to start",
+      "pinToEnd": "Pin to end",
+      "unpin": "Unpin",
+      "status": {
+        "active": "Active",
+        "archived": "Archived"
+      },
+      "statusFilter": {
+        "label": "Status",
+        "all": "All"
+      },
+      "search": {
+        "label": "Search sections",
+        "notFound": "No matches found"
+      },
+      "empty": "No sections have been created yet.",
+      "emptyFiltered": "No sections match these filters.",
+      "rowMenu": {
+        "label": "Section actions",
+        "edit": "Edit",
+        "archive": "Archive"
+      }
+    },
+    "form": {
+      "createTitle": "New section",
+      "editTitle": "Edit section",
+      "name": {
+        "label": "Name",
+        "placeholder": "e.g. Main hall"
+      },
+      "position": {
+        "label": "Display order",
+        "placeholder": "Optional"
+      },
+      "submitLabel": {
+        "create": "Create section",
+        "edit": "Save"
+      },
+      "messages": {
+        "nameRequired": "Enter the section name.",
+        "nameTooLong": "The section name can be at most 100 characters.",
+        "positionInvalid": "The order must be a non-negative number."
+      }
+    },
+    "toasts": {
+      "created": "Section created.",
+      "updated": "Section updated.",
+      "archived": "Section archived.",
+      "errors": {
+        "nameConflict": "This name already exists.",
+        "notFound": "The item was not found; the list was refreshed.",
+        "forbidden": "You do not have permission for this action.",
+        "generic": "The action failed; please try again."
+      }
+    },
+    "archiveDialog": {
+      "title": "Archive section?",
+      "description": "Archived sections no longer appear on the dining view and cannot be restored.",
+      "cancel": "Cancel",
+      "confirm": "Archive"
+    }
+  },
+  "tables": {
+    "title": "Tables",
+    "loading": "Loading tables",
+    "create": "New table",
+    "list": {
+      "columns": {
+        "name": "Name",
+        "section": "Section",
+        "seatCount": "Seats",
+        "state": "Table state",
+        "status": "Status",
+        "createdAt": "Created at",
+        "actions": "Actions"
+      },
+      "columnsManager": {
+        "label": "Manage columns"
+      },
+      "reload": "Reload",
+      "resizeColumn": "Resize column {column}",
+      "pinColumn": "Pin column {column}",
+      "pinToStart": "Pin to start",
+      "pinToEnd": "Pin to end",
+      "unpin": "Unpin",
+      "status": {
+        "active": "Active",
+        "archived": "Archived"
+      },
+      "state": {
+        "free": "Free",
+        "seated": "Seated",
+        "ordered": "Ordered",
+        "billRequested": "Bill requested",
+        "dirty": "Needs bussing"
+      },
+      "mergedBadge": "Merged",
+      "noSection": "No section",
+      "statusFilter": {
+        "label": "Status",
+        "all": "All"
+      },
+      "sectionFilter": {
+        "label": "Section",
+        "all": "All sections"
+      },
+      "search": {
+        "label": "Search tables",
+        "notFound": "No matches found"
+      },
+      "empty": "No tables have been created yet.",
+      "emptyFiltered": "No tables match these filters.",
+      "rowMenu": {
+        "label": "Table actions",
+        "edit": "Edit",
+        "archive": "Archive"
+      }
+    },
+    "form": {
+      "createTitle": "New table",
+      "editTitle": "Edit table",
+      "name": {
+        "label": "Name",
+        "placeholder": "e.g. Table 101"
+      },
+      "seatCount": {
+        "label": "Seats",
+        "placeholder": "e.g. 4"
+      },
+      "section": {
+        "label": "Section",
+        "none": "No section"
+      },
+      "submitLabel": {
+        "create": "Create table",
+        "edit": "Save"
+      },
+      "messages": {
+        "nameRequired": "Enter the table name.",
+        "nameTooLong": "The table name can be at most 50 characters.",
+        "seatCountRequired": "Enter the table's seat count.",
+        "seatCountInvalid": "The seat count must be a number greater than zero."
+      }
+    },
+    "toasts": {
+      "created": "Table created.",
+      "updated": "Table updated.",
+      "archived": "Table archived.",
+      "errors": {
+        "nameConflict": "This name already exists.",
+        "tableInUse": "This table cannot be archived right now; only free, unmerged tables can be archived.",
+        "notFound": "The item was not found; the list was refreshed.",
+        "forbidden": "You do not have permission for this action.",
+        "generic": "The action failed; please try again."
+      }
+    },
+    "archiveDialog": {
+      "title": "Archive table?",
+      "description": "Only free, unmerged tables can be archived. Archived tables no longer appear on the dining view and cannot be restored.",
+      "cancel": "Cancel",
+      "confirm": "Archive"
+    }
+  }
+}

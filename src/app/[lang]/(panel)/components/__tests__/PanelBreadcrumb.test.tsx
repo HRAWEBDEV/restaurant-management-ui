@@ -11,14 +11,14 @@ vi.mock("next/navigation", () => ({ usePathname }));
 
 const items = [
   {
-    title: "Dining view",
-    url: "dining-view",
+    title: "Floor",
+    url: "floor",
     items: [
-      { title: "Tables rack", url: "tables-rack" },
-      { title: "Kitchen board", url: "kitchen-board" },
+      { title: "Sections", url: "floor/sections" },
+      { title: "Tables", url: "floor/tables" },
     ],
   },
-  { title: "New order", url: "new-order" },
+  { title: "Reservations", url: "reservations" },
 ];
 
 function renderBreadcrumb(
@@ -44,19 +44,19 @@ test("renders the root label when no nav item is active", () => {
 });
 
 test("renders the active flat item title", () => {
-  const { container } = renderBreadcrumb("/fa/org-1/ws-1/new-order");
+  const { container } = renderBreadcrumb("/fa/org-1/ws-1/reservations");
 
-  expect(container.textContent).toContain("New order");
+  expect(container.textContent).toContain("Reservations");
 });
 
 test("renders the active sub item title", () => {
-  const { container } = renderBreadcrumb("/fa/org-1/ws-1/kitchen-board");
+  const { container } = renderBreadcrumb("/fa/org-1/ws-1/floor/tables");
 
-  expect(container.textContent).toContain("Kitchen board");
+  expect(container.textContent).toContain("Tables");
 });
 
 test("marks the page as current", () => {
-  const { container } = renderBreadcrumb("/fa/org-1/ws-1/new-order");
+  const { container } = renderBreadcrumb("/fa/org-1/ws-1/reservations");
 
   expect(container.querySelector('[aria-current="page"]')).not.toBeNull();
 });

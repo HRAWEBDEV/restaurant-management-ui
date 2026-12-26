@@ -1,29 +1,24 @@
 import { defineAppHotkeys } from "@tanstack/react-hotkeys";
 
-import type { NavUrl } from "@/app/[lang]/(panel)/utils/nav-items";
+import type { FloorSubUrl } from "@/app/[lang]/(panel)/utils/nav-items";
 
 export type AppShortcutGroup = "general" | "navigation";
 
-export type NavShortcutId = `nav.${NavUrl}`;
+export type NavShortcutId = `nav.${FloorSubUrl}`;
 
 const NAV_SHORTCUT_IDS: readonly NavShortcutId[] = [
-  "nav.dining-view",
-  "nav.tables-rack",
-  "nav.new-order",
+  "nav.sections",
+  "nav.tables",
 ];
 
 export const APP_HOTKEYS = defineAppHotkeys({
-  "nav.dining-view": {
+  "nav.sections": {
     hotkey: "Mod+1",
-    meta: { name: "Go to dining view", group: "navigation" },
+    meta: { name: "Go to sections", group: "navigation" },
   },
-  "nav.tables-rack": {
+  "nav.tables": {
     hotkey: "Mod+2",
-    meta: { name: "Go to tables rack", group: "navigation" },
-  },
-  "nav.new-order": {
-    hotkey: "Mod+3",
-    meta: { name: "Start new order", group: "navigation" },
+    meta: { name: "Go to tables", group: "navigation" },
   },
   "sidebar.toggle": {
     hotkey: "Mod+B",

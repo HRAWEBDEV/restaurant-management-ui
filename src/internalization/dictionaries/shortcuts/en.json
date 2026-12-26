@@ -6,9 +6,8 @@
     "navigation": "Navigation"
   },
   "actions": {
-    "nav.dining-view": "Go to dining view",
-    "nav.tables-rack": "Go to tables rack",
-    "nav.new-order": "Start new order",
+    "nav.sections": "Go to sections",
+    "nav.tables": "Go to tables",
     "sidebar.toggle": "Toggle sidebar",
     "settings.open": "Open settings"
   },

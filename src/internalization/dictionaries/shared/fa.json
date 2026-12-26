@@ -21,9 +21,9 @@
   },
   "sidebar": {
     "main": {
-      "diningView": "نمای سالن‌ها",
-      "tablesRack": "رک میزها",
-      "newOrder": "ثبت سفارش",
+      "floor": "سالن",
+      "floorSections": "بخش‌ها",
+      "floorTables": "میزها",
       "menu": "منو",
       "menuItems": "آیتم‌ها",
       "menuCategories": "دسته‌بندی‌ها",

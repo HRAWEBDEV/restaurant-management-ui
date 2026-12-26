@@ -1,8 +1,10 @@
 import type { NavMainItem } from "@/components/app-sidebar";
 
-export const NAV_URLS = ["dining-view", "tables-rack", "new-order"] as const;
+export const FLOOR_URL = "floor";
 
-export type NavUrl = (typeof NAV_URLS)[number];
+export const FLOOR_SUB_URLS = ["sections", "tables"] as const;
+
+export type FloorSubUrl = (typeof FLOOR_SUB_URLS)[number];
 
 export const MENU_URL = "menu";
 
@@ -28,6 +30,11 @@ const SETTINGS_LABEL_KEYS: Record<SettingsSubUrl, keyof NavItemsLabels> = {
   "workspace-members": "workspaceMembers",
 };
 
+const FLOOR_SUB_LABEL_KEYS: Record<FloorSubUrl, keyof NavItemsLabels> = {
+  sections: "floorSections",
+  tables: "floorTables",
+};
+
 const MENU_SUB_LABEL_KEYS: Record<MenuSubUrl, keyof NavItemsLabels> = {
   items: "menuItems",
   categories: "menuCategories",
@@ -35,9 +42,9 @@ const MENU_SUB_LABEL_KEYS: Record<MenuSubUrl, keyof NavItemsLabels> = {
 };
 
 type NavItemsLabels = {
-  diningView: string;
-  tablesRack: string;
-  newOrder: string;
+  floor: string;
+  floorSections: string;
+  floorTables: string;
   menu: string;
   menuItems: string;
   menuCategories: string;
@@ -49,17 +56,17 @@ type NavItemsLabels = {
   workspaceMembers: string;
 };
 
-const NAV_LABEL_KEYS: Record<NavUrl, keyof NavItemsLabels> = {
-  "dining-view": "diningView",
-  "tables-rack": "tablesRack",
-  "new-order": "newOrder",
-};
-
 function getNavItems(labels: NavItemsLabels): NavMainItem[] {
-  const mainItems = NAV_URLS.map((url) => ({
-    title: labels[NAV_LABEL_KEYS[url]],
-    url,
-  }));
+  // Floor pages live one level deeper (floor/<sub>), so sub-item urls carry
+  // the parent segment for href resolution and active-state matching.
+  const floorItem: NavMainItem = {
+    title: labels.floor,
+    url: FLOOR_URL,
+    items: FLOOR_SUB_URLS.map((url) => ({
+      title: labels[FLOOR_SUB_LABEL_KEYS[url]],
+      url: `${FLOOR_URL}/${url}`,
+    })),
+  };
 
   // Menu pages live one level deeper (menu/<sub>), so sub-item urls carry
   // the parent segment for href resolution and active-state matching.
@@ -81,7 +88,7 @@ function getNavItems(labels: NavItemsLabels): NavMainItem[] {
     })),
   };
 
-  return [...mainItems, menuItem, settingsItem];
+  return [floorItem, menuItem, settingsItem];
 }
 
 export type { NavItemsLabels };

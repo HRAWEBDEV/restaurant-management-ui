@@ -5,7 +5,7 @@ import { getNavIcon } from "../get-nav-icon";
 
 describe("getNavIcon", () => {
   test("returns the icon matching the nav url", () => {
-    const { container } = render(getNavIcon("dining-view", { className: "size-4" }));
+    const { container } = render(getNavIcon("floor", { className: "size-4" }));
 
     expect(container.querySelector("svg")).not.toBeNull();
   });
@@ -17,7 +17,7 @@ describe("getNavIcon", () => {
   });
 
   test("passes svg props through to the icon", () => {
-    const { container } = render(getNavIcon("tables-rack", { className: "size-6" }));
+    const { container } = render(getNavIcon("floor", { className: "size-6" }));
 
     const svg = container.querySelector("svg");
 

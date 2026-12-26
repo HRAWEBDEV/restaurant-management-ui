@@ -73,7 +73,7 @@ describe("ShortcutsForm", () => {
     const { container } = renderForm();
 
     const row = within(container).getByText(
-      shortcutsFa.actions["nav.new-order"],
+      shortcutsFa.actions["nav.tables"],
     ).closest("div");
 
     expect(row).not.toBeNull();
@@ -98,7 +98,7 @@ describe("ShortcutsForm", () => {
       window.localStorage.getItem(SHORTCUTS_STORAGE_KEY) ?? "null",
     );
 
-    expect(stored).toEqual({ "nav.new-order": "Mod+N" });
+    expect(stored).toEqual({ "nav.tables": "Mod+N" });
   });
 
   it("filters sections by the category search", () => {
@@ -124,10 +124,10 @@ describe("ShortcutsForm", () => {
     const itemInput = scope.getByPlaceholderText(shortcutsFa.search.item);
 
     fireEvent.change(itemInput, {
-      target: { value: shortcutsFa.actions["nav.new-order"] },
+      target: { value: shortcutsFa.actions["nav.tables"] },
     });
 
-    expect(scope.getByText(shortcutsFa.actions["nav.new-order"])).toBeInTheDocument();
+    expect(scope.getByText(shortcutsFa.actions["nav.tables"])).toBeInTheDocument();
     expect(
       scope.queryByText(shortcutsFa.actions["sidebar.toggle"]),
     ).not.toBeInTheDocument();
@@ -142,7 +142,7 @@ describe("ShortcutsForm", () => {
 
     const scope = within(container);
     const itemInput = scope.getByPlaceholderText(shortcutsFa.search.item);
-    const partialQuery = shortcutsFa.actions["nav.new-order"].slice(0, 5);
+    const partialQuery = shortcutsFa.actions["nav.tables"].slice(0, 4);
 
     fireEvent.change(itemInput, { target: { value: partialQuery } });
 

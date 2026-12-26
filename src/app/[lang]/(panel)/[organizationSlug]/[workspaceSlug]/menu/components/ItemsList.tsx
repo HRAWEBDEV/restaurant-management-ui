@@ -118,9 +118,9 @@ import type {
 import { ItemDialog } from "./ItemDialog";
 import { ItemEditorDialog } from "./ItemEditorDialog";
 import type { ItemEditorTab } from "./ItemEditor";
-import { ColumnsManager } from "./ColumnsManager";
-import { ColumnPinMenu } from "./ColumnPinMenu";
-import { ColumnResizeHandle } from "./ColumnResizeHandle";
+import { ColumnsManager } from "@/components/columns-manager";
+import { ColumnPinMenu } from "@/components/column-pin-menu";
+import { ColumnResizeHandle } from "@/components/column-resize-handle";
 
 type ItemsListProps = {
   dictionary: MenuDictionary["items"];

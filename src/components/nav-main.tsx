@@ -304,7 +304,6 @@ export function NavMain({
                 {getNavIcon(item.url, {
                   className: cn(
                     "size-7! group-data-[collapsible=icon]:size-4!",
-                    item.url === "new-order" ? "scale-130" : "",
                   ),
                 })}
                 <span className="truncate">

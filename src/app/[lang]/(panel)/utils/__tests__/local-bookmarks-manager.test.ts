@@ -16,11 +16,11 @@ test("returns an empty list when nothing is stored", () => {
 });
 
 test("round-trips the stored urls", () => {
-  setBookmarkedUrls(["new-order", "tables-rack"]);
+  setBookmarkedUrls(["reservations", "floor/tables"]);
 
-  expect(getBookmarkedUrls()).toEqual(["new-order", "tables-rack"]);
+  expect(getBookmarkedUrls()).toEqual(["reservations", "floor/tables"]);
   expect(window.localStorage.getItem(BOOKMARKED_URLS_STORAGE_KEY)).toBe(
-    JSON.stringify(["new-order", "tables-rack"]),
+    JSON.stringify(["reservations", "floor/tables"]),
   );
 });
 
@@ -31,7 +31,7 @@ test("returns an empty list for malformed JSON", () => {
 });
 
 test("returns an empty list when the stored value has an invalid shape", () => {
-  window.localStorage.setItem(BOOKMARKED_URLS_STORAGE_KEY, '"new-order"');
+  window.localStorage.setItem(BOOKMARKED_URLS_STORAGE_KEY, '"reservations"');
 
   expect(getBookmarkedUrls()).toEqual([]);
 });
@@ -39,7 +39,7 @@ test("returns an empty list when the stored value has an invalid shape", () => {
 test("returns an empty list when the stored value contains non-strings", () => {
   window.localStorage.setItem(
     BOOKMARKED_URLS_STORAGE_KEY,
-    JSON.stringify(["new-order", 1]),
+    JSON.stringify(["reservations", 1]),
   );
 
   expect(getBookmarkedUrls()).toEqual([]);

@@ -101,9 +101,9 @@ import type {
   ReorderCategoriesErrorStatus,
 } from "../services/catalog-category-service";
 import { CategoryDialog } from "./CategoryDialog";
-import { ColumnsManager } from "./ColumnsManager";
-import { ColumnPinMenu } from "./ColumnPinMenu";
-import { ColumnResizeHandle } from "./ColumnResizeHandle";
+import { ColumnsManager } from "@/components/columns-manager";
+import { ColumnPinMenu } from "@/components/column-pin-menu";
+import { ColumnResizeHandle } from "@/components/column-resize-handle";
 
 type CategoriesListProps = {
   dictionary: MenuDictionary["categories"];

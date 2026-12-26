@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { NAV_URLS } from "@/app/[lang]/(panel)/utils/nav-items";
+import { FLOOR_SUB_URLS } from "@/app/[lang]/(panel)/utils/nav-items";
 import { SETTINGS_PANELS } from "@/app/[lang]/(panel)/settings/services/settings-context";
 import {
   APP_HOTKEYS,
@@ -10,11 +10,11 @@ import {
 } from "../app-hotkeys";
 
 describe("app hotkeys registry", () => {
-  it("declares one nav shortcut per nav url", () => {
+  it("declares one nav shortcut per floor nav url", () => {
     const navIds = APP_SHORTCUT_IDS.filter((id) => isNavShortcutId(id));
 
-    expect(navIds).toHaveLength(NAV_URLS.length);
-    for (const url of NAV_URLS) {
+    expect(navIds).toHaveLength(FLOOR_SUB_URLS.length);
+    for (const url of FLOOR_SUB_URLS) {
       expect(APP_HOTKEYS[`nav.${url}`]).toBeDefined();
     }
   });

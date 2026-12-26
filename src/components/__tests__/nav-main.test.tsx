@@ -15,16 +15,16 @@ vi.mock("next/navigation", () => ({ usePathname }));
 
 const items: NavMainItem[] = [
   {
-    title: "Dining view",
-    url: "dining-view",
+    title: "Floor",
+    url: "floor",
     items: [
-      { title: "Tables rack", url: "tables-rack" },
-      { title: "Kitchen board", url: "kitchen-board" },
+      { title: "Sections", url: "floor/sections" },
+      { title: "Tables", url: "floor/tables" },
     ],
   },
   {
-    title: "New order",
-    url: "new-order",
+    title: "Reservations",
+    url: "reservations",
   },
 ];
 
@@ -60,28 +60,28 @@ function hasTitle(container: HTMLElement, title: string): boolean {
 test("renders all items when the query is empty", () => {
   const { container } = renderNavMain();
 
-  expect(hasTitle(container, "Dining view")).toBe(true);
-  expect(hasTitle(container, "New order")).toBe(true);
+  expect(hasTitle(container, "Floor")).toBe(true);
+  expect(hasTitle(container, "Reservations")).toBe(true);
   expect(container.querySelector("mark")).toBeNull();
 });
 
 test("prefixes sub item hrefs with the tenant base path", () => {
-  usePathname.mockReturnValue("/fa/org-1/ws-1/dining-view");
-  const { container } = renderNavMain("dining");
+  usePathname.mockReturnValue("/fa/org-1/ws-1/floor");
+  const { container } = renderNavMain("floor");
 
   const hrefs = Array.from(
     container.querySelectorAll('a[data-slot="sidebar-menu-sub-button"]'),
   ).map((anchor) => anchor.getAttribute("href"));
 
   expect(hrefs).toEqual([
-    "/fa/org-1/ws-1/tables-rack",
-    "/fa/org-1/ws-1/kitchen-board",
+    "/fa/org-1/ws-1/floor/sections",
+    "/fa/org-1/ws-1/floor/tables",
   ]);
 });
 
 test("renders sub item anchors without href when no tenant base path is present", () => {
   usePathname.mockReturnValue("/fa");
-  const { container } = renderNavMain("dining");
+  const { container } = renderNavMain("floor");
 
   const anchors = container.querySelectorAll(
     'a[data-slot="sidebar-menu-sub-button"]',
@@ -99,7 +99,7 @@ test("renders flat items as links when the tenant base path is present", () => {
 
   const flatLink = container.querySelector('a[data-slot="sidebar-menu-button"]');
 
-  expect(flatLink?.getAttribute("href")).toBe("/fa/org-1/ws-1/new-order");
+  expect(flatLink?.getAttribute("href")).toBe("/fa/org-1/ws-1/reservations");
 });
 
 test("renders flat items as buttons when no tenant base path is present", () => {
@@ -111,28 +111,28 @@ test("renders flat items as buttons when no tenant base path is present", () => 
 });
 
 test("renders an item with all its sub items when its title matches", () => {
-  const { container } = renderNavMain("dining");
+  const { container } = renderNavMain("floor");
 
-  expect(hasTitle(container, "Dining view")).toBe(true);
-  expect(hasTitle(container, "Tables rack")).toBe(true);
-  expect(hasTitle(container, "Kitchen board")).toBe(true);
-  expect(hasTitle(container, "New order")).toBe(false);
+  expect(hasTitle(container, "Floor")).toBe(true);
+  expect(hasTitle(container, "Sections")).toBe(true);
+  expect(hasTitle(container, "Tables")).toBe(true);
+  expect(hasTitle(container, "Reservations")).toBe(false);
 });
 
 test("renders only the matching sub items when the item title does not match", () => {
-  const { container } = renderNavMain("rack");
+  const { container } = renderNavMain("tables");
 
-  expect(hasTitle(container, "Dining view")).toBe(true);
-  expect(hasTitle(container, "Tables rack")).toBe(true);
-  expect(hasTitle(container, "Kitchen board")).toBe(false);
-  expect(hasTitle(container, "New order")).toBe(false);
+  expect(hasTitle(container, "Floor")).toBe(true);
+  expect(hasTitle(container, "Tables")).toBe(true);
+  expect(hasTitle(container, "Sections")).toBe(false);
+  expect(hasTitle(container, "Reservations")).toBe(false);
 });
 
 test("matches sub items and item titles case-insensitively", () => {
-  const { container } = renderNavMain("ORDER");
+  const { container } = renderNavMain("RESERV");
 
-  expect(hasTitle(container, "New order")).toBe(true);
-  expect(hasTitle(container, "Dining view")).toBe(false);
+  expect(hasTitle(container, "Reservations")).toBe(true);
+  expect(hasTitle(container, "Floor")).toBe(false);
 });
 
 test("renders no items when nothing matches the query", () => {
@@ -144,12 +144,12 @@ test("renders no items when nothing matches the query", () => {
 });
 
 test("highlights the matched query inside titles", () => {
-  const { container } = renderNavMain("rack");
+  const { container } = renderNavMain("tables");
 
   const marks = container.querySelectorAll("mark");
 
   expect(marks).toHaveLength(1);
-  expect(marks[0].textContent).toBe("rack");
+  expect(marks[0].textContent).toBe("Tables");
 });
 
 test("renders the bookmark control only on items without sub items", () => {
@@ -189,7 +189,7 @@ test("invokes onBookmarkToggle when the bookmark is activated with the keyboard"
 test("marks the bookmark as pressed when the item url is bookmarked", () => {
   const { getByRole } = renderNavMain("", {
     bookmarkLabel: "Bookmark",
-    bookmarkedUrls: new Set(["new-order"]),
+    bookmarkedUrls: new Set(["reservations"]),
   });
 
   expect(getByRole("button", { name: "Bookmark" })).toHaveAttribute(
@@ -200,7 +200,7 @@ test("marks the bookmark as pressed when the item url is bookmarked", () => {
 
 test("invokes onBookmarkToggle with the sub item when its bookmark is clicked", () => {
   const onBookmarkToggle = vi.fn();
-  const { container } = renderNavMain("dining", {
+  const { container } = renderNavMain("floor", {
     bookmarkLabel: "Bookmark",
     onBookmarkToggle,
   });
@@ -212,15 +212,15 @@ test("invokes onBookmarkToggle with the sub item when its bookmark is clicked", 
   fireEvent.click(subBookmark!);
 
   expect(onBookmarkToggle).toHaveBeenCalledWith({
-    title: "Tables rack",
-    url: "tables-rack",
+    title: "Sections",
+    url: "floor/sections",
   });
 });
 
 test("marks the sub item bookmark as pressed when the sub item url is bookmarked", () => {
-  const { container } = renderNavMain("dining", {
+  const { container } = renderNavMain("floor", {
     bookmarkLabel: "Bookmark",
-    bookmarkedUrls: new Set(["tables-rack"]),
+    bookmarkedUrls: new Set(["floor/sections"]),
   });
 
   const subBookmark = container.querySelector(
@@ -232,35 +232,35 @@ test("marks the sub item bookmark as pressed when the sub item url is bookmarked
 
 test("renders only bookmarked leaf items when onlyBookmarks is on", () => {
   const { container } = renderNavMain("", {
-    bookmarkedUrls: new Set(["new-order"]),
+    bookmarkedUrls: new Set(["reservations"]),
     onlyBookmarks: true,
   });
 
-  expect(hasTitle(container, "New order")).toBe(true);
-  expect(hasTitle(container, "Dining view")).toBe(false);
-  expect(hasTitle(container, "Tables rack")).toBe(false);
+  expect(hasTitle(container, "Reservations")).toBe(true);
+  expect(hasTitle(container, "Floor")).toBe(false);
+  expect(hasTitle(container, "Sections")).toBe(false);
 });
 
 test("renders a parent item with only its bookmarked sub items when onlyBookmarks is on", () => {
   const { container } = renderNavMain("", {
-    bookmarkedUrls: new Set(["tables-rack"]),
+    bookmarkedUrls: new Set(["floor/sections"]),
     onlyBookmarks: true,
   });
 
-  expect(hasTitle(container, "Dining view")).toBe(true);
-  expect(hasTitle(container, "Tables rack")).toBe(true);
-  expect(hasTitle(container, "Kitchen board")).toBe(false);
+  expect(hasTitle(container, "Floor")).toBe(true);
+  expect(hasTitle(container, "Sections")).toBe(true);
+  expect(hasTitle(container, "Tables")).toBe(false);
 });
 
 test("combines the search query with the bookmarks filter", () => {
-  const { container } = renderNavMain("rack", {
-    bookmarkedUrls: new Set(["new-order", "tables-rack"]),
+  const { container } = renderNavMain("tables", {
+    bookmarkedUrls: new Set(["reservations", "floor/tables"]),
     onlyBookmarks: true,
   });
 
-  expect(hasTitle(container, "Tables rack")).toBe(true);
-  expect(hasTitle(container, "New order")).toBe(false);
-  expect(hasTitle(container, "Kitchen board")).toBe(false);
+  expect(hasTitle(container, "Tables")).toBe(true);
+  expect(hasTitle(container, "Reservations")).toBe(false);
+  expect(hasTitle(container, "Sections")).toBe(false);
 });
 
 test("renders the not-found state when no bookmarked items match", () => {
@@ -275,7 +275,7 @@ test("renders the not-found state when no bookmarked items match", () => {
 });
 
 test("marks the flat item as active when its href matches the pathname", () => {
-  usePathname.mockReturnValue("/fa/org-1/ws-1/new-order");
+  usePathname.mockReturnValue("/fa/org-1/ws-1/reservations");
   const { container } = renderNavMain();
 
   const button = container.querySelector('[data-slot="sidebar-menu-button"]');
@@ -285,7 +285,7 @@ test("marks the flat item as active when its href matches the pathname", () => {
 });
 
 test("does not mark items as active when the pathname does not match", () => {
-  usePathname.mockReturnValue("/fa/org-1/ws-1/dining-view");
+  usePathname.mockReturnValue("/fa/org-1/ws-1/floor");
   const { container } = renderNavMain();
 
   const trigger = container.querySelector(
@@ -300,8 +300,8 @@ test("does not mark items as active when the pathname does not match", () => {
 });
 
 test("marks the sub item as active when its href matches the pathname", () => {
-  usePathname.mockReturnValue("/fa/org-1/ws-1/tables-rack");
-  const { container } = renderNavMain("dining");
+  usePathname.mockReturnValue("/fa/org-1/ws-1/floor/sections");
+  const { container } = renderNavMain("floor");
 
   const subButtons = container.querySelectorAll(
     'a[data-slot="sidebar-menu-sub-button"]',
@@ -312,7 +312,7 @@ test("marks the sub item as active when its href matches the pathname", () => {
 });
 
 test("does not mark the parent item as active when one of its sub items is active", () => {
-  usePathname.mockReturnValue("/fa/org-1/ws-1/kitchen-board");
+  usePathname.mockReturnValue("/fa/org-1/ws-1/floor/tables");
   const { container } = renderNavMain();
 
   const trigger = container.querySelector(
