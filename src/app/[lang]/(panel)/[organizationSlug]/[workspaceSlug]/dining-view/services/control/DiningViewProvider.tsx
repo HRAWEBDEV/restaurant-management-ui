@@ -37,6 +37,7 @@ import {
 } from "../../utils/canvas-coordinates";
 import { getTableSizeCells } from "../../utils/table-size";
 import { splitSectionTables } from "../../utils/tray-tables";
+import { findFreePosition, type CellRect } from "../../utils/placement";
 import {
   DiningViewContext,
   type DiningViewContextProps,
@@ -118,12 +119,20 @@ function DiningViewProvider({ dictionary }: DiningViewProviderProps) {
    * One optimistic mutation backs every arrangement change (place, move,
    * unassign). The tables cache is patched in place so the map reacts
    * instantly; a failure rolls back to the snapshot and surfaces a toast.
+   * Successes apply the server row only when no newer write for the same
+   * table has started since — otherwise a stale in-flight response would
+   * clobber a newer drag's optimistic position.
    */
+  const mutationSequence = useRef(new Map<string, number>());
+
   const positionMutation = useMutation({
     mutationFn: ({ tableId, body }: PositionMutationVariables) =>
       updateTable(tableId, body),
     onMutate: async ({ tableId, body }) => {
       await queryClient.cancelQueries({ queryKey: [FLOOR_TABLES_PATH] });
+
+      const sequence = (mutationSequence.current.get(tableId) ?? 0) + 1;
+      mutationSequence.current.set(tableId, sequence);
 
       const previous =
         queryClient.getQueryData<GetTablesResponse>([FLOOR_TABLES_PATH]);
@@ -141,13 +150,18 @@ function DiningViewProvider({ dictionary }: DiningViewProviderProps) {
             : current
       );
 
-      return { previous };
+      return { previous, sequence };
     },
-    onSuccess: (response) => {
-      // The parsed server row is authoritative (e.g. updatedAt).
+    onSuccess: (response, { tableId }, context) => {
+      // The parsed server row is authoritative (e.g. updatedAt) — but only
+      // while this write is still the table's newest one.
       const updatedTable = response.table;
 
       if (!updatedTable) return;
+
+      if ((mutationSequence.current.get(tableId) ?? 0) !== context?.sequence) {
+        return;
+      }
 
       queryClient.setQueryData<GetTablesResponse>(
         [FLOOR_TABLES_PATH],
@@ -162,10 +176,17 @@ function DiningViewProvider({ dictionary }: DiningViewProviderProps) {
             : current
       );
     },
-    onError: (error, _variables, context) => {
-      if (context?.previous) {
+    onError: (error, { tableId }, context) => {
+      // A newer write for this table has started since this one — its
+      // optimistic state is current, so neither roll back nor complain.
+      const isStale =
+        (mutationSequence.current.get(tableId) ?? 0) !== context?.sequence;
+
+      if (context?.previous && !isStale) {
         queryClient.setQueryData([FLOOR_TABLES_PATH], context.previous);
       }
+
+      if (isStale) return;
 
       const status = getUpdateTableErrorStatus(error);
 
@@ -226,7 +247,7 @@ function DiningViewProvider({ dictionary }: DiningViewProviderProps) {
       if (!wrapper) return;
 
       const size = getTableSizeCells(table.seatCount);
-      const position = centerCellPosition(
+      const center = centerCellPosition(
         {
           width: wrapper.offsetWidth,
           height: wrapper.offsetHeight,
@@ -235,6 +256,15 @@ function DiningViewProvider({ dictionary }: DiningViewProviderProps) {
         },
         size
       );
+
+      // Never stack on an already-placed table: the closest free cell to the
+      // viewport center wins, so the new card is immediately detectable.
+      const occupiedRects = canvasTables.map((canvasTable) => ({
+        posX: canvasTable.posX ?? 0,
+        posY: canvasTable.posY ?? 0,
+        ...getTableSizeCells(canvasTable.seatCount),
+      })) satisfies CellRect[];
+      const position = findFreePosition(center, size, occupiedRects);
 
       // Placing an unassigned table onto a section's map assigns it there —
       // the tray is the only home for section-less tables.
@@ -248,8 +278,11 @@ function DiningViewProvider({ dictionary }: DiningViewProviderProps) {
             };
 
       mutatePosition({ tableId: table.id, body });
+
+      // Select the placed table so its outline marks where it landed.
+      setSelectedTableIds([table.id]);
     },
-    [canArrange, selectedSectionId, mutatePosition]
+    [canArrange, selectedSectionId, mutatePosition, canvasTables]
   );
 
   const handleDragEndTable = useCallback(

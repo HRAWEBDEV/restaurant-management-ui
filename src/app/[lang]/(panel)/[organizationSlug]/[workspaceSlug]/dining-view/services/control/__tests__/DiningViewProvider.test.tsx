@@ -107,10 +107,11 @@ function renderDiningView({
 
   vi.mocked(getTables).mockResolvedValue(data);
   vi.mocked(getSections).mockResolvedValue(sectionsResponse);
-  vi.mocked(updateTable).mockImplementation(async (tableId) => {
+  vi.mocked(updateTable).mockImplementation(async (tableId, body) => {
     const table = data.tables.find((row) => row.id === tableId);
 
-    return { table: table ? { ...table } : null };
+    // The engine answers a PATCH with the updated row.
+    return { table: table ? { ...table, ...body } : null };
   });
 
   const permissionStubs = createPermissionsContextValue({ workspaceRole });
@@ -163,6 +164,36 @@ describe("DiningViewProvider", () => {
         { posX: 0, posY: 0, sectionId }
       );
     });
+  });
+
+  it("selects a table right after placing it so the new card is detectable", async () => {
+    renderDiningView();
+
+    fireEvent.click(
+      await screen.findByRole("button", {
+        name: `${dictionary.tray.place} میز ردیف`,
+      })
+    );
+
+    await waitFor(() => {
+      expect(updateTable).toHaveBeenCalled();
+    });
+
+    // The placed table is the selection: its card wrapper carries the state.
+    const canvasCards = screen.getAllByRole("button", {
+      name: dictionary.canvas.select,
+    });
+
+    const hasSelectedCard = canvasCards.some(
+      (card) =>
+        card.closest("div[data-is-selected]")?.getAttribute("data-is-selected") ===
+        "true"
+    );
+
+    expect(hasSelectedCard).toBe(true);
+    expect(
+      screen.getByRole("button", { name: dictionary.tools.removeSelected })
+    ).toBeInTheDocument();
   });
 
   it("keeps a section table's section when placing it", async () => {
