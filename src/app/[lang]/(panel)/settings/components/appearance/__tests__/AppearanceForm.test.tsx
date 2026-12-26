@@ -8,7 +8,10 @@ import settingsFa from "@/internalization/dictionaries/settings/fa.json";
 import shortcutsFa from "@/internalization/dictionaries/shortcuts/fa.json";
 import { DictionaryProvider } from "@/services/DictionaryProvider";
 import { AppearanceProvider } from "../../../services/AppearanceProvider";
-import { APPEARANCE_STORAGE_KEY } from "../../../services/appearance-context";
+import {
+  APPEARANCE_OPTIONS,
+  APPEARANCE_STORAGE_KEY,
+} from "../../../services/appearance-context";
 
 import { AppearanceForm } from "../AppearanceForm";
 
@@ -101,7 +104,7 @@ describe("AppearanceForm", () => {
   it("renders the accent swatches with the default palette pressed", () => {
     const { unmount } = renderForm();
 
-    for (const value of ["sky", "purple", "green"] as const) {
+    for (const value of APPEARANCE_OPTIONS.accent.values) {
       expect(
         screen.getByRole("button", {
           name: sharedFa.appearance.options.accent[value],
@@ -136,6 +139,50 @@ describe("AppearanceForm", () => {
       }),
     ).toHaveAttribute("aria-pressed", "true");
     expect(document.documentElement.dataset.accent).toBe("green");
+    unmount();
+  });
+
+  it("marks a stored shadcn palette accent as pressed", () => {
+    window.localStorage.setItem(
+      APPEARANCE_STORAGE_KEY,
+      JSON.stringify({ accent: "orange" }),
+    );
+
+    const { unmount } = renderForm();
+
+    expect(
+      screen.getByRole("button", {
+        name: sharedFa.appearance.options.accent.orange,
+      }),
+    ).toHaveAttribute("aria-pressed", "true");
+    expect(document.documentElement.dataset.accent).toBe("orange");
+    unmount();
+  });
+
+  it("stores a selected shadcn palette accent", () => {
+    const { unmount } = renderForm();
+
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: sharedFa.appearance.options.accent.blue,
+      }),
+    );
+
+    expect(document.documentElement.dataset.accent).toBe("blue");
+    expect(getStoredAppearanceSettings()).toEqual({
+      accent: "blue",
+      richHeader: "off",
+    });
+    expect(
+      screen.getByRole("button", {
+        name: sharedFa.appearance.options.accent.blue,
+      }),
+    ).toHaveAttribute("aria-pressed", "true");
+    expect(
+      screen.getByRole("button", {
+        name: sharedFa.appearance.options.accent.sky,
+      }),
+    ).toHaveAttribute("aria-pressed", "false");
     unmount();
   });
 

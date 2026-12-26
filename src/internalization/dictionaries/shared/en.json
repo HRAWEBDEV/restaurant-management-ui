@@ -78,8 +78,14 @@
       "accent": {
         "label": "Primary color",
         "sky": "Sky",
-        "purple": "Purple",
-        "green": "Green"
+        "blue": "Blue",
+        "zinc": "Zinc",
+        "red": "Red",
+        "rose": "Rose",
+        "orange": "Orange",
+        "yellow": "Yellow",
+        "green": "Green",
+        "purple": "Purple"
       },
       "richHeader": {
         "label": "Rich header color",

@@ -27,8 +27,14 @@ const THEME_TAB_ICONS: Record<ThemeTabValue, typeof SunIcon> = {
 
 const ACCENT_VALUES: AppearanceSettings["accent"][] = [
   "sky",
-  "purple",
+  "blue",
+  "zinc",
+  "red",
+  "rose",
+  "orange",
+  "yellow",
   "green",
+  "purple",
 ];
 
 const ACCENT_SWATCH_BACKGROUND_CLASSES: Record<
@@ -36,8 +42,14 @@ const ACCENT_SWATCH_BACKGROUND_CLASSES: Record<
   string
 > = {
   sky: "bg-[var(--palette-sky)]",
-  purple: "bg-[var(--palette-purple)]",
+  blue: "bg-[var(--palette-blue)]",
+  zinc: "bg-[var(--palette-zinc)]",
+  red: "bg-[var(--palette-red)]",
+  rose: "bg-[var(--palette-rose)]",
+  orange: "bg-[var(--palette-orange)]",
+  yellow: "bg-[var(--palette-yellow)]",
   green: "bg-[var(--palette-green)]",
+  purple: "bg-[var(--palette-purple)]",
 };
 
 const ACCENT_SWATCH_FOREGROUND_CLASSES: Record<
@@ -45,8 +57,14 @@ const ACCENT_SWATCH_FOREGROUND_CLASSES: Record<
   string
 > = {
   sky: "text-[var(--palette-sky-foreground)]",
-  purple: "text-[var(--palette-purple-foreground)]",
+  blue: "text-[var(--palette-blue-foreground)]",
+  zinc: "text-[var(--palette-zinc-foreground)]",
+  red: "text-[var(--palette-red-foreground)]",
+  rose: "text-[var(--palette-rose-foreground)]",
+  orange: "text-[var(--palette-orange-foreground)]",
+  yellow: "text-[var(--palette-yellow-foreground)]",
   green: "text-[var(--palette-green-foreground)]",
+  purple: "text-[var(--palette-purple-foreground)]",
 };
 
 function AppearanceForm({ className, ...props }: React.ComponentProps<"div">) {

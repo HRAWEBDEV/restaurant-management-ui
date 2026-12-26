@@ -78,8 +78,14 @@
       "accent": {
         "label": "رنگ اصلی",
         "sky": "آسمانی",
-        "purple": "بنفش",
-        "green": "سبز"
+        "blue": "آبی",
+        "zinc": "خاکستری",
+        "red": "قرمز",
+        "rose": "صورتی",
+        "orange": "نارنجی",
+        "yellow": "زرد",
+        "green": "سبز",
+        "purple": "بنفش"
       },
       "richHeader": {
         "label": "هدر رنگی",

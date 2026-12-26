@@ -135,6 +135,18 @@
   --foreground: oklch(0.145 0 0);
   --palette-sky: oklch(0.5 0.134 242.749);
   --palette-sky-foreground: oklch(0.977 0.013 236.62);
+  --palette-blue: oklch(0.546 0.245 262.881);
+  --palette-blue-foreground: oklch(0.97 0.014 254.604);
+  --palette-zinc: oklch(0.396 0.041 257.287);
+  --palette-zinc-foreground: oklch(0.985 0 0);
+  --palette-red: oklch(0.577 0.245 27.325);
+  --palette-red-foreground: oklch(0.971 0.013 17.38);
+  --palette-rose: oklch(0.586 0.253 17.585);
+  --palette-rose-foreground: oklch(0.969 0.015 12.419);
+  --palette-orange: oklch(0.646 0.222 41.116);
+  --palette-orange-foreground: oklch(0.98 0.016 73.684);
+  --palette-yellow: oklch(0.666 0.179 58.318);
+  --palette-yellow-foreground: oklch(0.987 0.026 102.212);
   --palette-purple: oklch(0.541 0.281 293.009);
   --palette-purple-foreground: oklch(0.985 0.001 293.009);
   --palette-green: oklch(0.596 0.145 163.225);
@@ -179,10 +191,48 @@
   --sidebar-border: oklch(1 0 0 / 10%);
   --sidebar-ring: oklch(0.556 0 0);
   --palette-sky: oklch(0.443 0.11 240.79);
+  --palette-blue: oklch(0.496 0.208 262.881);
+  --palette-zinc: oklch(0.705 0.015 286.067);
+  --palette-zinc-foreground: oklch(0.21 0.006 285.885);
+  --palette-red: oklch(0.527 0.208 27.325);
+  --palette-rose: oklch(0.536 0.215 17.585);
+  --palette-orange: oklch(0.596 0.189 41.116);
+  --palette-yellow: oklch(0.795 0.184 86.047);
+  --palette-yellow-foreground: oklch(0.421 0.095 57.708);
   --palette-purple: oklch(0.5 0.23 293.009);
   --palette-green: oklch(0.55 0.12 163.225);
   --table-header-background: color-mix(in oklab, var(--muted) 50%, var(--background));
   --table-row-striped-background: color-mix(in oklab, var(--muted) 30%, var(--background));
+}
+
+html[data-accent="blue"] {
+  --primary: var(--palette-blue);
+  --primary-foreground: var(--palette-blue-foreground);
+}
+
+html[data-accent="zinc"] {
+  --primary: var(--palette-zinc);
+  --primary-foreground: var(--palette-zinc-foreground);
+}
+
+html[data-accent="red"] {
+  --primary: var(--palette-red);
+  --primary-foreground: var(--palette-red-foreground);
+}
+
+html[data-accent="rose"] {
+  --primary: var(--palette-rose);
+  --primary-foreground: var(--palette-rose-foreground);
+}
+
+html[data-accent="orange"] {
+  --primary: var(--palette-orange);
+  --primary-foreground: var(--palette-orange-foreground);
+}
+
+html[data-accent="yellow"] {
+  --primary: var(--palette-yellow);
+  --primary-foreground: var(--palette-yellow-foreground);
 }
 
 html[data-accent="purple"] {

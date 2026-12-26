@@ -6,9 +6,30 @@ export const APPEARANCE_STORAGE_KEY = "appearance";
 
 export const APPEARANCE_OPTIONS = {
   accent: {
-    values: ["sky", "purple", "green"],
+    values: [
+      "sky",
+      "blue",
+      "zinc",
+      "red",
+      "rose",
+      "orange",
+      "yellow",
+      "green",
+      "purple",
+    ],
     default: "sky",
-    apply: (value: "sky" | "purple" | "green") => {
+    apply: (
+      value:
+        | "sky"
+        | "blue"
+        | "zinc"
+        | "red"
+        | "rose"
+        | "orange"
+        | "yellow"
+        | "green"
+        | "purple",
+    ) => {
       document.documentElement.dataset.accent = value;
     },
   },
