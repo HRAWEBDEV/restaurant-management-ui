@@ -376,8 +376,8 @@ const availabilityWindow = {
   id: "e3c9a4f2-0000-4000-8000-000000000003",
   menuItemId: item.id,
   daysOfWeek: [0, 5],
-  startTime: "22:00",
-  endTime: "02:00",
+  startTime: "22:00:00",
+  endTime: "02:00:00",
   effectiveFrom: "2026-03-20",
   effectiveUntil: null,
   createdAt: "2026-01-01T00:00:00.000Z",
@@ -385,10 +385,32 @@ const availabilityWindow = {
 };
 
 describe("availabilityWindowSchema", () => {
+  it("normalizes the engine's Postgres time (HH:MM:SS) to HH:MM", () => {
+    expect(availabilityWindowSchema.parse(availabilityWindow)).toEqual({
+      ...availabilityWindow,
+      startTime: "22:00",
+      endTime: "02:00",
+    });
+  });
+
+  it("accepts an already-normalized HH:MM time", () => {
+    expect(
+      availabilityWindowSchema.parse({
+        ...availabilityWindow,
+        startTime: "22:00",
+        endTime: "02:00",
+      })
+    ).toEqual({
+      ...availabilityWindow,
+      startTime: "22:00",
+      endTime: "02:00",
+    });
+  });
+
   it("parses a window with an overnight wrap", () => {
-    expect(availabilityWindowSchema.parse(availabilityWindow)).toEqual(
-      availabilityWindow
-    );
+    const parsed = availabilityWindowSchema.parse(availabilityWindow);
+
+    expect(parsed.startTime > parsed.endTime).toBe(true);
   });
 
   it("rejects a malformed time", () => {

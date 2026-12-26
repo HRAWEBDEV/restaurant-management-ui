@@ -182,18 +182,32 @@ const attachModifierGroupBodySchema = z.object({
   modifierGroupId: z.uuid(),
 });
 
+const TIME_PATTERN = /^([01]\d|2[0-3]):[0-5]\d$/;
+/**
+ * The engine returns Postgres `time` values, which serialize with seconds
+ * ("11:00:00") even though the API contract documents them as `HH:MM`.
+ */
+const ENGINE_TIME_PATTERN = /^([01]\d|2[0-3]):[0-5]\d(?::[0-5]\d)?$/;
+const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
+
+/** Postgres `time` normalization: trim the engine's seconds back to `HH:MM`. */
+function engineTimeToHHMM(time: string): string {
+  return time.slice(0, 5);
+}
+
 /**
  * Mirrors the engine's availability window. `daysOfWeek` is a list of 0–6
- * integers (0 = Sunday); `startTime`/`endTime` are `HH:MM` (an end before
- * the start is an overnight wrap); the effective range holds `YYYY-MM-DD`
+ * integers (0 = Sunday); `startTime`/`endTime` arrive as Postgres `time`
+ * strings ("11:00:00") and are normalized to `HH:MM` (an end before the
+ * start is an overnight wrap); the effective range holds `YYYY-MM-DD`
  * dates as plain strings.
  */
 const availabilityWindowSchema = z.object({
   id: z.uuid(),
   menuItemId: z.uuid(),
   daysOfWeek: z.array(z.number().int().min(0).max(6)),
-  startTime: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/),
-  endTime: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/),
+  startTime: z.string().regex(ENGINE_TIME_PATTERN).transform(engineTimeToHHMM),
+  endTime: z.string().regex(ENGINE_TIME_PATTERN).transform(engineTimeToHHMM),
   effectiveFrom: z.string().nullable(),
   effectiveUntil: z.string().nullable(),
   createdAt: z.string(),
@@ -208,9 +222,6 @@ const availabilityWindowsResponseSchema = z.object({
 const availabilityWindowResponseSchema = z.object({
   window: availabilityWindowSchema.nullable(),
 });
-
-const TIME_PATTERN = /^([01]\d|2[0-3]):[0-5]\d$/;
-const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 
 const createAvailabilityWindowBodySchema = z.object({
   daysOfWeek: z.array(z.number().int().min(0).max(6)).min(1),
