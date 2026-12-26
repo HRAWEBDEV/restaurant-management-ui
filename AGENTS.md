@@ -30,6 +30,7 @@ Full reference: `docs/design-system.md`. The `ui-guidelines` skill (`.opencode/s
 - **i18n** — no user-facing string literals in JSX; dictionary namespaces only (`src/internalization/dictionaries/`), loaders are server-only; `fa` dates via `date-fns-jalali` / `@daypicker/persian`.
 - **Icon buttons need tooltips** — every icon-only button is wrapped in `Tooltip` → `TooltipTrigger render={<Button/>}` → `TooltipContent` (`src/components/ui/tooltip`) with text matching its localized `aria-label`; never a `title` attribute.
 - **Row actions use the vertical ellipsis** — the row-action menu trigger is `EllipsisVerticalIcon` (lucide), never the horizontal `EllipsisIcon`.
+- **Switch is always LTR** — `Switch` (`src/components/ui/switch.tsx`) renders its own `dir="ltr"` wrapper (the thumb's translate is physical and would overflow the track in RTL `fa`); never pass a `dir` prop per usage.
 - **Loading state** — page-level loads never swap the page for a `Spinner`: render `<LinearLoading />` (`src/components/linear-loading.tsx`) at the top of the page content, keep filters `disabled` while pending, and show the table with skeleton rows; the empty/error states still replace content once loading settles. Spinners stay for in-place feedback (buttons, dialogs).
 - **Verification gate** — `npm run lint` → `npx tsc --noEmit` → `npm run test:run` before declaring UI work done.
 

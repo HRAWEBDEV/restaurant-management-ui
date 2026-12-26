@@ -456,7 +456,6 @@ function UserForm({ className, ...props }: React.ComponentProps<"div">) {
               control={passwordForm.control}
               render={({ field }) => (
                 <Switch
-                  dir="ltr"
                   checked={field.value}
                   onCheckedChange={field.onChange}
                   aria-label={passwordDictionary.revokeOtherSessions.label}

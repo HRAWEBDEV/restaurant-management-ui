@@ -286,7 +286,6 @@ function CreateOrganizationUserDialog({
                   </span>
                 </div>
                 <Switch
-                  dir="ltr"
                   checked={joinWorkspace}
                   onCheckedChange={setJoinWorkspace}
                   aria-label={create.joinWorkspace.label}

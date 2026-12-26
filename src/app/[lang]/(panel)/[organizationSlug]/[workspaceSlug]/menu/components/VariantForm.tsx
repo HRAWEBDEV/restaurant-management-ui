@@ -16,6 +16,7 @@ import { Button } from "@/components/ui/button";
 import { DialogFooter } from "@/components/ui/dialog";
 import {
   Field,
+  FieldContent,
   FieldDescription,
   FieldError,
   FieldGroup,
@@ -24,7 +25,7 @@ import {
 import { CurrencyInput } from "@/components/currency-input";
 import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
-import { Checkbox } from "@/components/ui/checkbox";
+import { Switch } from "@/components/ui/switch";
 
 import { createVariantFormSchema } from "../schemas/catalog-item-schema";
 import type {
@@ -228,23 +229,27 @@ function VariantForm({
             <FieldError errors={[form.formState.errors.priceDelta]} />
           ) : null}
         </Field>
-        <Field>
-          <FieldLabel htmlFor="menu-item-variant-default">
-            {formDictionary.isDefault.label}
-          </FieldLabel>
+        <Field orientation="horizontal">
+          <FieldContent>
+            <FieldLabel htmlFor="menu-item-variant-default">
+              {formDictionary.isDefault.label}
+            </FieldLabel>
+            <FieldDescription>
+              {formDictionary.isDefault.hint}
+            </FieldDescription>
+          </FieldContent>
           <Controller
             control={form.control}
             name="isDefault"
             render={({ field }) => (
-              <Checkbox
+              <Switch
                 id="menu-item-variant-default"
                 checked={field.value}
-                onCheckedChange={(checked) => field.onChange(checked === true)}
+                onCheckedChange={field.onChange}
                 disabled={mutation.isPending}
               />
             )}
           />
-          <FieldDescription>{formDictionary.isDefault.hint}</FieldDescription>
         </Field>
       </FieldGroup>
       <DialogFooter className="shrink-0 border-t p-2">

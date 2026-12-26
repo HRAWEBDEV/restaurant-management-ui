@@ -109,7 +109,7 @@ describe("VariantForm", () => {
       screen.getByLabelText(formDictionary.priceDelta.label)
     ).toBeInTheDocument();
     expect(
-      screen.getByRole("checkbox", { name: formDictionary.isDefault.label })
+      screen.getByRole("switch", { name: formDictionary.isDefault.label })
     ).toBeInTheDocument();
   });
 
