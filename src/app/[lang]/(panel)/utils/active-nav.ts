@@ -18,10 +18,16 @@ function isActiveNavUrl(pathname: string, url: string): boolean {
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
-function findActiveNavTitle(
+type ActiveNavTrail = {
+  /** Parent nav item when the active item is a sub item, null for flat items. */
+  group: NavMainItem | null;
+  item: NavMainItem;
+};
+
+function findActiveNavTrail(
   items: NavMainItem[],
   pathname: string,
-): string | null {
+): ActiveNavTrail | null {
   for (const item of items) {
     if (item.items?.length) {
       const activeSubItem = item.items.find((subItem) =>
@@ -29,18 +35,26 @@ function findActiveNavTitle(
       );
 
       if (activeSubItem) {
-        return activeSubItem.title;
+        return { group: item, item: activeSubItem };
       }
 
       continue;
     }
 
     if (isActiveNavUrl(pathname, item.url)) {
-      return item.title;
+      return { group: null, item };
     }
   }
 
   return null;
 }
 
-export { findActiveNavTitle, isActiveNavUrl, resolveNavItemHref };
+function findActiveNavTitle(
+  items: NavMainItem[],
+  pathname: string,
+): string | null {
+  return findActiveNavTrail(items, pathname)?.item.title ?? null;
+}
+
+export type { ActiveNavTrail };
+export { findActiveNavTitle, findActiveNavTrail, isActiveNavUrl, resolveNavItemHref };

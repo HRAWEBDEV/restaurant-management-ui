@@ -2,6 +2,7 @@ import { describe, expect, test } from "vitest";
 
 import {
   findActiveNavTitle,
+  findActiveNavTrail,
   isActiveNavUrl,
   resolveNavItemHref,
 } from "../active-nav";
@@ -79,5 +80,29 @@ describe("findActiveNavTitle", () => {
 
   test("returns null when there is no tenant base path", () => {
     expect(findActiveNavTitle(items, "/fa")).toBeNull();
+  });
+});
+
+describe("findActiveNavTrail", () => {
+  test("returns the parent group with the active sub item", () => {
+    expect(findActiveNavTrail(items, "/fa/org-1/ws-1/floor/tables")).toEqual({
+      group: items[0],
+      item: items[0].items?.[1],
+    });
+  });
+
+  test("returns a null group for flat items", () => {
+    expect(findActiveNavTrail(items, "/fa/org-1/ws-1/reservations")).toEqual({
+      group: null,
+      item: items[1],
+    });
+  });
+
+  test("returns null when nothing matches", () => {
+    expect(findActiveNavTrail(items, "/fa/org-1/ws-1/unknown")).toBeNull();
+  });
+
+  test("returns null when there is no tenant base path", () => {
+    expect(findActiveNavTrail(items, "/fa")).toBeNull();
   });
 });
