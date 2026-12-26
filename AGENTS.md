@@ -73,7 +73,7 @@ Full reference: `docs/design-system.md`. The `ui-guidelines` skill (`.opencode/s
 ## Dining view (`dining-view`)
 
 - First-level workspace page (sibling of `floor/`): one section's floor map per selection, tables placed by drag (`@dnd-kit/react`, snap + restrict modifiers) or click-to-place from the tray; arrangement commits through optimistic `updateTable` calls gated by `floor:table:update`.
-- **`posX`/`posY` are grid cells, not pixels** — a frontend convention on top of the engine, documented in `dining-view/utils/canvas-coordinates.ts`. Cell size is `GRID_CELL_PX` (30px); the canvas renders `direction: ltr` because cell coordinates are physical, and card positions live on the CSS `translate` property so dnd-kit's drag `transform` composes with them.
+- **`posX`/`posY` are grid cells, not pixels** — a frontend convention on top of the engine, documented in `dining-view/utils/canvas-coordinates.ts`. Cell size is `GRID_CELL_PX` (30px); the canvas **and its scroll wrapper** render `direction: ltr` because cell coordinates are physical — an RTL scroll container anchors `scrollLeft` to the right edge, which breaks viewport-center placement (same trick as `Switch`), and card positions live on the CSS `translate` property so dnd-kit's drag `transform` composes with them.
 - The engine stores no width/height: canvas size derives from `seatCount` (`utils/table-size.ts`). Removing a table from the map sets `posX`/`posY` to `null` (never `deleteTable`, which archives); placing an unassigned table assigns it to the selected section.
 
 ## i18n (hard-won)

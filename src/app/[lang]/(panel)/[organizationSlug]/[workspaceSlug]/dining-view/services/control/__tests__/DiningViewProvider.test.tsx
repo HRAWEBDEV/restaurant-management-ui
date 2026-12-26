@@ -146,6 +146,15 @@ describe("DiningViewProvider", () => {
     expect(screen.getByText("میز بدون بخش")).toBeInTheDocument();
     // Archived rows never appear anywhere on the page.
     expect(screen.queryByText("بایگانی")).not.toBeInTheDocument();
+
+    // The scroll wrapper itself must be ltr: in an RTL scroll container
+    // scrollLeft anchors to the right edge, which breaks the viewport-center
+    // placement math in the fa locale.
+    const mapSurface = screen.getByRole("application", {
+      name: dictionary.canvas.label,
+    });
+
+    expect(mapSurface.parentElement).toHaveAttribute("dir", "ltr");
   });
 
   it("places a tray table with its position, assigning unassigned ones to the section", async () => {

@@ -16,8 +16,12 @@ import DiningTableCard from "./dining-table-card";
 const LOADING_SKELETON_COUNT = 5;
 
 /**
- * The scrollable floor map: a fixed-cell grid surface rendered `direction:
- * ltr` (cell coordinates are physical), with dnd-kit handling table drags.
+ * The scrollable floor map. The **scroll wrapper** is `direction: ltr`, not
+ * just the grid surface: in an RTL scroll container `scrollLeft` anchors to
+ * the right edge (0 initially, negative leftward), which breaks the
+ * viewport-center math for click-to-place. Same reasoning as the old
+ * alin-cloud dining grid and the `Switch` wrapper — cell coordinates are
+ * physical.
  */
 function DiningCanvas() {
   const {
@@ -38,6 +42,7 @@ function DiningCanvas() {
   return (
     <div
       ref={canvasWrapperRef}
+      dir="ltr"
       style={{ "--grid-size": `${GRID_CELL_PX}px` } as React.CSSProperties}
       className="grow overflow-auto"
     >
