@@ -754,21 +754,33 @@ function ModifierGroupManager({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="flex max-h-[min(90dvh,44rem)] w-[min(56rem,100%)] flex-col gap-0 overflow-hidden p-0">
-        <DialogHeader className="shrink-0 gap-1 border-b px-6 py-4">
+      {/* `sm:max-w` is overridden explicitly: the DialogContent base class
+          sets `sm:max-w-md`, which tailwind-merge cannot dedupe against a
+          `w-*` override. */}
+      <DialogContent className="flex min-h-[min(32rem,80dvh)] max-h-[min(90dvh,44rem)] w-[min(56rem,100%)] sm:max-w-[min(56rem,100%)] flex-col gap-0 overflow-hidden p-0">
+        <DialogHeader className="shrink-0 border-b px-6 py-4">
           <DialogTitle>{group.name}</DialogTitle>
-          <DialogDescription>{manager.subtitle}</DialogDescription>
+          <DialogDescription className="sr-only">
+            {manager.subtitle}
+          </DialogDescription>
         </DialogHeader>
         <Tabs
           defaultValue="modifiers"
           className="flex min-h-0 flex-1 flex-col gap-0"
         >
-          <TabsList className="shrink-0 justify-start rounded-none border-b px-6">
-            <TabsTrigger value="modifiers">
-              {manager.tabs.modifiers}
-            </TabsTrigger>
-            <TabsTrigger value="children">{manager.tabs.children}</TabsTrigger>
-          </TabsList>
+          {/* Centered triggers inside a scrollable wrapper, matching the
+              item editor (auto margins collapse to 0 while overflowing, so
+              the scrolled-out start edge stays reachable). */}
+          <div className="w-full overflow-x-auto pt-3">
+            <TabsList className="mx-auto flex w-max">
+              <TabsTrigger className="w-36 flex-none" value="modifiers">
+                {manager.tabs.modifiers}
+              </TabsTrigger>
+              <TabsTrigger className="w-36 flex-none" value="children">
+                {manager.tabs.children}
+              </TabsTrigger>
+            </TabsList>
+          </div>
           <TabsContent
             value="modifiers"
             className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-4"
