@@ -58,7 +58,11 @@ function DiningTableCard({ table }: DiningTableCardProps) {
   }
 
   return (
+    // The draggable ref lives on the wrapper, not the button: dnd-kit
+    // applies its drag `transform` to this element, so the selection
+    // outline and shadow travel with the card instead of staying still.
     <div
+      ref={ref}
       data-is-selected={isSelected}
       data-is-dragging={isDragging}
       style={{
@@ -66,10 +70,11 @@ function DiningTableCard({ table }: DiningTableCardProps) {
         height: pxFromCells(size.heightCells),
         translate: `${pxFromCells(table.posX ?? 0)}px ${pxFromCells(table.posY ?? 0)}px`,
       }}
-      className="group/card absolute start-0 top-0 isolate rounded-md p-1 data-[is-selected=true]:outline-2 data-[is-selected=true]:outline-primary data-[is-dragging=true]:z-10 data-[is-dragging=true]:shadow-lg"
+      className={`group/card absolute start-0 top-0 isolate rounded-md p-1 data-[is-selected=true]:outline-2 data-[is-selected=true]:outline-primary data-[is-dragging=true]:z-10 data-[is-dragging=true]:shadow-lg ${
+        canArrange ? "cursor-grab active:cursor-grabbing" : ""
+      }`}
     >
       <Button
-        ref={ref}
         variant="outline"
         aria-label={dictionary.canvas.select}
         disabled={!canArrange}
