@@ -82,7 +82,7 @@ function DiningTableCard({ table }: DiningTableCardProps) {
         aria-label={dictionary.canvas.select}
         disabled={!canArrange}
         onClick={handleClick}
-        className={`flex size-full flex-col justify-center gap-0.5 overflow-hidden rounded-md p-1 text-start data-[is-selected=true]:outline-2 data-[is-selected=true]:outline-primary data-[is-dragging=true]:z-10 data-[is-dragging=true]:shadow-lg ${
+        className={`flex size-full flex-col justify-center gap-0.5 overflow-hidden rounded-md p-1 text-start data-[is-selected=true]:outline-2 data-[is-selected=true]:outline-solid data-[is-selected=true]:outline-primary data-[is-dragging=true]:z-10 data-[is-dragging=true]:shadow-lg ${
           canArrange ? "cursor-grab active:cursor-grabbing" : ""
         }`}
       >
