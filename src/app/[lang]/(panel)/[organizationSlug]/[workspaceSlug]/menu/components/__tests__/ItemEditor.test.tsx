@@ -205,8 +205,11 @@ describe("ItemEditorDialog", () => {
     ).toHaveAttribute("data-active");
     await waitFor(() => {
       expect(
-        screen.getByText(dictionary.editor.soldOut.statusActive)
+        screen.getByText(dictionary.list.status.active)
       ).toBeInTheDocument();
     });
+    expect(
+      screen.getByRole("button", { name: editor.soldOut.mark })
+    ).toBeInTheDocument();
   });
 });

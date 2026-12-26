@@ -11,14 +11,15 @@ import { usePermissions } from "@/app/[lang]/(panel)/services/permissions-contex
 import { cn } from "@/lib/utils";
 import { useDateFns } from "@/hooks/use-date-fns";
 import { useCalendarProps } from "@/hooks/use-calendar-props";
-import { Badge } from "@/components/ui/badge";
+import {
+  Alert,
+  AlertAction,
+  AlertDescription,
+  AlertTitle,
+} from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Calendar } from "@/components/ui/calendar";
-import {
-  Field,
-  FieldDescription,
-  FieldLabel,
-} from "@/components/ui/field";
+import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import {
   Popover,
@@ -160,28 +161,46 @@ function ItemSoldOutPanel({
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-6">
-      <div className="flex items-center gap-2">
-        <Badge variant={item.isSoldOut ? "destructive" : "secondary"}>
+      <Alert variant={item.isSoldOut ? "destructive" : "default"}>
+        {item.isSoldOut ? <PackageXIcon /> : <PackageCheckIcon />}
+        <AlertTitle>
           {item.isSoldOut
             ? dictionary.list.status.soldOut
             : dictionary.list.status.active}
-        </Badge>
-        <span className="text-sm text-muted-foreground">
-          {item.isSoldOut ? soldOut.statusSoldOut : soldOut.statusActive}
-        </span>
-      </div>
-      {item.isSoldOut && item.soldOutUntil !== null ? (
-        <p className="text-sm text-muted-foreground tabular-nums">
-          {soldOut.untilLabel}{" "}
-          {dateFns.format(dateFns.parseISO(item.soldOutUntil), "d MMMM yyyy, HH:mm", {
-            locale: dateFns.locale,
-          })}
-        </p>
-      ) : null}
+        </AlertTitle>
+        {item.isSoldOut && item.soldOutUntil !== null ? (
+          <AlertDescription className="tabular-nums">
+            {soldOut.untilLabel}{" "}
+            {dateFns.format(
+              dateFns.parseISO(item.soldOutUntil),
+              "d MMMM yyyy, HH:mm",
+              { locale: dateFns.locale },
+            )}
+          </AlertDescription>
+        ) : null}
+        {item.isSoldOut && canUpdate ? (
+          <AlertAction>
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              disabled={isPending}
+              onClick={() => restockMutation.mutate()}
+            >
+              {restockMutation.isPending ? (
+                <Spinner />
+              ) : (
+                <PackageCheckIcon />
+              )}
+              {soldOut.restock}
+            </Button>
+          </AlertAction>
+        ) : null}
+      </Alert>
       {canUpdate ? (
         <div className="flex flex-col gap-4">
           <div className="flex flex-wrap items-end gap-3">
-            <Field className="w-44">
+            <Field className="min-w-44 flex-1">
               <FieldLabel htmlFor="sold-out-date">
                 {soldOut.soldOutDate.label}
               </FieldLabel>
@@ -225,13 +244,8 @@ function ItemSoldOutPanel({
                   />
                 </PopoverContent>
               </Popover>
-              {untilDate ? (
-                <FieldDescription>{soldOut.autoExpiry}</FieldDescription>
-              ) : (
-                <FieldDescription>{soldOut.noExpiry}</FieldDescription>
-              )}
             </Field>
-            <Field className="w-32">
+            <Field className="w-28">
               <FieldLabel htmlFor="sold-out-time">
                 {soldOut.soldOutTime.label}
               </FieldLabel>
@@ -255,26 +269,9 @@ function ItemSoldOutPanel({
               ) : (
                 <PackageXIcon />
               )}
-              {soldOut.mark}
+              {untilDate ? soldOut.markUntil : soldOut.mark}
             </Button>
           </div>
-          {item.isSoldOut ? (
-            <div>
-              <Button
-                type="button"
-                variant="outline"
-                disabled={isPending}
-                onClick={() => restockMutation.mutate()}
-              >
-                {restockMutation.isPending ? (
-                  <Spinner />
-                ) : (
-                  <PackageCheckIcon />
-                )}
-                {soldOut.restock}
-              </Button>
-            </div>
-          ) : null}
         </div>
       ) : null}
     </div>
