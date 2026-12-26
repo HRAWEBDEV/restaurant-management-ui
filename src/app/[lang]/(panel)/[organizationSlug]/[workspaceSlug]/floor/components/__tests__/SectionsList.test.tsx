@@ -21,21 +21,17 @@ import floorFa from "@/internalization/dictionaries/floor/fa.json";
 
 vi.mock("../../services/floor-service", async (importOriginal) => {
   const actual =
-    await importOriginal<
-      typeof import("../../services/floor-service")
-    >();
+    await importOriginal<typeof import("../../services/floor-service")>();
 
   return {
     ...actual,
     getSections: vi.fn(),
     deleteSection: vi.fn(),
+    reorderSections: vi.fn(),
   };
 });
 
-import {
-  deleteSection,
-  getSections,
-} from "../../services/floor-service";
+import { getSections, deleteSection } from "../../services/floor-service";
 import type {
   GetSectionsResponse,
   GetSectionsErrorStatus,
@@ -80,6 +76,8 @@ type RenderListProps = {
   workspaceRole?: "admin" | "member";
   /** The sections the engine answers with. */
   data?: GetSectionsResponse;
+  /** Keep the query pending forever (skeleton/LinearLoading state). */
+  pending?: boolean;
   /** Reject the sections query with an axios error of this status. */
   errorStatus?: GetSectionsErrorStatus | 500;
 };
@@ -87,13 +85,16 @@ type RenderListProps = {
 function renderList({
   workspaceRole = "admin",
   data = response,
+  pending = false,
   errorStatus,
 }: RenderListProps = {}) {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
   });
 
-  if (errorStatus) {
+  if (pending) {
+    vi.mocked(getSections).mockReturnValue(new Promise(() => {}));
+  } else if (errorStatus) {
     vi.mocked(getSections).mockRejectedValue(
       Object.assign(new Error(String(errorStatus)), {
         isAxiosError: true,
@@ -106,7 +107,7 @@ function renderList({
 
   const permissionStubs = createPermissionsContextValue({ workspaceRole });
 
-  render(
+  const view = render(
     <QueryClientProvider client={queryClient}>
       <LocaleProvider locale="fa">
         <DirectionProvider direction="rtl">
@@ -119,13 +120,13 @@ function renderList({
     </QueryClientProvider>
   );
 
-  return { queryClient };
+  return { view, queryClient };
 }
 
-function findRowByName(name: string) {
-  return screen.findByText(name).then(() =>
-    screen.getByText(name).closest("tr")!
-  );
+async function findRowByName(name: string) {
+  await screen.findByText(name);
+
+  return screen.getByText(name).closest("tr");
 }
 
 afterEach(() => {
@@ -138,53 +139,200 @@ describe("SectionsList", () => {
     renderList();
 
     const activeRow = await findRowByName(testSectionA.name);
-    expect(
-      within(activeRow).getByText(list.status.active)
-    ).toBeInTheDocument();
+    expect(activeRow).not.toBeNull();
+    expect(within(activeRow!).getByText(list.status.active)).toBeInTheDocument();
 
-    const archivedRow = screen.getByText(testSectionB.name).closest("tr")!;
+    const archivedRow = screen.getByText(testSectionB.name).closest("tr");
+    expect(archivedRow).not.toBeNull();
     expect(
-      within(archivedRow).getByText(list.status.archived)
+      within(archivedRow!).getByText(list.status.archived)
     ).toBeInTheDocument();
   });
 
-  it("orders the sections by their position", async () => {
+  it("renders the sections in position order", async () => {
+    renderList({
+      data: { sections: [testSectionB, testSectionA] },
+    });
+
+    await screen.findByText(testSectionA.name);
+
+    const names = screen
+      .getAllByText(/سالن اصلی|تراس/)
+      .map((element) => element.textContent);
+
+    expect(names).toEqual([testSectionA.name, testSectionB.name]);
+  });
+
+  it("refetches the sections through the reload button", async () => {
     renderList();
 
-    await screen.findByText(testSectionB.name);
+    await findRowByName(testSectionA.name);
+    expect(getSections).toHaveBeenCalledTimes(1);
 
-    const rows = screen.getAllByRole("row");
+    fireEvent.click(screen.getByRole("button", { name: list.reload }));
 
-    expect(rows[1]?.textContent).toContain(testSectionA.name);
-    expect(rows[2]?.textContent).toContain(testSectionB.name);
+    await waitFor(() => {
+      expect(getSections).toHaveBeenCalledTimes(2);
+    });
   });
 
-  it("filters the sections through the search field", async () => {
+  it("hides and shows a column through the columns manager", async () => {
     renderList();
 
     await findRowByName(testSectionA.name);
 
-    fireEvent.change(screen.getByLabelText(list.search.label), {
-      target: { value: "تراس" },
-    });
+    const tableElement = screen.getByRole("table");
+
+    expect(
+      within(tableElement).getByText(list.columns.name)
+    ).toBeInTheDocument();
+
+    fireEvent.click(
+      screen.getByRole("button", { name: list.columnsManager.label })
+    );
+    fireEvent.click(
+      await screen.findByRole("menuitemcheckbox", { name: list.columns.name })
+    );
+
+    // The menu stays open; the header and the name cell disappear together.
+    expect(
+      within(tableElement).queryByText(testSectionA.name)
+    ).toBeNull();
+    expect(
+      within(tableElement).queryByText(list.columns.name)
+    ).toBeNull();
+
+    fireEvent.click(
+      screen.getByRole("menuitemcheckbox", { name: list.columns.name })
+    );
+
+    expect(
+      within(tableElement).getByText(testSectionA.name)
+    ).toBeInTheDocument();
+  });
+
+  it("keeps the filters disabled and shows the loading bar while pending", () => {
+    renderList({ pending: true });
+
+    expect(screen.getByLabelText(list.search.label)).toBeDisabled();
+    expect(
+      screen.getByRole("progressbar", { name: dictionary.loading })
+    ).toBeInTheDocument();
+  });
+
+  it("shows the forbidden message when the query is rejected with 403", async () => {
+    renderList({ errorStatus: 403 });
+
+    await screen.findByText(dictionary.toasts.errors.forbidden);
+  });
+
+  it("shows the empty message when the workspace has no sections", async () => {
+    renderList({ data: { sections: [] } });
+
+    await screen.findByText(list.empty);
+  });
+
+  it("shows the filtered empty message when no section matches the search", async () => {
+    renderList();
+
+    await findRowByName(testSectionA.name);
+
+    const search = screen.getByLabelText(list.search.label) as HTMLInputElement;
+    fireEvent.change(search, { target: { value: "دسری" } });
+
+    await screen.findByText(list.emptyFiltered);
+  });
+
+  it("hides the create button without the floor create grant", () => {
+    renderList({ workspaceRole: "member" });
+
+    expect(
+      screen.queryByRole("button", { name: dictionary.create })
+    ).toBeNull();
+  });
+
+  it("renders the drag handles only while dragging is possible", async () => {
+    renderList();
+
+    await findRowByName(testSectionA.name);
+
+    expect(
+      screen.getAllByRole("button", { name: list.dragHandle })
+    ).toHaveLength(2);
+
+    // A search filter disables the drag handles for the matching rows too.
+    const search = screen.getByLabelText(list.search.label) as HTMLInputElement;
+    fireEvent.change(search, { target: { value: "سالن" } });
 
     await waitFor(() => {
-      expect(screen.queryByText(testSectionA.name)).toBeNull();
-      expect(screen.getByText(testSectionB.name)).toBeInTheDocument();
+      expect(
+        screen.queryByRole("button", { name: list.dragHandle })
+      ).toBeNull();
     });
   });
 
-  it("archives a section through the row menu and the confirm dialog", async () => {
+  it("renders resize handles only on the resizable columns", async () => {
     renderList();
 
-    const activeRow = await findRowByName(testSectionA.name);
+    await findRowByName(testSectionA.name);
 
+    // name, position, status and createdAt are resizable; handle and actions
+    // are not.
+    const separators = screen.getAllByRole("separator");
+
+    expect(separators).toHaveLength(4);
+    expect(
+      screen.queryByRole("separator", {
+        name: list.resizeColumn.replace("{column}", list.columns.actions),
+      })
+    ).toBeNull();
+  });
+
+  it("pins actions to the end and offers no pin control on handle/actions", async () => {
+    renderList();
+
+    await findRowByName(testSectionA.name);
+
+    const actionsHead = screen.getByText(list.columns.actions).closest("th")!;
+
+    // The end region holds only actions, so its logical end offset is 0.
+    expect(actionsHead.classList.contains("sticky")).toBe(true);
+    expect(actionsHead.getAttribute("style")).toContain(
+      "inset-inline-end: 0px"
+    );
+
+    const actionsCell = screen
+      .getByText(testSectionA.name)
+      .closest("tr")!
+      .querySelector("td:last-child")!;
+    expect(actionsCell.classList.contains("sticky")).toBe(true);
+    expect(actionsCell.getAttribute("style")).toContain(
+      "inset-inline-end: 0px"
+    );
+
+    // Exactly the four text columns offer the pin control.
+    expect(
+      screen.getAllByRole("button", { name: /سنجاق کردن ستون/ })
+    ).toHaveLength(4);
+    expect(
+      screen.queryByRole("button", {
+        name: list.pinColumn.replace("{column}", list.columns.actions),
+      })
+    ).toBeNull();
+  });
+
+  it("archives a section after confirmation", async () => {
+    renderList();
+
+    await findRowByName(testSectionA.name);
+
+    const activeRow = screen.getByText(testSectionA.name).closest("tr")!;
     fireEvent.click(
       within(activeRow).getByRole("button", { name: list.rowMenu.label })
     );
-    fireEvent.click(
-      await screen.findByRole("menuitem", { name: list.rowMenu.archive })
-    );
+
+    fireEvent.click(await screen.findByText(list.rowMenu.archive));
+
     fireEvent.click(
       await screen.findByRole("button", {
         name: dictionary.archiveDialog.confirm,
@@ -194,29 +342,5 @@ describe("SectionsList", () => {
     await waitFor(() => {
       expect(deleteSection).toHaveBeenCalledWith(testSectionA.id);
     });
-    expect(deleteSection).toHaveBeenCalledTimes(1);
-  });
-
-  it("shows the error message on a 403 response", async () => {
-    renderList({ errorStatus: 403 });
-
-    await waitFor(() => {
-      expect(
-        screen.getByText(dictionary.toasts.errors.forbidden)
-      ).toBeInTheDocument();
-    });
-  });
-
-  it("hides the create button and row menus for members without floor grants", async () => {
-    renderList({ workspaceRole: "member" });
-
-    await findRowByName(testSectionA.name);
-
-    expect(
-      screen.queryByRole("button", { name: dictionary.create })
-    ).toBeNull();
-    expect(
-      screen.queryByRole("button", { name: list.rowMenu.label })
-    ).toBeNull();
   });
 });

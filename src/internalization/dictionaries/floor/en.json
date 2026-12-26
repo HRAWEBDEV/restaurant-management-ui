@@ -34,6 +34,7 @@
       },
       "empty": "No sections have been created yet.",
       "emptyFiltered": "No sections match these filters.",
+      "dragHandle": "Move section",
       "rowMenu": {
         "label": "Section actions",
         "edit": "Edit",
@@ -65,6 +66,7 @@
       "created": "Section created.",
       "updated": "Section updated.",
       "archived": "Section archived.",
+      "reordered": "Section order saved.",
       "errors": {
         "nameConflict": "This name already exists.",
         "notFound": "The item was not found; the list was refreshed.",

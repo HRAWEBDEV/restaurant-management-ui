@@ -13,6 +13,7 @@ import {
 } from "../schemas/floor-table-schema";
 import type {
   CreateSectionBody,
+  FloorSection,
   UpdateSectionBody,
 } from "../schemas/floor-section-schema";
 import type {
@@ -245,6 +246,24 @@ async function deleteSection(
   return sectionResponseSchema.parse(data);
 }
 
+type ReorderSectionsInput = Array<Pick<FloorSection, "id" | "position">>;
+
+/**
+ * The engine has no bulk reorder operation for sections: the new order is
+ * persisted through one `updateSection` call per moved row, each carrying its
+ * new position (positions become 0..n-1 across the full workspace list,
+ * archived ones included — the same semantics as the categories reorder).
+ * `Promise.all` settles together; any failure rejects and the caller
+ * invalidates the list query so the server order is restored.
+ */
+async function reorderSections(input: ReorderSectionsInput): Promise<void> {
+  await Promise.all(
+    input.map((section) =>
+      updateSection(section.id, { position: section.position })
+    )
+  );
+}
+
 async function getTables(): Promise<GetTablesResponse> {
   const { data } = await api.get(FLOOR_TABLES_PATH);
 
@@ -296,6 +315,7 @@ export type {
   GetSectionsResponse,
   GetTablesErrorStatus,
   GetTablesResponse,
+  ReorderSectionsInput,
   UpdateSectionErrorStatus,
   UpdateSectionResponse,
   UpdateTableErrorStatus,
@@ -318,6 +338,7 @@ export {
   getTablesErrorStatus,
   getUpdateSectionErrorStatus,
   getUpdateTableErrorStatus,
+  reorderSections,
   sectionResponseSchema,
   sectionsResponseSchema,
   tableResponseSchema,

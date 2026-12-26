@@ -12,10 +12,14 @@ import {
   useTable,
 } from "@tanstack/react-table";
 import type { ReactTable, Row } from "@tanstack/react-table";
+import { DragDropProvider } from "@dnd-kit/react";
+import { isSortable, useSortable } from "@dnd-kit/react/sortable";
+import type { DragEndEvent } from "@dnd-kit/react";
 import { Combobox as ComboboxPrimitive } from "@base-ui/react";
 import {
   ArchiveIcon,
   EllipsisVerticalIcon,
+  GripVerticalIcon,
   Loader2Icon,
   PencilIcon,
   PlusIcon,
@@ -87,6 +91,12 @@ import {
   getDeleteSectionErrorStatus,
   getSections,
   getSectionsErrorStatus,
+  getUpdateSectionErrorStatus,
+  reorderSections,
+} from "../services/floor-service";
+import type {
+  GetSectionsResponse,
+  ReorderSectionsInput,
 } from "../services/floor-service";
 import { SectionDialog } from "./SectionDialog";
 
@@ -100,14 +110,15 @@ const STATUS_FILTER_VALUES: StatusFilterValue[] = ["all", "active", "archived"];
 
 const LOADING_ROW_COUNT = 5;
 
-/** Columns that the columns manager can hide (actions stays). */
+/** Columns that the columns manager can hide (drag handle and actions stay). */
 const COLUMN_MANAGER_IDS = ["name", "position", "status", "createdAt"] as const;
 
-/** Fixed width for the actions column, which is not resizable. */
+/** Fixed widths for the two columns that are not resizable. */
+const DRAG_HANDLE_COLUMN_WIDTH = 48;
 const ACTIONS_COLUMN_WIDTH = 64;
 
 /** Columns whose head label and cells render centered content. */
-const CENTERED_COLUMN_IDS = new Set(["actions", "status"]);
+const CENTERED_COLUMN_IDS = new Set(["handle", "actions", "status"]);
 
 /**
  * Per-render state handed to cell renderers through `table.options.meta`,
@@ -117,6 +128,7 @@ type SectionsTableMeta = {
   list: FloorDictionary["sections"]["list"];
   canUpdate: boolean;
   canDelete: boolean;
+  isDragEnabled: boolean;
   onEdit: (section: FloorSection) => void;
   onArchive: (section: FloorSection) => void;
 };
@@ -138,6 +150,15 @@ const helper = createColumnHelper<typeof features, FloorSection>();
  * permissions, callbacks) through the table meta.
  */
 const tableColumns = helper.columns([
+  helper.display({
+    id: "handle",
+    enableResizing: false,
+    enablePinning: false,
+    size: DRAG_HANDLE_COLUMN_WIDTH,
+    // Rendered manually inside SortableSectionRow: the drag handle ref
+    // comes from the row-level `useSortable` call.
+    cell: () => null,
+  }),
   helper.display({
     id: "name",
     size: 220,
@@ -293,19 +314,52 @@ function SectionActionsCell({
 }
 
 /**
- * Row renderer through the TanStack cell model, with sticky pinned cells.
+ * Row renderer with the sortable wiring at the row level: the drag-handle
+ * column is rendered manually (its ref comes from `useSortable`), every
+ * other cell goes through the TanStack cell model with sticky pinned cells.
  */
-function SectionRow({
+function SortableSectionRow({
   row,
   table,
 }: {
   row: Row<typeof features, FloorSection>;
   table: ReactTable<typeof features, FloorSection>;
 }) {
+  const meta = row.table.options.meta as SectionsTableMeta;
+  const list = meta.list;
+  const { ref, handleRef, isDragging } = useSortable({
+    id: row.original.id,
+    index: row.index,
+    type: "section",
+    disabled: !meta.isDragEnabled,
+  });
+
   return (
-    <TableRow className="divide-x bg-background">
+    <TableRow
+      ref={ref}
+      className="divide-x bg-background"
+      style={{ opacity: isDragging ? 0.5 : undefined }}
+    >
       {row.getVisibleCells().map((cell) => {
         const pinned = cell.column.getIsPinned();
+
+        // The drag handle cell is wired to the row-level sortable handle.
+        if (cell.column.id === "handle") {
+          return (
+            <TableCell key={cell.id} className="text-center bg-inherit">
+              {meta.isDragEnabled ? (
+                <button
+                  type="button"
+                  ref={handleRef}
+                  className="inline-flex cursor-grab text-muted-foreground active:cursor-grabbing"
+                  aria-label={list.dragHandle}
+                >
+                  <GripVerticalIcon className="size-4" />
+                </button>
+              ) : null}
+            </TableCell>
+          );
+        }
 
         return (
           <TableCell
@@ -333,6 +387,18 @@ function SectionRow({
       })}
     </TableRow>
   );
+}
+
+/**
+ * Moves one id between two indexes of the full id list — the reorder then
+ * assigns positions 0..n-1 over this order (archived sections included).
+ */
+function moveIds(ids: string[], fromIndex: number, toIndex: number): string[] {
+  const next = [...ids];
+  const [moved] = next.splice(fromIndex, 1);
+  next.splice(toIndex, 0, moved);
+
+  return next;
 }
 
 function getStatusFilterLabel(
@@ -378,6 +444,7 @@ function SectionsList({ dictionary, className, ...props }: SectionsListProps) {
 
   const search = searchQuery.trim().toLowerCase();
   const isFilterActive = statusFilter !== "all" || search !== "";
+  const isDragEnabled = canUpdate && !isFilterActive && !isLoading && !isError;
 
   const visibleSections = React.useMemo(() => {
     if (sections === null) return [];
@@ -426,6 +493,85 @@ function SectionsList({ dictionary, className, ...props }: SectionsListProps) {
     },
   });
 
+  const reorderMutation = useMutation({
+    mutationFn: (input: ReorderSectionsInput) => reorderSections(input),
+    onSuccess: () => {
+      toast.success(dictionary.toasts.reordered);
+    },
+    onError: (reorderError) => {
+      const status = getUpdateSectionErrorStatus(reorderError);
+
+      if (status === 404) {
+        toast.error(dictionary.toasts.errors.notFound);
+      } else if (status === 403) {
+        toast.error(dictionary.toasts.errors.forbidden);
+      } else {
+        toast.error(dictionary.toasts.errors.generic);
+      }
+
+      // A rejected reorder never silently keeps the optimistic order.
+      queryClient.invalidateQueries({ queryKey: [FLOOR_SECTIONS_PATH] });
+    },
+  });
+
+  function handleDragEnd(event: DragEndEvent) {
+    if (event.canceled || sections === null) return;
+
+    // With optimistic sorting (on by default) source and target refer to the
+    // same element during a drag — the move is read from the source's
+    // initialIndex → index delta instead of comparing ids.
+    const { source } = event.operation;
+
+    if (!isSortable(source)) return;
+
+    const { initialIndex, index } = source;
+
+    if (initialIndex === index) return;
+
+    // The list is position ordered (dragging is disabled while filters are
+    // active, so the visible rows are the whole workspace list), and the new
+    // positions are 0..n-1 over that order.
+    const orderedSections = visibleSections;
+    const nextIds = moveIds(
+      orderedSections.map((section) => section.id),
+      initialIndex,
+      index,
+    );
+
+    // Optimistic: commit the new order and positions to the cache, then let
+    // the engine confirm; a failure restores the server order by
+    // invalidation.
+    queryClient.setQueryData<GetSectionsResponse>(
+      [FLOOR_SECTIONS_PATH],
+      (previous) =>
+        previous
+          ? {
+              sections: nextIds.flatMap((id, position) => {
+                const section = previous.sections.find(
+                  (candidate) => candidate.id === id,
+                );
+
+                return section ? [{ ...section, position }] : [];
+              }),
+            }
+          : previous,
+    );
+
+    // The engine has no bulk reorder: only the rows whose position actually
+    // changed are patched, each with its new position.
+    reorderMutation.mutate(
+      nextIds.flatMap((id, position) => {
+        const section = orderedSections.find(
+          (candidate) => candidate.id === id,
+        );
+
+        return section && section.position !== position
+          ? [{ id, position }]
+          : [];
+      }),
+    );
+  }
+
   const statusFilterOptions = React.useMemo(
     () =>
       STATUS_FILTER_VALUES.map((value) => ({
@@ -445,6 +591,7 @@ function SectionsList({ dictionary, className, ...props }: SectionsListProps) {
   );
 
   const headerLabels: Record<string, string> = {
+    handle: list.dragHandle,
     ...list.columns,
   };
 
@@ -467,6 +614,7 @@ function SectionsList({ dictionary, className, ...props }: SectionsListProps) {
       list,
       canUpdate,
       canDelete,
+      isDragEnabled,
       onEdit: setEditSection,
       onArchive: setArchiveTarget,
     },
@@ -622,7 +770,13 @@ function SectionsList({ dictionary, className, ...props }: SectionsListProps) {
                             : "justify-center",
                         )}
                       >
-                        <span>{headerLabels[column.id]}</span>
+                        <span
+                          className={
+                            column.id === "handle" ? "sr-only" : undefined
+                          }
+                        >
+                          {headerLabels[column.id]}
+                        </span>
                         {column.getCanPin() ? (
                           <div
                             className={cn(
@@ -703,9 +857,11 @@ function SectionsList({ dictionary, className, ...props }: SectionsListProps) {
                 </TableCell>
               </TableRow>
             ) : (
-              table.getRowModel().rows.map((row) => (
-                <SectionRow key={row.id} row={row} table={table} />
-              ))
+              <DragDropProvider onDragEnd={handleDragEnd}>
+                {table.getRowModel().rows.map((row) => (
+                  <SortableSectionRow key={row.id} row={row} table={table} />
+                ))}
+              </DragDropProvider>
             )}
           </TableBody>
         </Table>
