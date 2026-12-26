@@ -200,6 +200,37 @@ html[data-accent="green"] {
   }
 }
 
+/**
+ * Always-visible thin scrollbar. Styling the legacy `::-webkit-scrollbar`
+ * pseudo-elements forces a classic scrollbar instead of the platform's
+ * transient overlay one — but Blink disables that styling when
+ * `scrollbar-width`/`scrollbar-color` are set, so the CSSOM fallback is
+ * guarded to engines without the pseudo-elements (Firefox).
+ */
+@utility thin-scrollbar {
+  &::-webkit-scrollbar {
+    width: 8px;
+  }
+
+  &::-webkit-scrollbar-track {
+    background-color: transparent;
+  }
+
+  &::-webkit-scrollbar-thumb {
+    border-radius: 9999px;
+    background-color: var(--border);
+  }
+
+  &::-webkit-scrollbar-thumb:hover {
+    background-color: var(--muted-foreground);
+  }
+
+  @supports not selector(::-webkit-scrollbar) {
+    scrollbar-width: thin;
+    scrollbar-color: var(--border) transparent;
+  }
+}
+
 @layer base {
   * {
     @apply border-border outline-ring/50;
