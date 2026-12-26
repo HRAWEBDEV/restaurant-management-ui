@@ -21,6 +21,7 @@
   },
   "sidebar": {
     "main": {
+      "diningView": "Dining view",
       "floor": "Floor",
       "floorSections": "Sections",
       "floorTables": "Tables",

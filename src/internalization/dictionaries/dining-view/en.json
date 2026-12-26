@@ -1,0 +1,50 @@
+{
+  "title": "Dining view",
+  "loading": "Loading dining view",
+  "section": {
+    "label": "Section",
+    "placeholder": "Select section",
+    "empty": "No sections yet; create a section first to arrange tables.",
+    "createSections": "Create section"
+  },
+  "canvas": {
+    "label": "Floor map",
+    "move": "Move table",
+    "select": "Select table",
+    "emptyHint": "Place tables onto the map from the tray below."
+  },
+  "table": {
+    "seats": "{count} seats",
+    "unassigned": "No section"
+  },
+  "tray": {
+    "show": "Show tables tray",
+    "hide": "Hide tables tray",
+    "place": "Place on map",
+    "empty": "No tables left to place on the map."
+  },
+  "tools": {
+    "removeSelected": "Remove selected tables from the map",
+    "clear": "Clear the map",
+    "reload": "Reload"
+  },
+  "clearDialog": {
+    "title": "Clear this section's map?",
+    "description": "Every table of this section is taken off the map and returns to the tables tray; the tables themselves are not deleted.",
+    "cancel": "Cancel",
+    "confirm": "Clear"
+  },
+  "toasts": {
+    "removed": "Selected tables were taken off the map.",
+    "cleared": "The section map was cleared.",
+    "errors": {
+      "forbidden": "You don't have permission to arrange tables.",
+      "notFound": "Table not found; the list was refreshed.",
+      "generic": "Saving the arrangement failed; the change was rolled back."
+    }
+  },
+  "error": {
+    "title": "Loading the dining view failed",
+    "reload": "Try again"
+  }
+}

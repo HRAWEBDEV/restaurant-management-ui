@@ -1,14 +1,15 @@
 import type { ReactNode, SVGProps } from "react";
 
-import { FLOOR_URL, MENU_URL, SETTINGS_URL } from "./nav-items";
+import { FLOOR_URL, DINING_VIEW_URL, MENU_URL, SETTINGS_URL } from "./nav-items";
 
-import { CogIcon, ChefHatIcon } from "lucide-react";
+import { CogIcon, ChefHatIcon, LayoutGridIcon } from "lucide-react";
 
 import DinningTableIcon from "../components/icons/navigation/DinningTableIcon";
 
 type SvgIconComponent = (props: SVGProps<SVGSVGElement>) => ReactNode;
 
 const navIcons: Record<string, SvgIconComponent> = {
+  [DINING_VIEW_URL]: LayoutGridIcon,
   [FLOOR_URL]: DinningTableIcon,
   [MENU_URL]: ChefHatIcon,
   [SETTINGS_URL]: CogIcon,

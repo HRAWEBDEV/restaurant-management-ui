@@ -3,6 +3,7 @@ import { describe, expect, test } from "vitest";
 import { getNavItems } from "../nav-items";
 
 const labels = {
+  diningView: "نمای سالن",
   floor: "سالن",
   floorSections: "بخش‌ها",
   floorTables: "میزها",
@@ -18,7 +19,16 @@ const labels = {
 };
 
 describe("getNavItems", () => {
-  test("inserts the floor item with its prefixed sub items first", () => {
+  test("leads with the first-level dining view item", () => {
+    const items = getNavItems(labels);
+
+    expect(items[0]).toEqual({
+      title: "نمای سالن",
+      url: "dining-view",
+    });
+  });
+
+  test("inserts the floor item with its prefixed sub items after the dining view", () => {
     const items = getNavItems(labels);
     const floorItem = items.find((item) => item.url === "floor");
 
@@ -31,7 +41,7 @@ describe("getNavItems", () => {
       ],
     });
 
-    expect(items[0].url).toBe("floor");
+    expect(items[1].url).toBe("floor");
   });
 
   test("inserts the menu item with its prefixed sub items before settings", () => {
@@ -72,6 +82,7 @@ describe("getNavItems", () => {
     const items = getNavItems(labels);
 
     expect(items.map((item) => item.url)).toEqual([
+      "dining-view",
       "floor",
       "menu",
       "settings",

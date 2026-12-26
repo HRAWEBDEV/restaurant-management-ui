@@ -21,6 +21,7 @@
   },
   "sidebar": {
     "main": {
+      "diningView": "نمای سالن",
       "floor": "سالن",
       "floorSections": "بخش‌ها",
       "floorTables": "میزها",

@@ -1,0 +1,93 @@
+"use client";
+
+import * as React from "react";
+import { useDraggable } from "@dnd-kit/react";
+import { SnapModifier } from "@dnd-kit/abstract/modifiers";
+import { RestrictToElement } from "@dnd-kit/dom/modifiers";
+
+import { Button } from "@/components/ui/button";
+import { formatTemplate } from "@/lib/format-template";
+
+import { useDiningViewContext } from "../services/control/dining-view-context";
+import { GRID_CELL_PX, pxFromCells } from "../utils/canvas-coordinates";
+import { getTableSizeCells } from "../utils/table-size";
+import type { FloorTable } from "@/app/[lang]/(panel)/[organizationSlug]/[workspaceSlug]/floor/schemas/floor-table-schema";
+
+type DiningTableCardProps = {
+  table: FloorTable;
+};
+
+/**
+ * One table on the floor map. Its position stays on the CSS `translate`
+ * property (not `transform`) so dnd-kit's own drag `transform` composes with
+ * it instead of overwriting it; the map surface is `direction: ltr` because
+ * cell coordinates are physical.
+ */
+function DiningTableCard({ table }: DiningTableCardProps) {
+  const {
+    dictionary,
+    selectedTableIds,
+    onToggleTableSelection,
+    canArrange,
+    canvasRef,
+  } = useDiningViewContext();
+
+  const isSelected = selectedTableIds.some((id) => id === table.id);
+  const size = getTableSizeCells(table.seatCount);
+
+  const { ref, isDragging } = useDraggable({
+    id: table.id,
+    disabled: !canArrange,
+    modifiers: [
+      // eslint-disable-next-line react-hooks/refs -- the canvas element is stable for the whole map
+      RestrictToElement.configure({
+        element() {
+          return canvasRef.current;
+        },
+      }),
+      SnapModifier.configure({ size: GRID_CELL_PX }),
+    ],
+  });
+
+  function handleClick(event: React.MouseEvent<HTMLButtonElement>) {
+    event.stopPropagation();
+    onToggleTableSelection({
+      tableId: table.id,
+      range: event.ctrlKey || event.metaKey,
+    });
+  }
+
+  return (
+    <div
+      data-is-selected={isSelected}
+      data-is-dragging={isDragging}
+      style={{
+        width: pxFromCells(size.widthCells),
+        height: pxFromCells(size.heightCells),
+        translate: `${pxFromCells(table.posX ?? 0)}px ${pxFromCells(table.posY ?? 0)}px`,
+      }}
+      className="group/card absolute start-0 top-0 isolate rounded-md p-1 data-[is-selected=true]:outline-2 data-[is-selected=true]:outline-primary data-[is-dragging=true]:z-10 data-[is-dragging=true]:shadow-lg"
+    >
+      <Button
+        ref={ref}
+        variant="outline"
+        aria-label={dictionary.canvas.select}
+        disabled={!canArrange}
+        onClick={handleClick}
+        className="flex size-full flex-col justify-center gap-0.5 overflow-hidden rounded-md p-0 text-start"
+      >
+        <span className="line-clamp-2 w-full px-1 text-sm leading-tight font-medium">
+          {table.name}
+        </span>
+        <span className="w-full px-1 text-xs leading-none text-muted-foreground">
+          {formatTemplate(dictionary.table.seats, {
+            count: String(table.seatCount),
+          })}
+        </span>
+      </Button>
+    </div>
+  );
+}
+
+export type { DiningTableCardProps };
+export { DiningTableCard as default };

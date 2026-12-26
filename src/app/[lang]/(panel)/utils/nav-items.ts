@@ -1,5 +1,7 @@
 import type { NavMainItem } from "@/components/app-sidebar";
 
+export const DINING_VIEW_URL = "dining-view";
+
 export const FLOOR_URL = "floor";
 
 export const FLOOR_SUB_URLS = ["sections", "tables"] as const;
@@ -42,6 +44,7 @@ const MENU_SUB_LABEL_KEYS: Record<MenuSubUrl, keyof NavItemsLabels> = {
 };
 
 type NavItemsLabels = {
+  diningView: string;
   floor: string;
   floorSections: string;
   floorTables: string;
@@ -57,6 +60,14 @@ type NavItemsLabels = {
 };
 
 function getNavItems(labels: NavItemsLabels): NavMainItem[] {
+  // The dining view is a first-level page: it is the main operating surface
+  // (arranging and following the tables live), so it leads the sidebar before
+  // the configuration groups.
+  const diningViewItem: NavMainItem = {
+    title: labels.diningView,
+    url: DINING_VIEW_URL,
+  };
+
   // Floor pages live one level deeper (floor/<sub>), so sub-item urls carry
   // the parent segment for href resolution and active-state matching.
   const floorItem: NavMainItem = {
@@ -88,7 +99,7 @@ function getNavItems(labels: NavItemsLabels): NavMainItem[] {
     })),
   };
 
-  return [floorItem, menuItem, settingsItem];
+  return [diningViewItem, floorItem, menuItem, settingsItem];
 }
 
 export type { NavItemsLabels };
