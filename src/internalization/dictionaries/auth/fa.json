@@ -89,6 +89,11 @@
       "description": {
         "label": "توضیحات فضای کاری (اختیاری)",
         "placeholder": "فضای کاری پیش‌فرض سازمان"
+      },
+      "currency": {
+        "label": "ارز (اختیاری)",
+        "placeholder": "جستجو و انتخاب ارز…",
+        "notFound": "ارزی با این جستجو یافت نشد."
       }
     },
     "continue": "ادامه",
@@ -109,7 +114,8 @@
       "passwordMin": "رمز عبور باید حداقل ۸ کاراکتر باشد",
       "passwordMax": "رمز عبور حداکثر ۱۲۸ کاراکتر است",
       "organizationNameRequired": "نام سازمان را وارد کنید",
-      "workspaceNameInvalid": "نام فضای کاری حداکثر ۱۰۰ کاراکتر است"
+      "workspaceNameInvalid": "نام فضای کاری حداکثر ۱۰۰ کاراکتر است",
+      "workspaceCurrencyInvalid": "کد ارز معتبر نیست"
     },
     "signIn": {
       "prompt": "قبلاً حساب ساخته‌اید؟",

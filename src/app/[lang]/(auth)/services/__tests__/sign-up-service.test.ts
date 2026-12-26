@@ -64,6 +64,7 @@ const input = {
   organizationDescription: "",
   workspaceName: "Main branch",
   workspaceDescription: "",
+  workspaceCurrency: "",
 };
 
 test("maps form values onto the engine create-account contract", () => {
@@ -81,9 +82,24 @@ test("omits the workspace when no workspace name was provided", () => {
     ...input,
     workspaceName: "",
     workspaceDescription: "ignored without a name",
+    workspaceCurrency: "EUR",
   });
 
   expect(body.workspace).toBeUndefined();
+});
+
+test("sends the workspace currency only when one was provided", () => {
+  const withoutCurrency = toCreateAccountBody(input);
+  const withCurrency = toCreateAccountBody({
+    ...input,
+    workspaceCurrency: "EUR",
+  });
+
+  expect(withoutCurrency.workspace).toEqual({ name: "Main branch" });
+  expect(withCurrency.workspace).toEqual({
+    name: "Main branch",
+    currency: "EUR",
+  });
 });
 
 test("posts to the engine create-account endpoint and returns the parsed response", async () => {

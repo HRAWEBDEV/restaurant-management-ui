@@ -89,6 +89,11 @@
       "description": {
         "label": "Workspace description (optional)",
         "placeholder": "The organization's default workspace"
+      },
+      "currency": {
+        "label": "Currency (optional)",
+        "placeholder": "Search and pick a currency…",
+        "notFound": "No currency matches your search."
       }
     },
     "continue": "Continue",
@@ -109,7 +114,8 @@
       "passwordMin": "Password must be at least 8 characters",
       "passwordMax": "Password must be at most 128 characters",
       "organizationNameRequired": "Enter the organization name",
-      "workspaceNameInvalid": "Workspace name must be at most 100 characters"
+      "workspaceNameInvalid": "Workspace name must be at most 100 characters",
+      "workspaceCurrencyInvalid": "Enter a valid currency code"
     },
     "signIn": {
       "prompt": "Already have an account?",

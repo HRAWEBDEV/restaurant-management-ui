@@ -16,11 +16,22 @@ import {
   createAccount,
   getSignUpErrorStatus,
 } from "@/app/[lang]/(auth)/services/sign-up-service";
+import { getCurrencies } from "@/lib/currencies";
+import type { CurrencyOption } from "@/lib/currencies";
 import { cn } from "@/lib/utils";
 import { useLocale } from "@/internalization/locale-context";
 import { useLogin } from "@/hooks/use-login";
+import { Combobox as ComboboxPrimitive } from "@base-ui/react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import {
+  Combobox,
+  ComboboxContent,
+  ComboboxEmpty,
+  ComboboxInput,
+  ComboboxItem,
+  ComboboxList,
+} from "@/components/ui/combobox";
 import {
   Field,
   FieldDescription,
@@ -55,6 +66,7 @@ const DEFAULT_VALUES: SignUpFormValues = {
   organizationDescription: "",
   workspaceName: "",
   workspaceDescription: "",
+  workspaceCurrency: "",
 };
 
 function SignUpForm({
@@ -68,6 +80,20 @@ function SignUpForm({
 
   const signInHref = `/${locale}/sign-in`;
 
+  const currencyOptions = useMemo<CurrencyOption[]>(
+    () => getCurrencies(locale),
+    [locale],
+  );
+
+  const currencyItems = useMemo(
+    () =>
+      ComboboxPrimitive.createItems(currencyOptions, {
+        getValue: (option) => option.code,
+        getLabel: (option) => option.label,
+      }),
+    [currencyOptions],
+  );
+
   const schema = useMemo(
     () =>
       createSignUpFormSchema({
@@ -79,6 +105,7 @@ function SignUpForm({
         passwordMax: dictionary.messages.passwordMax,
         organizationNameRequired: dictionary.messages.organizationNameRequired,
         workspaceNameInvalid: dictionary.messages.workspaceNameInvalid,
+        workspaceCurrencyInvalid: dictionary.messages.workspaceCurrencyInvalid,
       }),
     [dictionary]
   );
@@ -334,6 +361,49 @@ function SignUpForm({
                             placeholder={dictionary.workspace.name.placeholder}
                             aria-invalid={fieldState.invalid}
                           />
+                          {fieldState.invalid && (
+                            <FieldError errors={[fieldState.error]} />
+                          )}
+                        </Field>
+                      )}
+                    />
+                    <Controller
+                      name="workspaceCurrency"
+                      control={form.control}
+                      render={({ field, fieldState }) => (
+                        <Field data-invalid={fieldState.invalid}>
+                          <FieldLabel htmlFor={field.name}>
+                            {dictionary.workspace.currency.label}
+                          </FieldLabel>
+                          <Combobox
+                            items={currencyItems}
+                            value={field.value || null}
+                            onValueChange={(value) => field.onChange(value ?? "")}
+                          >
+                            <ComboboxInput
+                              id={field.name}
+                              placeholder={
+                                dictionary.workspace.currency.placeholder
+                              }
+                              aria-invalid={fieldState.invalid}
+                              showClear
+                            />
+                            <ComboboxContent>
+                              <ComboboxList>
+                                {(option: CurrencyOption) => (
+                                  <ComboboxItem
+                                    key={option.code}
+                                    value={option.code}
+                                  >
+                                    {option.label}
+                                  </ComboboxItem>
+                                )}
+                              </ComboboxList>
+                              <ComboboxEmpty>
+                                {dictionary.workspace.currency.notFound}
+                              </ComboboxEmpty>
+                            </ComboboxContent>
+                          </Combobox>
                           {fieldState.invalid && (
                             <FieldError errors={[fieldState.error]} />
                           )}

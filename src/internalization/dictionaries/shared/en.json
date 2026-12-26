@@ -453,6 +453,12 @@
       },
       "role": {
         "label": "Your role in the workspace"
+      },
+      "currency": {
+        "label": "Currency",
+        "placeholder": "Search and pick a currency…",
+        "notFound": "No currency matches your search.",
+        "hint": "Prices and amounts in this workspace are shown in this currency; leave it empty to use the server default (USD)."
       }
     },
     "roles": {
@@ -462,7 +468,8 @@
   "memberHint": "You need the admin role to edit the workspace details.",
   "messages": {
     "nameRequired": "Enter the workspace name.",
-    "nameTooLong": "The workspace name can be at most 100 characters."
+    "nameTooLong": "The workspace name can be at most 100 characters.",
+    "currencyInvalid": "Enter a valid currency code."
   },
   "createTitle": "Add workspace",
   "createDescription": "Enter a name and description for the new workspace. You will be switched to it after creation.",

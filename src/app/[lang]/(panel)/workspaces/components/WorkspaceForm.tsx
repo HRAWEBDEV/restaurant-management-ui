@@ -9,8 +9,12 @@ import { toast } from "sonner";
 
 import { useActiveWorkspace } from "@/app/[lang]/(panel)/services/active-workspace-context";
 import { usePermissions } from "@/app/[lang]/(panel)/services/permissions-context";
+import { getCurrencies } from "@/lib/currencies";
+import type { CurrencyOption } from "@/lib/currencies";
 import { cn } from "@/lib/utils";
+import { useLocale } from "@/internalization/locale-context";
 import { useDictionary } from "@/services/dictionary-context";
+import { Combobox as ComboboxPrimitive } from "@base-ui/react";
 import { Button } from "@/components/ui/button";
 import {
   AlertDialog,
@@ -23,6 +27,14 @@ import {
   AlertDialogMedia,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import {
+  Combobox,
+  ComboboxContent,
+  ComboboxEmpty,
+  ComboboxInput,
+  ComboboxItem,
+  ComboboxList,
+} from "@/components/ui/combobox";
 import {
   Field,
   FieldDescription,
@@ -65,17 +77,21 @@ function toFormValues(
   return {
     name: workspace?.name ?? "",
     description: workspace?.description ?? "",
+    currency: workspace?.currency ?? "",
   };
 }
 
 /**
  * An empty description means "cleared" and is sent as `null` to the engine.
- * Shared by both modes — the create and update bodies accept the same shape.
+ * An empty currency means "leave the stored currency untouched" and is
+ * omitted. Shared by both modes — the create and update bodies accept the
+ * same shape.
  */
 function toWorkspaceInfoBody(values: WorkspaceInfoFormValues) {
   return {
     name: values.name,
     description: values.description ? values.description : null,
+    ...(values.currency ? { currency: values.currency } : {}),
   };
 }
 
@@ -87,6 +103,7 @@ function WorkspaceForm({
 }: WorkspaceFormProps) {
   const { shared } = useDictionary();
   const dictionary = shared.workspace;
+  const { locale } = useLocale();
   const { activeOrganization, switchToWorkspace } = useActiveWorkspace();
   const { canOrganization, hasPermission } = usePermissions();
   const isCreateMode = workspaceId === null;
@@ -118,11 +135,26 @@ function WorkspaceForm({
     ? hasPermission("workspace", "workspace:update", effectiveRole)
     : false;
 
+  const currencyOptions = useMemo<CurrencyOption[]>(
+    () => getCurrencies(locale),
+    [locale],
+  );
+
+  const currencyItems = useMemo(
+    () =>
+      ComboboxPrimitive.createItems(currencyOptions, {
+        getValue: (option) => option.code,
+        getLabel: (option) => option.label,
+      }),
+    [currencyOptions],
+  );
+
   const schema = useMemo(
     () =>
       createWorkspaceInfoFormSchema({
         nameRequired: dictionary.messages.nameRequired,
         nameTooLong: dictionary.messages.nameTooLong,
+        currencyInvalid: dictionary.messages.currencyInvalid,
       }),
     [dictionary],
   );
@@ -320,6 +352,50 @@ function WorkspaceForm({
                   className="min-h-20"
                   disabled={!isCreateMode && !canEdit}
                 />
+              </Field>
+            )}
+          />
+          <Controller
+            name="currency"
+            control={form.control}
+            render={({ field, fieldState }) => (
+              <Field data-invalid={fieldState.invalid}>
+                <FieldLabel htmlFor={field.name}>
+                  {dictionary.fields.currency.label}
+                </FieldLabel>
+                <Combobox
+                  items={currencyItems}
+                  value={field.value || null}
+                  onValueChange={(value) => field.onChange(value ?? "")}
+                >
+                  <ComboboxInput
+                    id={field.name}
+                    placeholder={dictionary.fields.currency.placeholder}
+                    aria-invalid={fieldState.invalid}
+                    showClear
+                    disabled={!isCreateMode && !canEdit}
+                  />
+                  <ComboboxContent>
+                    <ComboboxList>
+                      {(option: CurrencyOption) => (
+                        <ComboboxItem key={option.code} value={option.code}>
+                          {option.label}
+                        </ComboboxItem>
+                      )}
+                    </ComboboxList>
+                    <ComboboxEmpty>
+                      {dictionary.fields.currency.notFound}
+                    </ComboboxEmpty>
+                  </ComboboxContent>
+                </Combobox>
+                {isCreateMode && (
+                  <FieldDescription>
+                    {dictionary.fields.currency.hint}
+                  </FieldDescription>
+                )}
+                {fieldState.invalid && (
+                  <FieldError errors={[fieldState.error]} />
+                )}
               </Field>
             )}
           />

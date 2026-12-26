@@ -7,6 +7,13 @@ import { z } from "zod";
 const USERNAME_PATTERN = /^[a-zA-Z0-9_.]+$/;
 
 /**
+ * Mirrors the engine's `workspace.currency` validation (`^[A-Z]{3}$`, an
+ * ISO 4217 code). The form field stays a plain string; an empty value means
+ * "not provided" and is omitted from the API payload by the sign-up service.
+ */
+const CURRENCY_PATTERN = /^[A-Z]{3}$/;
+
+/**
  * The full sign-up form, collected across the account and organization tabs.
  * Optional text inputs stay plain strings; an empty string means "not provided"
  * and is omitted from the API payload by the sign-up service.
@@ -21,6 +28,7 @@ const signUpFormSchema = z.object({
   organizationDescription: z.string(),
   workspaceName: z.string().max(100),
   workspaceDescription: z.string(),
+  workspaceCurrency: z.string().regex(CURRENCY_PATTERN).or(z.literal("")),
 });
 
 type SignUpFormMessages = {
@@ -32,6 +40,7 @@ type SignUpFormMessages = {
   passwordMax: string;
   organizationNameRequired: string;
   workspaceNameInvalid: string;
+  workspaceCurrencyInvalid: string;
 };
 
 function createSignUpFormSchema(messages: SignUpFormMessages) {
@@ -56,6 +65,10 @@ function createSignUpFormSchema(messages: SignUpFormMessages) {
     organizationDescription: z.string(),
     workspaceName: z.string().max(100, messages.workspaceNameInvalid),
     workspaceDescription: z.string(),
+    workspaceCurrency: z
+      .string()
+      .regex(CURRENCY_PATTERN, messages.workspaceCurrencyInvalid)
+      .or(z.literal("")),
   });
 }
 

@@ -12,6 +12,7 @@ import metaFa from "@/internalization/dictionaries/meta/fa.json";
 import sharedFa from "@/internalization/dictionaries/shared/fa.json";
 import settingsFa from "@/internalization/dictionaries/settings/fa.json";
 import shortcutsFa from "@/internalization/dictionaries/shortcuts/fa.json";
+import { LocaleProvider } from "@/internalization/LocaleProvider";
 import { DictionaryProvider } from "@/services/DictionaryProvider";
 
 import { ActiveWorkspaceContext } from "@/app/[lang]/(panel)/services/active-workspace-context";
@@ -155,31 +156,33 @@ function Providers({
 
   return (
     <QueryClientProvider client={queryClient}>
-      <DictionaryProvider
-        meta={metaFa}
-        shared={sharedFa}
-        settings={settingsFa}
-        shortcuts={shortcutsFa}
-      >
-        <ActiveWorkspaceContext.Provider
-          value={{
-            activeOrganization: testOrganization,
-            activeWorkspace: testWorkspace,
-            switchToWorkspace,
-          }}
+      <LocaleProvider locale="fa">
+        <DictionaryProvider
+          meta={metaFa}
+          shared={sharedFa}
+          settings={settingsFa}
+          shortcuts={shortcutsFa}
         >
-          <WorkspaceContext.Provider value={workspaceContextValue}>
-            <PermissionsContext.Provider
-              value={createPermissionsContextValue({
-                organizationRole: organizationMemberRole,
-                workspaceRole,
-              })}
-            >
-              {children}
-            </PermissionsContext.Provider>
-          </WorkspaceContext.Provider>
-        </ActiveWorkspaceContext.Provider>
-      </DictionaryProvider>
+          <ActiveWorkspaceContext.Provider
+            value={{
+              activeOrganization: testOrganization,
+              activeWorkspace: testWorkspace,
+              switchToWorkspace,
+            }}
+          >
+            <WorkspaceContext.Provider value={workspaceContextValue}>
+              <PermissionsContext.Provider
+                value={createPermissionsContextValue({
+                  organizationRole: organizationMemberRole,
+                  workspaceRole,
+                })}
+              >
+                {children}
+              </PermissionsContext.Provider>
+            </WorkspaceContext.Provider>
+          </ActiveWorkspaceContext.Provider>
+        </DictionaryProvider>
+      </LocaleProvider>
     </QueryClientProvider>
   );
 }
@@ -239,6 +242,9 @@ describe("WorkspaceForm", () => {
       expect(getInput(container, "description", "textarea")).toHaveValue(
         testWorkspace.description
       );
+      expect(
+        screen.getByLabelText(dictionary.fields.currency.label)
+      ).toHaveValue(`EUR — یورو`);
 
       const slugInput = screen.getByLabelText(dictionary.fields.slug.label);
 
@@ -302,6 +308,7 @@ describe("WorkspaceForm", () => {
         expect(updateWorkspace).toHaveBeenCalledWith("workspace-1", {
           name: "شعبه شمال",
           description: testWorkspace.description,
+          currency: testWorkspace.currency,
         });
       });
     });
@@ -328,6 +335,7 @@ describe("WorkspaceForm", () => {
         expect(updateWorkspace).toHaveBeenCalledWith("workspace-1", {
           name: testWorkspace.name,
           description: null,
+          currency: testWorkspace.currency,
         });
       });
     });
@@ -520,7 +528,7 @@ describe("WorkspaceForm", () => {
   });
 
   describe("create mode", () => {
-    it("renders only the name and description fields for creation", async () => {
+    it("renders the name, description and currency fields for creation", async () => {
       const { container } = render(
         <Providers>
           <WorkspaceForm workspaceId={null} />
@@ -532,6 +540,12 @@ describe("WorkspaceForm", () => {
       });
 
       expect(getInput(container, "description", "textarea")).toHaveValue("");
+      expect(
+        screen.getByLabelText(dictionary.fields.currency.label)
+      ).toHaveValue("");
+      expect(
+        screen.getByText(dictionary.fields.currency.hint)
+      ).toBeInTheDocument();
       expect(
         screen.getByRole("heading", { name: dictionary.createTitle })
       ).toBeInTheDocument();
@@ -591,6 +605,58 @@ describe("WorkspaceForm", () => {
       });
     });
 
+    it("sends the picked currency when creating the workspace", async () => {
+      const createdWorkspace: PanelWorkspace = {
+        ...testWorkspace,
+        id: "workspace-2",
+        name: "شعبه شمال",
+        slug: "north",
+      };
+      vi.mocked(createWorkspace).mockResolvedValue({
+        workspace: createdWorkspace,
+      });
+
+      const { container } = render(
+        <Providers>
+          <WorkspaceForm workspaceId={null} />
+        </Providers>
+      );
+
+      await waitFor(() => {
+        expect(getInput(container, "name")).toHaveValue("");
+      });
+
+      fireEvent.change(getInput(container, "name"), {
+        target: { value: "شعبه شمال" },
+      });
+
+      // Open the currency combobox, filter it and pick the EUR option ("EUR — یورو").
+      fireEvent.mouseDown(
+        screen.getByLabelText(dictionary.fields.currency.label)
+      );
+      fireEvent.change(
+        screen.getByLabelText(dictionary.fields.currency.label),
+        { target: { value: "EUR" } }
+      );
+      const euroOption = await screen.findByRole("option", {
+        name: "EUR — یورو",
+      });
+      fireEvent.click(euroOption);
+
+      fireEvent.click(
+        screen.getByRole("button", { name: dictionary.createSubmit })
+      );
+
+      await waitFor(() => {
+        expect(createWorkspace).toHaveBeenCalledWith({
+          organizationId: "org-1",
+          name: "شعبه شمال",
+          description: null,
+          currency: "EUR",
+        });
+      });
+    });
+
     it("does not create when the name is missing", async () => {
       const { container } = render(
         <Providers>
@@ -627,36 +693,38 @@ describe("WorkspaceForm", () => {
     it("renders nothing without an active organization", () => {
       const { container } = render(
         <QueryClientProvider client={new QueryClient()}>
-          <DictionaryProvider
-            meta={metaFa}
-            shared={sharedFa}
-            settings={settingsFa}
-            shortcuts={shortcutsFa}
-          >
-            <ActiveWorkspaceContext.Provider
-              value={{
-                activeOrganization: null,
-                activeWorkspace: null,
-                switchToWorkspace,
-              }}
+          <LocaleProvider locale="fa">
+            <DictionaryProvider
+              meta={metaFa}
+              shared={sharedFa}
+              settings={settingsFa}
+              shortcuts={shortcutsFa}
             >
-              <WorkspaceContext.Provider
+              <ActiveWorkspaceContext.Provider
                 value={{
-                  workspaces: null,
-                  isLoading: false,
-                  isFetching: false,
-                  isError: false,
-                  isSuccess: true,
+                  activeOrganization: null,
+                  activeWorkspace: null,
+                  switchToWorkspace,
                 }}
               >
-                <PermissionsContext.Provider
-                  value={createPermissionsContextValue()}
+                <WorkspaceContext.Provider
+                  value={{
+                    workspaces: null,
+                    isLoading: false,
+                    isFetching: false,
+                    isError: false,
+                    isSuccess: true,
+                  }}
                 >
-                  <WorkspaceForm workspaceId={null} />
-                </PermissionsContext.Provider>
-              </WorkspaceContext.Provider>
-            </ActiveWorkspaceContext.Provider>
-          </DictionaryProvider>
+                  <PermissionsContext.Provider
+                    value={createPermissionsContextValue()}
+                  >
+                    <WorkspaceForm workspaceId={null} />
+                  </PermissionsContext.Provider>
+                </WorkspaceContext.Provider>
+              </ActiveWorkspaceContext.Provider>
+            </DictionaryProvider>
+          </LocaleProvider>
         </QueryClientProvider>
       );
 

@@ -15,6 +15,13 @@ import { api } from "@/utils/axios";
 const WORKSPACE_MEMBER_ROLES = ["admin", "member"] as const;
 
 /**
+ * The engine validates `workspace.currency` as an ISO 4217 code; the field
+ * is optional in both bodies, and an omitted currency leaves the stored one
+ * (or the `USD` column default) untouched.
+ */
+const CURRENCY_PATTERN = /^[A-Z]{3}$/;
+
+/**
  * Mirrors the engine's workspace entity (`selectWorkspaceSchema` extended
  * with the currency's minor-unit exponent, so clients can scale amounts
  * without their own currency table). Locked to the generated OpenAPI shape
@@ -55,11 +62,13 @@ const createWorkspaceBodySchema = z.object({
   organizationId: z.uuid(),
   name: z.string().min(1).max(100),
   description: z.string().nullable().optional(),
+  currency: z.string().regex(CURRENCY_PATTERN).optional(),
 });
 
 const updateWorkspaceBodySchema = z.object({
   name: z.string().min(1).max(100).optional(),
   description: z.string().nullable().optional(),
+  currency: z.string().regex(CURRENCY_PATTERN).optional(),
 });
 
 const updateWorkspaceMemberRoleBodySchema = z.object({

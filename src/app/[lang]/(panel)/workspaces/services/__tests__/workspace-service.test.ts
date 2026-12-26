@@ -148,6 +148,7 @@ test("posts the engine workspaces endpoint and returns the parsed response", asy
     organizationId: ORGANIZATION_ID,
     name: "Main branch",
     description: "Downtown",
+    currency: "EUR",
   };
   const result = await createWorkspace(input);
 
@@ -172,6 +173,13 @@ test("rejects invalid create workspace input before sending the request", async 
   ).rejects.toThrow();
   await expect(
     createWorkspace({ organizationId: ORGANIZATION_ID, name: "" })
+  ).rejects.toThrow();
+  await expect(
+    createWorkspace({
+      organizationId: ORGANIZATION_ID,
+      name: "Main branch",
+      currency: "US",
+    })
   ).rejects.toThrow();
 
   expect(api.post).not.toHaveBeenCalled();
@@ -266,6 +274,12 @@ test("sends only the provided fields when updating a workspace", async () => {
 test("rejects invalid update workspace input before sending the request", async () => {
   await expect(
     updateWorkspace(WORKSPACE_ID, { name: "" })
+  ).rejects.toThrow();
+  await expect(
+    updateWorkspace(WORKSPACE_ID, { currency: "eur" })
+  ).rejects.toThrow();
+  await expect(
+    updateWorkspace(WORKSPACE_ID, { currency: "EURO" })
   ).rejects.toThrow();
 
   expect(api.patch).not.toHaveBeenCalled();

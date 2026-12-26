@@ -11,6 +11,7 @@ const messages = {
   passwordMax: "Password must be at most 128 characters",
   organizationNameRequired: "Enter the organization name",
   workspaceNameInvalid: "Workspace name must be at most 100 characters",
+  workspaceCurrencyInvalid: "Enter a valid currency code",
 };
 
 const validValues = {
@@ -23,6 +24,7 @@ const validValues = {
   organizationDescription: "",
   workspaceName: "Main branch",
   workspaceDescription: "",
+  workspaceCurrency: "",
 };
 
 test("accepts a valid sign-up payload", () => {
@@ -36,6 +38,37 @@ test("accepts an empty optional username", () => {
   const result = signUpFormSchema.safeParse({ ...validValues, username: "" });
 
   expect(result.success).toBe(true);
+});
+
+test("accepts an ISO 4217 workspace currency code", () => {
+  const result = signUpFormSchema.safeParse({
+    ...validValues,
+    workspaceCurrency: "EUR",
+  });
+
+  expect(result.success).toBe(true);
+});
+
+test("rejects a currency outside the engine's rules with a localized message", () => {
+  const schema = createSignUpFormSchema(messages);
+
+  const lowerCase = schema.safeParse({
+    ...validValues,
+    workspaceCurrency: "eur",
+  });
+  const tooLong = schema.safeParse({
+    ...validValues,
+    workspaceCurrency: "EURO",
+  });
+
+  expect(lowerCase.success).toBe(false);
+  expect(lowerCase.error?.issues[0].message).toBe(
+    messages.workspaceCurrencyInvalid
+  );
+  expect(tooLong.success).toBe(false);
+  expect(tooLong.error?.issues[0].message).toBe(
+    messages.workspaceCurrencyInvalid
+  );
 });
 
 test("rejects a username outside the engine's rules with a localized message", () => {

@@ -63,6 +63,9 @@ function toCreateAccountBody(values: SignUpFormValues) {
             ...(values.workspaceDescription
               ? { description: values.workspaceDescription }
               : {}),
+            ...(values.workspaceCurrency
+              ? { currency: values.workspaceCurrency }
+              : {}),
           },
         }
       : {}),

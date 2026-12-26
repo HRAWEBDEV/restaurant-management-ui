@@ -145,7 +145,43 @@ test("collects both tabs and submits validated values to the service", async () 
     organizationDescription: "",
     workspaceName: "Main branch",
     workspaceDescription: "",
+    workspaceCurrency: "",
   });
+});
+
+test("collects the picked workspace currency and submits it to the service", async () => {
+  createAccount.mockResolvedValueOnce({
+    user: { id: "user-1" },
+    organization: { id: "org-1" },
+    workspace: { id: "ws-1" },
+  });
+
+  renderForm();
+  fillAccountTab();
+  fireEvent.click(screen.getByRole("button", { name: fa.signUp.continue }));
+
+  const organizationName = await screen.findByLabelText(
+    fa.signUp.organization.name.label
+  );
+  fireEvent.change(organizationName, {
+    target: { value: "Bella Vista" },
+  });
+  fireEvent.change(screen.getByLabelText(fa.signUp.workspace.name.label), {
+    target: { value: "Main branch" },
+  });
+
+  // Open the currency combobox, filter it and pick the EUR option ("EUR — یورو").
+  const currencyInput = screen.getByLabelText(fa.signUp.workspace.currency.label);
+  fireEvent.mouseDown(currencyInput);
+  fireEvent.change(currencyInput, { target: { value: "EUR" } });
+  fireEvent.click(
+    await screen.findByRole("option", { name: "EUR — یورو" })
+  );
+
+  fireEvent.click(screen.getByRole("button", { name: fa.signUp.submit }));
+
+  await waitFor(() => expect(createAccount).toHaveBeenCalled());
+  expect(createAccount.mock.calls[0][0].workspaceCurrency).toBe("EUR");
 });
 
 test("returns to the account tab with the back button", async () => {
