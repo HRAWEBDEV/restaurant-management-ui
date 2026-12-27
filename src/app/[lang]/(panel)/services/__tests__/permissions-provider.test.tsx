@@ -325,6 +325,12 @@ describe("PermissionsProvider", () => {
 
     const { getByTestId, queryByRole } = renderPanel(<PermissionsProbe />);
 
+    // probe-success requires the catalog query; the owner fallback resolves
+    // the workspace role before it, so the role probe alone proves nothing.
+    await waitFor(() =>
+      expect(getByTestId("probe-success").textContent).toBe("true")
+    );
+
     await waitFor(() =>
       expect(getByTestId("probe-workspace-role").textContent).toBe("admin")
     );
@@ -388,7 +394,10 @@ describe("PermissionsProvider", () => {
     ).toBe("true");
   });
 
-  test("falls back to false when the active workspace membership is missing", async () => {
+  test("resolves the implicit admin role for organization owners without an explicit workspace membership", async () => {
+    // The engine's workspaceRoleMiddleware short-circuits organization
+    // owners to the workspace admin role before the membership row is read,
+    // so canWorkspace must not deny them when workspaceMembership is null.
     getPermissions.mockResolvedValue(permissionsResponse);
     getWorkspace.mockResolvedValue({
       ...workspaceDetailResponse,
@@ -398,10 +407,45 @@ describe("PermissionsProvider", () => {
     const { getByTestId } = renderPanel(<PermissionsProbe />);
 
     await waitFor(() =>
-      expect(getByTestId("probe-workspace-role").textContent).toBe("none")
+      expect(getByTestId("probe-success").textContent).toBe("true")
     );
 
+    expect(getByTestId("probe-workspace-role").textContent).toBe("admin");
+    expect(getByTestId("probe-can-workspace").textContent).toBe("true");
+  });
+
+  test("does not grant the implicit admin role to organization members", async () => {
+    getPermissions.mockResolvedValue(permissionsResponse);
+    getWorkspace.mockResolvedValue({
+      ...workspaceDetailResponse,
+      workspaceMembership: null,
+    });
+
+    const { getByTestId } = renderPanel(<PermissionsProbe />);
+
+    // The workspaces list feeds the organization role; a plain member holds
+    // no implicit workspace role.
+    setWorkspacesWithMembership("member");
+
+    await waitFor(() =>
+      expect(getByTestId("probe-success").textContent).toBe("true")
+    );
+
+    expect(getByTestId("probe-workspace-role").textContent).toBe("none");
     expect(getByTestId("probe-can-workspace").textContent).toBe("false");
+  });
+
+  test("renders a full page error when the active workspace role lookup fails", async () => {
+    getPermissions.mockResolvedValue(permissionsResponse);
+    getWorkspace.mockRejectedValue(new AxiosError("Network Error"));
+
+    const { getByRole } = renderPanel(<div data-testid="panel">panel</div>);
+
+    expect(
+      await waitFor(() =>
+        getByRole("button", { name: sharedFa.fullScreenError.retry })
+      )
+    ).toBeInTheDocument();
   });
 
   test("signs out when the catalog query fails with 401", async () => {

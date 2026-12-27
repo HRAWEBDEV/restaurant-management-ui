@@ -25,6 +25,7 @@ describe("getNavItems", () => {
     expect(items[0]).toEqual({
       title: "نمای سالن",
       url: "dining-view",
+      permission: "floor:read",
     });
   });
 
@@ -35,6 +36,7 @@ describe("getNavItems", () => {
     expect(floorItem).toEqual({
       title: "سالن",
       url: "floor",
+      permission: "floor:read",
       items: [
         { title: "بخش‌ها", url: "floor/sections" },
         { title: "میزها", url: "floor/tables" },
@@ -51,6 +53,7 @@ describe("getNavItems", () => {
     expect(menuItem).toEqual({
       title: "منو",
       url: "menu",
+      permission: "catalog:read",
       items: [
         { title: "آیتم‌ها", url: "menu/items" },
         { title: "دسته‌بندی‌ها", url: "menu/categories" },

@@ -42,7 +42,7 @@ import {
 } from "@/internalization/locale-context";
 import { localeNames } from "@/internalization/localications";
 
-import { AppSidebar } from "../app-sidebar";
+import { AppSidebar, type NavMainItem } from "../app-sidebar";
 
 const { replace } = vi.hoisted(() => ({ replace: vi.fn() }));
 
@@ -127,8 +127,19 @@ const emptyBookmarksContextValue: BookmarksContextValue = {
   toggleBookmark: () => {},
 };
 
-const permissionsContextValue: PermissionsContextValue =
-  createPermissionsContextValue();
+const navItems: NavMainItem[] = [
+  {
+    title: fa.sidebar.main.diningView,
+    url: "dining-view",
+    permission: "floor:read",
+  },
+  {
+    title: fa.sidebar.main.menu,
+    url: "menu",
+    permission: "catalog:read",
+  },
+  { title: fa.sidebar.main.settings, url: "settings" },
+];
 
 const localeContextValue: LocaleContextValue = {
   locale: "fa",
@@ -142,6 +153,8 @@ type RenderSidebarOptions = {
   activeOrganization?: PanelOrganization | null;
   activeWorkspace?: PanelWorkspace | null;
   direction?: "rtl" | "ltr";
+  permissions?: PermissionsContextValue;
+  navItems?: NavMainItem[];
 };
 
 function TestProviders({
@@ -151,6 +164,7 @@ function TestProviders({
   activeOrganization = null,
   activeWorkspace = null,
   direction = "rtl",
+  permissions = createPermissionsContextValue(),
 }: RenderSidebarOptions & { children: ReactNode }) {
   const queryClient = new QueryClient();
 
@@ -171,7 +185,7 @@ function TestProviders({
                 }}
               >
                 <BookmarksContext.Provider value={emptyBookmarksContextValue}>
-                  <PermissionsContext.Provider value={permissionsContextValue}>
+                  <PermissionsContext.Provider value={permissions}>
                     <DirectionProvider direction={direction}>
                       <SettingsProvider>
                         <SidebarProvider>{children}</SidebarProvider>
@@ -193,6 +207,8 @@ function renderSidebar({
   workspaces = null,
   activeOrganization = null,
   activeWorkspace = null,
+  permissions,
+  navItems,
 }: RenderSidebarOptions = {}) {
   return render(
     <TestProviders
@@ -200,8 +216,9 @@ function renderSidebar({
       workspaces={workspaces}
       activeOrganization={activeOrganization}
       activeWorkspace={activeWorkspace}
+      permissions={permissions}
     >
-      <AppSidebar {...props} />
+      <AppSidebar {...props} navItems={navItems ?? props.navItems} />
     </TestProviders>
   );
 }
@@ -310,4 +327,27 @@ test("renders nothing in the header when no active workspace exists", () => {
   const header = container.querySelector('[data-slot="sidebar-header"]');
   expect(header).toBeDefined();
   expect(header?.children).toHaveLength(0);
+});
+
+test("hides permission-gated nav items the workspace role cannot open", () => {
+  // Workspace members hold no floor or catalog grants in the engine's role
+  // maps, which the permissions stub mirrors; ungated items stay visible.
+  const { unmount } = renderSidebar({
+    permissions: createPermissionsContextValue({ workspaceRole: "member" }),
+    navItems,
+  });
+
+  expect(screen.getByText(fa.sidebar.main.settings)).toBeVisible();
+  expect(screen.queryByText(fa.sidebar.main.diningView)).not.toBeInTheDocument();
+  expect(screen.queryByText(fa.sidebar.main.menu)).not.toBeInTheDocument();
+  unmount();
+});
+
+test("shows permission-gated nav items the workspace role can open", () => {
+  const { unmount } = renderSidebar({ navItems });
+
+  expect(screen.getByText(fa.sidebar.main.diningView)).toBeVisible();
+  expect(screen.getByText(fa.sidebar.main.menu)).toBeVisible();
+  expect(screen.getByText(fa.sidebar.main.settings)).toBeVisible();
+  unmount();
 });

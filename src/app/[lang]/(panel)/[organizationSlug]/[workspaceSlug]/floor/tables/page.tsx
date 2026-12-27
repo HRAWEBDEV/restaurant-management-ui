@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 
 import { isActiveLocale } from "@/internalization/localications";
 import { getDictionary } from "@/internalization/dictionaries/floor/dictionary";
+import { PermissionGate } from "@/app/[lang]/(panel)/components/PermissionGate";
 
 import { TablesList } from "../components/TablesList";
 
@@ -36,9 +37,11 @@ export default async function TablesPage({ params }: TablesPageProps) {
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-4 p-4">
-      <Suspense fallback={null}>
-        <TablesList dictionary={dictionary.tables} />
-      </Suspense>
+      <PermissionGate permission="floor:read">
+        <Suspense fallback={null}>
+          <TablesList dictionary={dictionary.tables} />
+        </Suspense>
+      </PermissionGate>
     </div>
   );
 }

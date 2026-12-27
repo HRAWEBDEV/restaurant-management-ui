@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 
 import { isActiveLocale } from "@/internalization/localications";
 import { getDictionary } from "@/internalization/dictionaries/dining-view/dictionary";
+import { PermissionGate } from "@/app/[lang]/(panel)/components/PermissionGate";
 
 import DiningViewProvider from "./services/control/DiningViewProvider";
 
@@ -35,8 +36,10 @@ export default async function DiningViewPage({ params }: DiningViewPageProps) {
   const dictionary = getDictionary(lang);
 
   return (
-    <Suspense fallback={null}>
-      <DiningViewProvider dictionary={dictionary} />
-    </Suspense>
+    <PermissionGate permission="floor:read">
+      <Suspense fallback={null}>
+        <DiningViewProvider dictionary={dictionary} />
+      </Suspense>
+    </PermissionGate>
   );
 }

@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 
 import { isActiveLocale } from "@/internalization/localications";
 import { getDictionary } from "@/internalization/dictionaries/menu/dictionary";
+import { PermissionGate } from "@/app/[lang]/(panel)/components/PermissionGate";
 
 import { ItemsList } from "../components/ItemsList";
 
@@ -36,9 +37,11 @@ export default async function ItemsPage({ params }: ItemsPageProps) {
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-4 p-4">
-      <Suspense fallback={null}>
-        <ItemsList dictionary={dictionary.items} />
-      </Suspense>
+      <PermissionGate permission="catalog:read">
+        <Suspense fallback={null}>
+          <ItemsList dictionary={dictionary.items} />
+        </Suspense>
+      </PermissionGate>
     </div>
   );
 }

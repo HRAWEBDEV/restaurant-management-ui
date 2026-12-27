@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 
 import { isActiveLocale } from "@/internalization/localications";
 import { getDictionary } from "@/internalization/dictionaries/floor/dictionary";
+import { PermissionGate } from "@/app/[lang]/(panel)/components/PermissionGate";
 
 import { SectionsList } from "../components/SectionsList";
 
@@ -36,9 +37,11 @@ export default async function SectionsPage({ params }: SectionsPageProps) {
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-4 p-4">
-      <Suspense fallback={null}>
-        <SectionsList dictionary={dictionary.sections} />
-      </Suspense>
+      <PermissionGate permission="floor:read">
+        <Suspense fallback={null}>
+          <SectionsList dictionary={dictionary.sections} />
+        </Suspense>
+      </PermissionGate>
     </div>
   );
 }

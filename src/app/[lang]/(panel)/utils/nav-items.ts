@@ -62,17 +62,21 @@ type NavItemsLabels = {
 function getNavItems(labels: NavItemsLabels): NavMainItem[] {
   // The dining view is a first-level page: it is the main operating surface
   // (arranging and following the tables live), so it leads the sidebar before
-  // the configuration groups.
+  // the configuration groups. Its grid reads sections and tables through the
+  // engine's floor:read-gated endpoints.
   const diningViewItem: NavMainItem = {
     title: labels.diningView,
     url: DINING_VIEW_URL,
+    permission: "floor:read",
   };
 
   // Floor pages live one level deeper (floor/<sub>), so sub-item urls carry
-  // the parent segment for href resolution and active-state matching.
+  // the parent segment for href resolution and active-state matching. Every
+  // sub-page reads the floor map, so the whole group hangs on floor:read.
   const floorItem: NavMainItem = {
     title: labels.floor,
     url: FLOOR_URL,
+    permission: "floor:read",
     items: FLOOR_SUB_URLS.map((url) => ({
       title: labels[FLOOR_SUB_LABEL_KEYS[url]],
       url: `${FLOOR_URL}/${url}`,
@@ -80,16 +84,20 @@ function getNavItems(labels: NavItemsLabels): NavMainItem[] {
   };
 
   // Menu pages live one level deeper (menu/<sub>), so sub-item urls carry
-  // the parent segment for href resolution and active-state matching.
+  // the parent segment for href resolution and active-state matching. Every
+  // sub-page reads the catalog, so the whole group hangs on catalog:read.
   const menuItem: NavMainItem = {
     title: labels.menu,
     url: MENU_URL,
+    permission: "catalog:read",
     items: MENU_SUB_URLS.map((url) => ({
       title: labels[MENU_SUB_LABEL_KEYS[url]],
       url: `${MENU_URL}/${url}`,
     })),
   };
 
+  // Settings pages list the caller's own memberships — the engine answers
+  // them by membership, not by a permission grant, so nothing is gated here.
   const settingsItem: NavMainItem = {
     title: labels.settings,
     url: SETTINGS_URL,

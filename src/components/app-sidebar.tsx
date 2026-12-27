@@ -13,6 +13,8 @@ import { NavMain, NavSearch } from "@/components/nav-main";
 import { NavUser, type NavUserUser } from "@/components/nav-user";
 import { WorkspaceSwitcher } from "@/components/workspace-switcher";
 import { useDirection } from "@/components/ui/direction";
+import { usePermissions } from "@/app/[lang]/(panel)/services/permissions-context";
+import type { WorkspacePermission } from "@/app/[lang]/(panel)/workspaces/services/permission-service";
 import {
   Sidebar,
   SidebarContent,
@@ -29,6 +31,12 @@ export type NavMainSubItem = {
 export type NavMainItem = {
   title: string;
   url: string;
+  /**
+   * Workspace-level permission that opens the item; items without one are
+   * always visible. Filtered with `canWorkspace` before rendering, so the
+   * sidebar only offers pages the caller can actually open.
+   */
+  permission?: WorkspacePermission;
   isActive?: boolean;
   items?: NavMainSubItem[];
 };
@@ -61,6 +69,18 @@ export function AppSidebar({ labels, icon, navItems, ...props }: PanelSidebarPro
   const [searchQuery, setSearchQuery] = React.useState("");
   const [onlyBookmarks, setOnlyBookmarks] = React.useState(false);
   const { bookmarkedUrls, toggleBookmark } = useBookmarks();
+  const { canWorkspace } = usePermissions();
+
+  // While the permission catalog or the workspace role is still loading,
+  // `canWorkspace` answers false — gated items stay out of the sidebar until
+  // the caller's grants are known, then appear (or stay hidden) once it does.
+  const permittedNavItems = React.useMemo(
+    () =>
+      navItems.filter(
+        (item) => !item.permission || canWorkspace(item.permission),
+      ),
+    [navItems, canWorkspace],
+  );
 
   const direction = useDirection();
   const side = direction === "rtl" ? "right" : "left";
@@ -90,7 +110,7 @@ export function AppSidebar({ labels, icon, navItems, ...props }: PanelSidebarPro
           onToggleBookmarks={toggleOnlyBookmarks}
         />
         <NavMain
-          items={navItems}
+          items={permittedNavItems}
           query={searchQuery}
           notFoundLabel={labels.search.notFound}
           bookmarkLabel={labels.search.bookmarks}

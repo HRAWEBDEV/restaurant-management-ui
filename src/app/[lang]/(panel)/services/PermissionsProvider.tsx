@@ -56,8 +56,10 @@ function PermissionsProvider({ children }: PermissionsProviderProps) {
   const activeWorkspaceId = activeWorkspace?.id ?? null;
 
   const {
-    data: activeWorkspaceRole,
+    data: workspaceMembershipRole,
     isLoading: isWorkspaceRoleLoading,
+    isError: isWorkspaceRoleError,
+    refetch: refetchWorkspaceRole,
   } = useQuery({
     queryKey: [WORKSPACES_PATH, activeWorkspaceId, "role"],
     queryFn: async (): Promise<WorkspaceRole | null> => {
@@ -79,6 +81,18 @@ function PermissionsProvider({ children }: PermissionsProviderProps) {
 
     return entry?.member.role ?? null;
   }, [activeOrganization, workspaces]);
+
+  // Mirrors the engine's workspaceRoleMiddleware: organization owners hold
+  // the implicit workspace admin role on every workspace of their
+  // organization, even without an explicit workspace membership row — the
+  // middleware short-circuits to admin before the membership row is read.
+  const activeWorkspaceRole = useMemo<WorkspaceRole | null>(() => {
+    if (!activeWorkspaceId) return null;
+
+    if (activeOrganizationRole === "owner") return "admin";
+
+    return workspaceMembershipRole ?? null;
+  }, [activeWorkspaceId, activeOrganizationRole, workspaceMembershipRole]);
 
   const value = useMemo<PermissionsContextValue>(() => {
     const levels: PermissionsLevels | null = data?.levels ?? null;
@@ -158,6 +172,13 @@ function PermissionsProvider({ children }: PermissionsProviderProps) {
 
   if (error && !isUnauthorized) {
     return <FullScreenError onRetry={() => refetch()} />;
+  }
+
+  // The active workspace's role drives every canWorkspace decision — when it
+  // cannot be resolved, permission checks would silently deny everything,
+  // which is the same class of failure as a failed catalog fetch.
+  if (isWorkspaceRoleError && !isUnauthorized) {
+    return <FullScreenError onRetry={() => refetchWorkspaceRole()} />;
   }
 
   // children stay mounted; these overlays are rendered on top of them
