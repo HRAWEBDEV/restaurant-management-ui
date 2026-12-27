@@ -7,10 +7,11 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sh
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 import { useDiningViewContext } from "../../services/control/dining-view-context";
+import FiltersPanel from "./filters-panel";
 import HelpPanel from "./help-panel";
 import TableInfoPanel from "./table-info-panel";
 
-type DiningSidebarTab = "table" | "help";
+type DiningSidebarTab = "table" | "help" | "filters";
 
 /**
  * The floating end sidebar: three tabs over the map — the selected
@@ -47,6 +48,9 @@ function DiningSidebar() {
           {dictionary.sidebar.tabs.table}
         </TabsTrigger>
         <TabsTrigger value="help">{dictionary.sidebar.tabs.help}</TabsTrigger>
+        <TabsTrigger value="filters">
+          {dictionary.sidebar.tabs.filters}
+        </TabsTrigger>
       </TabsList>
 
       <TabsContent value="table" className="thin-scrollbar min-h-0 overflow-y-auto">
@@ -54,6 +58,12 @@ function DiningSidebar() {
       </TabsContent>
       <TabsContent value="help" className="thin-scrollbar min-h-0 overflow-y-auto">
         <HelpPanel />
+      </TabsContent>
+      <TabsContent
+        value="filters"
+        className="thin-scrollbar min-h-0 overflow-y-auto"
+      >
+        <FiltersPanel />
       </TabsContent>
     </Tabs>
   );

@@ -2,6 +2,7 @@ import { use, createContext, type RefObject } from "react";
 
 import { OutOfContextError } from "@/utils/out-of-context";
 import type { Dictionary } from "@/internalization/dictionaries/dining-view/dictionary";
+import type { DiningFilters } from "../../utils/filter-tables";
 import type { FloorSection } from "@/app/[lang]/(panel)/[organizationSlug]/[workspaceSlug]/floor/schemas/floor-section-schema";
 import type { FloorTable } from "@/app/[lang]/(panel)/[organizationSlug]/[workspaceSlug]/floor/schemas/floor-table-schema";
 
@@ -31,6 +32,10 @@ type DiningViewContextProps = {
   /** Whether the floating end sidebar is shown. */
   isSidebarOpen: boolean;
   onToggleSidebar: () => void;
+  /** Active map/tray filters and their update handlers. */
+  filters: DiningFilters;
+  onFiltersChange: (patch: Partial<DiningFilters>) => void;
+  onResetFilters: () => void;
   onPlaceTable: (table: FloorTable) => void;
   /**
    * Commits a finished drag; `draggedDeltaPx` is dnd-kit's snapped

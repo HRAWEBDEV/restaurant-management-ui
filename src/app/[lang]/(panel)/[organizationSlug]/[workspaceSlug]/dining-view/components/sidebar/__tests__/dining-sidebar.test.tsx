@@ -255,6 +255,37 @@ describe("dining sidebar", () => {
     ).toHaveAttribute("aria-disabled", "true");
   });
 
+  it("filters the map live from the filters tab", async () => {
+    const [freePlaced, seated] = tablesResponse.tables;
+    renderDiningView();
+
+    fireEvent.click(
+      await screen.findByRole("tab", { name: dictionary.sidebar.tabs.filters })
+    );
+    expect(screen.getByRole("heading", { name: dictionary.filters.title })).toBeInTheDocument();
+
+    // Pressing the free chip leaves only free tables on the map.
+    fireEvent.click(screen.getByRole("button", { name: dictionary.states.free }));
+
+    await waitFor(() => {
+      expect(
+        screen.queryByRole("button", { name: expectedCardLabel(seated) })
+      ).not.toBeInTheDocument();
+    });
+    expect(
+      screen.getByRole("button", { name: expectedCardLabel(freePlaced) })
+    ).toBeInTheDocument();
+
+    // Resetting restores every card.
+    fireEvent.click(screen.getByRole("button", { name: dictionary.filters.reset }));
+
+    await waitFor(() => {
+      expect(
+        screen.getByRole("button", { name: expectedCardLabel(seated) })
+      ).toBeInTheDocument();
+    });
+  });
+
   it("takes over the whole viewport as a closed sheet on small screens", async () => {
     mobileState.isMobile = true;
     renderDiningView();

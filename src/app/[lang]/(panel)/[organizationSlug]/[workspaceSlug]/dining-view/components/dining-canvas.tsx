@@ -11,6 +11,7 @@ import {
   GRID_CELL_PX,
   pxFromCells,
 } from "../utils/canvas-coordinates";
+import { hasActiveFilters } from "../utils/filter-tables";
 import DiningTableCard from "./dining-table-card";
 
 const LOADING_SKELETON_COUNT = 5;
@@ -27,6 +28,7 @@ function DiningCanvas() {
   const {
     dictionary,
     canvasTables,
+    filters,
     isLoading,
     onDragEndTable,
     onToggleTableSelection,
@@ -90,11 +92,17 @@ function DiningCanvas() {
             />
           ))}
 
-        {!isLoading && canvasTables.length === 0 && (
-          <p className="absolute inset-x-0 top-1/2 mx-auto w-fit -translate-y-1/2 rounded-md bg-background/80 px-3 py-1.5 text-sm text-muted-foreground">
-            {dictionary.canvas.emptyHint}
-          </p>
-        )}
+        {!isLoading &&
+          canvasTables.length === 0 &&
+          (hasActiveFilters(filters) ? (
+            <p className="absolute inset-x-0 top-1/2 mx-auto w-fit -translate-y-1/2 rounded-md bg-background/80 px-3 py-1.5 text-sm text-muted-foreground">
+              {dictionary.filters.emptyResult}
+            </p>
+          ) : (
+            <p className="absolute inset-x-0 top-1/2 mx-auto w-fit -translate-y-1/2 rounded-md bg-background/80 px-3 py-1.5 text-sm text-muted-foreground">
+              {dictionary.canvas.emptyHint}
+            </p>
+          ))}
       </div>
     </div>
   );

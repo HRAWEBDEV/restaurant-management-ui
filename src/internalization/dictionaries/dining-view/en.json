@@ -81,6 +81,19 @@
       "merge": "Merge selected tables"
     }
   },
+  "filters": {
+    "title": "Filters",
+    "reset": "Reset",
+    "name": "Table name search",
+    "namePlaceholder": "Search by name…",
+    "state": "State",
+    "seats": "Seats",
+    "seatsMin": "From",
+    "seatsMax": "To",
+    "merged": "Show merged tables",
+    "unplaced": "Show unplaced tables",
+    "emptyResult": "No tables match the active filters."
+  },
   "toasts": {
     "removed": "Selected tables were taken off the map.",
     "cleared": "The section map was cleared.",

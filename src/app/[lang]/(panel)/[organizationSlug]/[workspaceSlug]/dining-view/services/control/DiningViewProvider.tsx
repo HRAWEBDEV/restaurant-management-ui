@@ -7,6 +7,7 @@ import { toast } from "sonner";
 
 import { useIsMobile } from "@/hooks/use-mobile";
 import type { Dictionary } from "@/internalization/dictionaries/dining-view/dictionary";
+import { DEFAULT_FILTERS, type DiningFilters, filterTables } from "../../utils/filter-tables";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -68,6 +69,7 @@ function DiningViewProvider({ dictionary }: DiningViewProviderProps) {
   const [isClearDialogOpen, setIsClearDialogOpen] = useState(false);
   const isMobile = useIsMobile();
   const [sidebarExplicit, setSidebarExplicit] = useState<boolean | null>(null);
+  const [filters, setFilters] = useState<DiningFilters>(DEFAULT_FILTERS);
   // The user's explicit toggle wins; without one, the sidebar floats open
   // on desktop and starts closed on small screens (where it takes over
   // the viewport). Deriving avoids a setState-in-effect cascade.
@@ -116,10 +118,19 @@ function DiningViewProvider({ dictionary }: DiningViewProviderProps) {
       ? userSelectedSectionId
       : firstSectionId;
 
-  const { canvasTables, trayTables } = React.useMemo(
-    () => splitSectionTables(tables, selectedSectionId ?? ""),
-    [tables, selectedSectionId]
-  );
+  // The filters apply to both the map and the tray; clearing the map and
+  // removing selected tables only ever touch the visible (filtered) set.
+  const { canvasTables, trayTables } = React.useMemo(() => {
+    const { canvasTables, trayTables } = splitSectionTables(
+      tables,
+      selectedSectionId ?? ""
+    );
+
+    return {
+      canvasTables: filterTables(canvasTables, filters),
+      trayTables: filterTables(trayTables, filters),
+    };
+  }, [tables, selectedSectionId, filters]);
 
   const canArrange = canWorkspace("floor:table:update");
   const isLoading = isLoadingTables || isLoadingSections;
@@ -381,6 +392,14 @@ function DiningViewProvider({ dictionary }: DiningViewProviderProps) {
     refetchSections();
   }, [refetchTables, refetchSections]);
 
+  const handleFiltersChange = useCallback((patch: Partial<DiningFilters>) => {
+    setFilters((previous) => ({ ...previous, ...patch }));
+  }, []);
+
+  const handleResetFilters = useCallback(() => {
+    setFilters(DEFAULT_FILTERS);
+  }, []);
+
   const contextValue: DiningViewContextProps = {
     dictionary,
     sections,
@@ -397,6 +416,9 @@ function DiningViewProvider({ dictionary }: DiningViewProviderProps) {
     canArrange,
     isSidebarOpen,
     onToggleSidebar: handleToggleSidebar,
+    filters,
+    onFiltersChange: handleFiltersChange,
+    onResetFilters: handleResetFilters,
     onPlaceTable: handlePlaceTable,
     onDragEndTable: handleDragEndTable,
     onRemoveSelectedTables: handleRemoveSelectedTables,
