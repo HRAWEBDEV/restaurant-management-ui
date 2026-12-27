@@ -135,8 +135,22 @@ never per-component. State utilities on the row (`hover:bg-muted/50`,
 after the stripe variants, so they always win while active. No extra class is
 needed to stripe a table; a row-level `className="bg-background"` is redundant.
 
-## 5. Internationalization (i18n)
+### Dining-view table states
 
+The floor map colors each table card by its state (free/seated/ordered/
+bill_requested/dirty) through the `--table-state-*` token family in
+`globals.css`: a soft `-surface` tint for the card background plus a
+saturated `-strong` color for the badge dot and legend swatch. The
+surfaces are `color-mix`es against the *live* `--background` / `--muted`
+/ palette vars, so one `:root` definition re-resolves for `.dark`, every
+`data-accent` theme and contrast mode — do not add per-variant overrides
+unless a specific mode genuinely needs a different hue. The mapping from
+state → classes (+ future icon) lives in one registry,
+`dining-view/utils/table-states.ts`, which backs the cards, the sidebar
+badge, the help legend and the filter chips — change visuals there, never
+per-component. The legend explains the colors in the sidebar's Help tab.
+
+## 5. Internationalization (i18n)
 - Locales/config: `src/internalization/localications.ts` (the misspelling is intentional — don't rename without updating all imports).
 - Dictionaries: `src/internalization/dictionaries/<namespace>/` with `fa.json`, `en.json`, and `dictionary.ts` that imports `server-only` and exports `getDictionary(locale)`.
 - **Hard rule:** dictionary loaders are server-only. Client components receive translated strings as props.
