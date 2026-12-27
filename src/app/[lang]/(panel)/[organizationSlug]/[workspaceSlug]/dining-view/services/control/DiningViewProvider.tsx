@@ -5,6 +5,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { EraserIcon } from "lucide-react";
 import { toast } from "sonner";
 
+import { useIsMobile } from "@/hooks/use-mobile";
 import type { Dictionary } from "@/internalization/dictionaries/dining-view/dictionary";
 import {
   AlertDialog,
@@ -65,6 +66,15 @@ function DiningViewProvider({ dictionary }: DiningViewProviderProps) {
   >(null);
   const [selectedTableIds, setSelectedTableIds] = useState<string[]>([]);
   const [isClearDialogOpen, setIsClearDialogOpen] = useState(false);
+  const isMobile = useIsMobile();
+  const [sidebarExplicit, setSidebarExplicit] = useState<boolean | null>(null);
+  // The user's explicit toggle wins; without one, the sidebar floats open
+  // on desktop and starts closed on small screens (where it takes over
+  // the viewport). Deriving avoids a setState-in-effect cascade.
+  const isSidebarOpen = sidebarExplicit ?? !isMobile;
+  const handleToggleSidebar = useCallback(() => {
+    setSidebarExplicit(!isSidebarOpen);
+  }, [isSidebarOpen]);
 
   const canvasWrapperRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLDivElement>(null);
@@ -385,6 +395,8 @@ function DiningViewProvider({ dictionary }: DiningViewProviderProps) {
     selectedTableIds,
     onToggleTableSelection: handleToggleTableSelection,
     canArrange,
+    isSidebarOpen,
+    onToggleSidebar: handleToggleSidebar,
     onPlaceTable: handlePlaceTable,
     onDragEndTable: handleDragEndTable,
     onRemoveSelectedTables: handleRemoveSelectedTables,

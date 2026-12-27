@@ -41,6 +41,46 @@
     "cancel": "Cancel",
     "confirm": "Clear"
   },
+  "sidebar": {
+    "open": "Show the side panel",
+    "close": "Hide the side panel",
+    "title": "Details",
+    "tabs": {
+      "table": "Table",
+      "help": "Help",
+      "filters": "Filters"
+    }
+  },
+  "help": {
+    "title": "State guide",
+    "description": "Every table state has its own color; when an icon is later added to a state, its meaning is explained here too."
+  },
+  "tableInfo": {
+    "state": "State",
+    "seats": "Seats",
+    "partySize": "Party size",
+    "elapsed": "Time in state",
+    "section": "Section",
+    "merged": "Merged",
+    "mergedWith": "Merged into {name}",
+    "placeholder": "—",
+    "actions": "Table actions",
+    "opsHint": "Live operations such as seating, state changes and merging arrive with the ordering phase.",
+    "noPermission": "You don't have permission for this operation.",
+    "actionsList": {
+      "seat": "Seat party",
+      "walkOut": "Walk out",
+      "requestBill": "Request the bill",
+      "markDirty": "Mark as dirty",
+      "clean": "Clean the table",
+      "merge": "Merge tables",
+      "split": "Split tables"
+    },
+    "multiSelect": {
+      "title": "{count} tables selected",
+      "merge": "Merge selected tables"
+    }
+  },
   "toasts": {
     "removed": "Selected tables were taken off the map.",
     "cleared": "The section map was cleared.",

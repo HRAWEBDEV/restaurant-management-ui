@@ -11,6 +11,7 @@ import { LinearLoading } from "@/components/linear-loading";
 
 import { useDiningViewContext } from "../services/control/dining-view-context";
 import DiningCanvas from "./dining-canvas";
+import DiningSidebar from "./sidebar/dining-sidebar";
 import DiningTools from "./dining-tools";
 
 /**
@@ -58,6 +59,7 @@ function DiningViewWrapper() {
       )}
 
       <DiningCanvas />
+      <DiningSidebar />
       <DiningTools />
     </div>
   );

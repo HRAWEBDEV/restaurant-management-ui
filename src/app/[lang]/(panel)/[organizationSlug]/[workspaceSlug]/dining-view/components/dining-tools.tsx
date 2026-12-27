@@ -2,7 +2,12 @@
 
 import * as React from "react";
 import { Combobox as ComboboxPrimitive } from "@base-ui/react";
-import { EraserIcon, Trash2Icon } from "lucide-react";
+import {
+  EraserIcon,
+  PanelRightCloseIcon,
+  PanelRightOpenIcon,
+  Trash2Icon,
+} from "lucide-react";
 
 import DinningTableIcon from "@/app/[lang]/(panel)/components/icons/navigation/DinningTableIcon";
 import { Button } from "@/components/ui/button";
@@ -26,8 +31,9 @@ import type { FloorSection } from "@/app/[lang]/(panel)/[organizationSlug]/[work
 import TablesTray from "./tables-tray";
 
 /**
- * The floating pill under the map: the section selector, the tray toggle and
- * the arrangement actions. The tray strip above it is part of this stack.
+ * The floating pill under the map: the section selector, the sidebar
+ * toggle, the tray toggle and the arrangement actions. The tray strip
+ * above it is part of this stack.
  */
 function DiningTools() {
   const {
@@ -41,6 +47,8 @@ function DiningTools() {
     canArrange,
     onRemoveSelectedTables,
     onClearCanvas,
+    isSidebarOpen,
+    onToggleSidebar,
     isLoading,
   } = useDiningViewContext();
 
@@ -56,6 +64,12 @@ function DiningTools() {
           value={selectedSectionId}
           onValueChange={onSelectSection}
           disabled={isLoading || !selectedSectionId}
+        />
+
+        <SidebarToggle
+          isOpen={isSidebarOpen}
+          onToggle={onToggleSidebar}
+          label={isSidebarOpen ? dictionary.sidebar.close : dictionary.sidebar.open}
         />
 
         <Tooltip>
@@ -181,6 +195,41 @@ function SectionCombobox({
         <ComboboxEmpty>{dictionary.section.placeholder}</ComboboxEmpty>
       </ComboboxContent>
     </Combobox>
+  );
+}
+
+/**
+ * The pill's sidebar toggle. The panel sits at the inline end, so the
+ * physical `PanelRight*` icons are mirrored in RTL to keep pointing at it.
+ */
+function SidebarToggle({
+  isOpen,
+  onToggle,
+  label,
+}: {
+  isOpen: boolean;
+  onToggle: () => void;
+  label: string;
+}) {
+  const Icon = isOpen ? PanelRightCloseIcon : PanelRightOpenIcon;
+
+  return (
+    <Tooltip>
+      <TooltipTrigger
+        render={
+          <Button
+            size="icon-lg"
+            variant="outline"
+            className="rounded-full"
+            aria-label={label}
+            onClick={onToggle}
+          >
+            <Icon className="size-5 rtl:-scale-x-100" />
+          </Button>
+        }
+      />
+      <TooltipContent>{label}</TooltipContent>
+    </Tooltip>
   );
 }
 

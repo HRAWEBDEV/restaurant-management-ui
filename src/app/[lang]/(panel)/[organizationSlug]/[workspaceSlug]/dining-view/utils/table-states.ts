@@ -24,28 +24,33 @@ type TableStateEntry = {
   icon?: LucideIcon;
 };
 
-const TABLE_STATE_ENTRIES = {
+const TABLE_STATE_ENTRIES: Record<TableState, TableStateEntry> = {
   free: {
     surfaceClass: "bg-table-state-free",
     strongClass: "bg-table-state-free-strong",
+    icon: undefined,
   },
   seated: {
     surfaceClass: "bg-table-state-seated",
     strongClass: "bg-table-state-seated-strong",
+    icon: undefined,
   },
   ordered: {
     surfaceClass: "bg-table-state-ordered",
     strongClass: "bg-table-state-ordered-strong",
+    icon: undefined,
   },
   bill_requested: {
     surfaceClass: "bg-table-state-bill-requested",
     strongClass: "bg-table-state-bill-requested-strong",
+    icon: undefined,
   },
   dirty: {
     surfaceClass: "bg-table-state-dirty",
     strongClass: "bg-table-state-dirty-strong",
+    icon: undefined,
   },
-} satisfies Record<TableState, TableStateEntry>;
+};
 
 function getTableStateEntry(state: TableState): TableStateEntry {
   return TABLE_STATE_ENTRIES[state];

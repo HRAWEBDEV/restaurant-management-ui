@@ -28,6 +28,9 @@ type DiningViewContextProps = {
   }) => void;
   /** `floor:table:update` granted — dragging and placing are allowed. */
   canArrange: boolean;
+  /** Whether the floating end sidebar is shown. */
+  isSidebarOpen: boolean;
+  onToggleSidebar: () => void;
   onPlaceTable: (table: FloorTable) => void;
   /**
    * Commits a finished drag; `draggedDeltaPx` is dnd-kit's snapped
