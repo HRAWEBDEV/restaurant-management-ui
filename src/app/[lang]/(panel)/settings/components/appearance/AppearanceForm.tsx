@@ -94,6 +94,10 @@ function AppearanceForm({ className, ...props }: React.ComponentProps<"div">) {
     setPreference("richHeader", checked ? "on" : "off");
   };
 
+  const handleContrastModeChange = (checked: boolean) => {
+    setPreference("contrastMode", checked ? "on" : "off");
+  };
+
   const accentLabels = appearance.options.accent;
 
   return (
@@ -156,6 +160,14 @@ function AppearanceForm({ className, ...props }: React.ComponentProps<"div">) {
           checked={settings.richHeader === "on"}
           onCheckedChange={handleRichHeaderChange}
           aria-label={appearance.options.richHeader.label}
+        />
+      </div>
+      <div className="flex items-center justify-between gap-4 border-t pt-4">
+        <span className="text-sm">{appearance.options.contrastMode.label}</span>
+        <Switch
+          checked={settings.contrastMode === "on"}
+          onCheckedChange={handleContrastModeChange}
+          aria-label={appearance.options.contrastMode.label}
         />
       </div>
     </div>

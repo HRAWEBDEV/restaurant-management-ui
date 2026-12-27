@@ -40,6 +40,7 @@ function resetStorage() {
   window.localStorage.removeItem(APPEARANCE_STORAGE_KEY);
   document.documentElement.classList.remove("light", "dark");
   delete document.documentElement.dataset.richHeader;
+  delete document.documentElement.dataset.contrastMode;
   delete document.documentElement.dataset.accent;
 }
 
@@ -53,7 +54,7 @@ describe("AppearanceForm", () => {
     cleanup();
   });
 
-  it("renders a title, a tab for every theme option and the rich header switch", () => {
+  it("renders a title, a tab for every theme option and the toggle switches", () => {
     const { unmount } = renderForm();
 
     expect(
@@ -69,6 +70,11 @@ describe("AppearanceForm", () => {
     expect(
       screen.getByRole("switch", {
         name: sharedFa.appearance.options.richHeader.label,
+      }),
+    ).not.toBeChecked();
+    expect(
+      screen.getByRole("switch", {
+        name: sharedFa.appearance.options.contrastMode.label,
       }),
     ).not.toBeChecked();
     unmount();
@@ -172,6 +178,7 @@ describe("AppearanceForm", () => {
     expect(getStoredAppearanceSettings()).toEqual({
       accent: "blue",
       richHeader: "off",
+      contrastMode: "off",
     });
     expect(
       screen.getByRole("button", {
@@ -199,6 +206,7 @@ describe("AppearanceForm", () => {
     expect(getStoredAppearanceSettings()).toEqual({
       accent: "purple",
       richHeader: "off",
+      contrastMode: "off",
     });
     expect(
       screen.getByRole("button", {
@@ -231,6 +239,7 @@ describe("AppearanceForm", () => {
     expect(getStoredAppearanceSettings()).toEqual({
       accent: "sky",
       richHeader: "on",
+      contrastMode: "off",
     });
     unmount();
   });
@@ -265,6 +274,65 @@ describe("AppearanceForm", () => {
     expect(getStoredAppearanceSettings()).toEqual({
       accent: "sky",
       richHeader: "off",
+      contrastMode: "off",
+    });
+    unmount();
+  });
+
+  it("stores contrast mode as on when the switch is turned on", () => {
+    const { unmount } = renderForm();
+
+    fireEvent.click(
+      screen.getByRole("switch", {
+        name: sharedFa.appearance.options.contrastMode.label,
+      }),
+    );
+
+    expect(
+      screen.getByRole("switch", {
+        name: sharedFa.appearance.options.contrastMode.label,
+      }),
+    ).toBeChecked();
+    expect(document.documentElement.dataset.contrastMode).toBe("on");
+    expect(getStoredAppearanceSettings()).toEqual({
+      accent: "sky",
+      richHeader: "off",
+      contrastMode: "on",
+    });
+    unmount();
+  });
+
+  it("stores contrast mode as off when the switch is turned off", () => {
+    window.localStorage.setItem(
+      APPEARANCE_STORAGE_KEY,
+      JSON.stringify({ contrastMode: "on" }),
+    );
+
+    const { unmount } = renderForm();
+
+    expect(
+      screen.getByRole("switch", {
+        name: sharedFa.appearance.options.contrastMode.label,
+      }),
+    ).toBeChecked();
+    expect(document.documentElement.dataset.contrastMode).toBe("on");
+
+    fireEvent.click(
+      screen.getByRole("switch", {
+        name: sharedFa.appearance.options.contrastMode.label,
+      }),
+    );
+
+    expect(
+      screen.getByRole("switch", {
+        name: sharedFa.appearance.options.contrastMode.label,
+      }),
+    ).not.toBeChecked();
+    expect(document.documentElement.dataset.contrastMode).toBe("off");
+    expect(getStoredAppearanceSettings()).toEqual({
+      accent: "sky",
+      richHeader: "off",
+      contrastMode: "off",
     });
     unmount();
   });

@@ -40,6 +40,13 @@ export const APPEARANCE_OPTIONS = {
       document.documentElement.dataset.richHeader = value;
     },
   },
+  contrastMode: {
+    values: ["off", "on"],
+    default: "off",
+    apply: (value: "off" | "on") => {
+      document.documentElement.dataset.contrastMode = value;
+    },
+  },
 } as const;
 
 export type AppearanceOptions = typeof APPEARANCE_OPTIONS;

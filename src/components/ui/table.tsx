@@ -71,7 +71,7 @@ function TableRow({ className, ...props }: React.ComponentProps<"tr">) {
       // utilities (hover / expanded / selected) win over both, and any
       // className `bg-background` is redundant but harmless.
       className={cn(
-        "[&>td]:border-b odd:bg-background even:bg-table-striped transition-colors hover:bg-muted/50 has-aria-expanded:bg-muted/50 data-[state=selected]:bg-muted",
+        "[&>td]:border-b odd:bg-background even:bg-table-striped transition-colors hover:bg-table-row-hover has-aria-expanded:bg-table-row-hover data-[state=selected]:bg-muted",
         className
       )}
       {...props}
