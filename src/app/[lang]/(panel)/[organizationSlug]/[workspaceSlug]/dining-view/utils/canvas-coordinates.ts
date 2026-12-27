@@ -11,6 +11,15 @@
 const GRID_CELL_PX = 30;
 const CANVAS_CELLS = 64;
 
+/**
+ * Scroll-end padding applied to the canvas while the floating sidebar is
+ * docked, so placed tables never live permanently behind it: the map
+ * keeps a scrollable strip the sidebar's width + offset, and click-to-place
+ * centers within the padded viewport. Mirrors the sidebar's `w-72` +
+ * `end-2` classes (18.5rem = 296px) — keep the two in sync.
+ */
+const SIDEBAR_DOCK_PX = 296;
+
 type CellPosition = { posX: number; posY: number };
 
 type CellSize = { widthCells: number; heightCells: number };
@@ -93,6 +102,7 @@ export type { CellPosition, CellSize, Viewport };
 export {
   CANVAS_CELLS,
   GRID_CELL_PX,
+  SIDEBAR_DOCK_PX,
   centerCellPosition,
   cellPositionAfterDrag,
   clampCellPosition,

@@ -3,6 +3,7 @@
 import * as React from "react";
 
 import { useIsMobile } from "@/hooks/use-mobile";
+import { useDirection } from "@/components/ui/direction";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
@@ -28,6 +29,7 @@ function DiningSidebar() {
   const { dictionary, isSidebarOpen, onToggleSidebar, selectedTableIds } =
     useDiningViewContext();
   const isMobile = useIsMobile();
+  const direction = useDirection();
   const [requestedTab, setRequestedTab] = React.useState<DiningSidebarTab>("help");
   const isTableTabAvailable = selectedTableIds.length > 0;
 
@@ -53,15 +55,21 @@ function DiningSidebar() {
         </TabsTrigger>
       </TabsList>
 
-      <TabsContent value="table" className="thin-scrollbar min-h-0 overflow-y-auto">
+      <TabsContent
+        value="table"
+        className="thin-scrollbar min-h-0 min-w-0 overflow-x-hidden overflow-y-auto"
+      >
         <TableInfoPanel />
       </TabsContent>
-      <TabsContent value="help" className="thin-scrollbar min-h-0 overflow-y-auto">
+      <TabsContent
+        value="help"
+        className="thin-scrollbar min-h-0 min-w-0 overflow-x-hidden overflow-y-auto"
+      >
         <HelpPanel />
       </TabsContent>
       <TabsContent
         value="filters"
-        className="thin-scrollbar min-h-0 overflow-y-auto"
+        className="thin-scrollbar min-h-0 min-w-0 overflow-x-hidden overflow-y-auto"
       >
         <FiltersPanel />
       </TabsContent>
@@ -94,13 +102,21 @@ function DiningSidebar() {
 
   if (!isSidebarOpen) return null;
 
+  // The map is physically LTR, so the sidebar docks at the map's physical
+  // end edge in every locale: an ltr positioning layer makes `end-*`
+  // resolve to the physical end side always, while the panel content
+  // keeps the document direction for its own text and layout. The layer
+  // itself ignores pointer events so the map stays interactive beneath it.
   return (
-    <aside
-      aria-label={dictionary.sidebar.title}
-      className="absolute end-2 top-2 z-5 flex h-[min(30rem,calc(100%-6rem))] w-72 flex-col overflow-hidden rounded-lg border bg-popover text-popover-foreground shadow-lg"
-    >
-      {content}
-    </aside>
+    <div dir="ltr" className="pointer-events-none absolute inset-0 z-5">
+      <aside
+        dir={direction}
+        aria-label={dictionary.sidebar.title}
+        className="pointer-events-auto absolute end-2 top-2 flex h-[min(30rem,calc(100%-6rem))] w-72 flex-col overflow-hidden rounded-lg border bg-popover text-popover-foreground shadow-lg"
+      >
+        {content}
+      </aside>
+    </div>
   );
 }
 

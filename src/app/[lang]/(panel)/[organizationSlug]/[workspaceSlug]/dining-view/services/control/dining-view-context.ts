@@ -32,6 +32,12 @@ type DiningViewContextProps = {
   /** Whether the floating end sidebar is shown. */
   isSidebarOpen: boolean;
   onToggleSidebar: () => void;
+  /**
+   * The sidebar docked beside the map (open on a pointer-sized screen) —
+   * the canvas pads its end edge by `SIDEBAR_DOCK_PX` while true. The
+   * mobile sheet overlays instead of docking.
+   */
+  isSidebarDocked: boolean;
   /** Active map/tray filters and their update handlers. */
   filters: DiningFilters;
   onFiltersChange: (patch: Partial<DiningFilters>) => void;

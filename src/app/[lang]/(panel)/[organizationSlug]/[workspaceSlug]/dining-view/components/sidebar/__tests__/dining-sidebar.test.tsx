@@ -159,6 +159,14 @@ describe("dining sidebar", () => {
     for (const state of Object.values(dictionary.states)) {
       expect(screen.getByText(state)).toBeInTheDocument();
     }
+
+    // Docked on desktop: the map keeps a scrollable strip as wide as the
+    // sidebar at its end edge so tables can scroll out from behind it.
+    const mapWrapper = screen.getByRole("application", {
+      name: dictionary.canvas.label,
+    }).parentElement;
+
+    expect(mapWrapper).toHaveStyle({ paddingInlineEnd: "296px" });
   });
 
   it("toggles the sidebar from the floating pill", async () => {
@@ -290,10 +298,16 @@ describe("dining sidebar", () => {
     mobileState.isMobile = true;
     renderDiningView();
 
-    // The sidebar starts closed on small screens.
+    // The sidebar starts closed on small screens — the sheet overlays, so
+    // the map is not docked-padded.
     expect(
       screen.queryByRole("tab", { name: dictionary.sidebar.tabs.help })
     ).not.toBeInTheDocument();
+    const mapWrapper = screen.getByRole("application", {
+      name: dictionary.canvas.label,
+    }).parentElement;
+
+    expect(mapWrapper).not.toHaveStyle({ paddingInlineEnd: "296px" });
 
     fireEvent.click(
       await screen.findByRole("button", { name: dictionary.sidebar.open })

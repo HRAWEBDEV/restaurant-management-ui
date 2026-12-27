@@ -9,6 +9,7 @@ import { useDiningViewContext } from "../services/control/dining-view-context";
 import {
   CANVAS_CELLS,
   GRID_CELL_PX,
+  SIDEBAR_DOCK_PX,
   pxFromCells,
 } from "../utils/canvas-coordinates";
 import { hasActiveFilters } from "../utils/filter-tables";
@@ -29,6 +30,7 @@ function DiningCanvas() {
     dictionary,
     canvasTables,
     filters,
+    isSidebarDocked,
     isLoading,
     onDragEndTable,
     onToggleTableSelection,
@@ -45,7 +47,17 @@ function DiningCanvas() {
     <div
       ref={canvasWrapperRef}
       dir="ltr"
-      style={{ "--grid-size": `${GRID_CELL_PX}px` } as React.CSSProperties}
+      style={
+        {
+          "--grid-size": `${GRID_CELL_PX}px`,
+          // While the sidebar is docked, keep a scrollable strip as wide as
+          // the sidebar at the map's end edge so tables can always be
+          // scrolled out from behind it. The wrapper is dir="ltr", so the
+          // logical end padding is the physical end the sidebar docks at,
+          // in every locale.
+          paddingInlineEnd: isSidebarDocked ? SIDEBAR_DOCK_PX : undefined,
+        } as React.CSSProperties
+      }
       className="grow overflow-auto"
     >
       <div

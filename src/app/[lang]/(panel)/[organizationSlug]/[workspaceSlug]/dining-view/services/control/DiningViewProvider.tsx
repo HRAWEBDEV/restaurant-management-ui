@@ -36,6 +36,7 @@ import DiningViewWrapper from "../../components/dining-view-wrapper";
 import {
   centerCellPosition,
   cellPositionAfterDrag,
+  SIDEBAR_DOCK_PX,
 } from "../../utils/canvas-coordinates";
 import { getTableSizeCells } from "../../utils/table-size";
 import { splitSectionTables } from "../../utils/tray-tables";
@@ -77,6 +78,10 @@ function DiningViewProvider({ dictionary }: DiningViewProviderProps) {
   const handleToggleSidebar = useCallback(() => {
     setSidebarExplicit(!isSidebarOpen);
   }, [isSidebarOpen]);
+
+  // Docked = floating beside the map on a pointer-sized screen; the
+  // mobile sheet overlays the map instead, so no padding applies.
+  const isSidebarDocked = isSidebarOpen && !isMobile;
 
   const canvasWrapperRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLDivElement>(null);
@@ -270,7 +275,9 @@ function DiningViewProvider({ dictionary }: DiningViewProviderProps) {
       const size = getTableSizeCells(table.seatCount);
       const center = centerCellPosition(
         {
-          width: wrapper.offsetWidth,
+          // The docked sidebar narrows the usable viewport; place within
+          // the padded area so a centered table never lands behind it.
+          width: wrapper.offsetWidth - (isSidebarDocked ? SIDEBAR_DOCK_PX : 0),
           height: wrapper.offsetHeight,
           scrollTop: wrapper.scrollTop,
           scrollLeft: wrapper.scrollLeft,
@@ -303,7 +310,7 @@ function DiningViewProvider({ dictionary }: DiningViewProviderProps) {
       // Select the placed table so its outline marks where it landed.
       setSelectedTableIds([table.id]);
     },
-    [canArrange, selectedSectionId, mutatePosition, canvasTables]
+    [canArrange, selectedSectionId, isSidebarDocked, mutatePosition, canvasTables]
   );
 
   const handleDragEndTable = useCallback(
@@ -416,6 +423,7 @@ function DiningViewProvider({ dictionary }: DiningViewProviderProps) {
     canArrange,
     isSidebarOpen,
     onToggleSidebar: handleToggleSidebar,
+    isSidebarDocked,
     filters,
     onFiltersChange: handleFiltersChange,
     onResetFilters: handleResetFilters,
