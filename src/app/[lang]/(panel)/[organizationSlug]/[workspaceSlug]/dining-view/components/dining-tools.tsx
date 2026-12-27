@@ -50,7 +50,7 @@ function DiningTools() {
     <div className="absolute inset-x-0 bottom-0 z-4">
       {showTray && <TablesTray />}
 
-      <div className="mx-auto mb-2 flex w-[min(95%,40rem)] items-center gap-1 rounded-full border bg-background px-1 py-0.5">
+      <div className="mx-auto mb-2 flex w-[min(95%,40rem)] items-center gap-1 rounded-full border bg-secondary px-1 py-0.5">
         <SectionCombobox
           sections={sections}
           value={selectedSectionId}
@@ -164,7 +164,7 @@ function SectionCombobox({
         disabled={disabled}
         placeholder={dictionary.section.placeholder}
         aria-label={dictionary.section.label}
-        className="max-w-44 rounded-full"
+        className="max-w-44 rounded-full bg-background dark:bg-background"
       >
         <InputGroupAddon align="inline-start">
           {dictionary.section.label}

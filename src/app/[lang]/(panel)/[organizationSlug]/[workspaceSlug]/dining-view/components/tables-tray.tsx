@@ -19,14 +19,14 @@ function TablesTray() {
 
   if (!trayTables.length) {
     return (
-      <p className="mx-auto mb-1 w-fit rounded-md border bg-background px-3 py-1.5 text-sm text-muted-foreground">
+      <p className="mx-auto mb-1 w-fit rounded-md border bg-secondary px-3 py-1.5 text-sm text-muted-foreground">
         {dictionary.tray.empty}
       </p>
     );
   }
 
   return (
-    <div className="mx-auto mb-1 flex w-[min(95%,60rem)] gap-1 overflow-x-auto rounded-md border bg-background p-2">
+    <div className="mx-auto mb-1 flex w-[min(95%,60rem)] gap-1 overflow-x-auto rounded-md border bg-secondary p-2">
       {trayTables.map((table) => (
         <TrayTableButton
           key={table.id}
