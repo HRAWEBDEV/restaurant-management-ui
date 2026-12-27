@@ -90,16 +90,16 @@ import {
   FLOOR_SECTIONS_PATH,
   deleteSection,
   getDeleteSectionErrorStatus,
+  getReorderSectionsErrorStatus,
   getRestoreSectionErrorStatus,
   getSections,
   getSectionsErrorStatus,
-  getUpdateSectionErrorStatus,
   reorderSections,
   restoreSection,
 } from "../services/floor-service";
 import type {
   GetSectionsResponse,
-  ReorderSectionsInput,
+  ReorderSectionsBody,
 } from "../services/floor-service";
 import { SectionDialog } from "./SectionDialog";
 
@@ -540,15 +540,22 @@ function SectionsList({ dictionary, className, ...props }: SectionsListProps) {
   });
 
   const reorderMutation = useMutation({
-    mutationFn: (input: ReorderSectionsInput) => reorderSections(input),
-    onSuccess: () => {
+    mutationFn: (input: ReorderSectionsBody) => reorderSections(input),
+    onSuccess: (data) => {
+      // The engine answers with the reordered rows; write them through so
+      // the position column and a following drag read the authoritative
+      // state even before the invalidation settles.
+      queryClient.setQueryData<GetSectionsResponse>(
+        [FLOOR_SECTIONS_PATH],
+        data,
+      );
       toast.success(dictionary.toasts.reordered);
     },
     onError: (reorderError) => {
-      const status = getUpdateSectionErrorStatus(reorderError);
+      const status = getReorderSectionsErrorStatus(reorderError);
 
-      if (status === 404) {
-        toast.error(dictionary.toasts.errors.notFound);
+      if (status === 409) {
+        toast.error(dictionary.toasts.errors.staleOrder);
       } else if (status === 403) {
         toast.error(dictionary.toasts.errors.forbidden);
       } else {
@@ -575,11 +582,9 @@ function SectionsList({ dictionary, className, ...props }: SectionsListProps) {
     if (initialIndex === index) return;
 
     // The list is position ordered (dragging is disabled while filters are
-    // active, so the visible rows are the whole workspace list), and the new
-    // positions are 0..n-1 over that order.
-    const orderedSections = visibleSections;
+    // active, so the visible rows are the whole workspace list).
     const nextIds = moveIds(
-      orderedSections.map((section) => section.id),
+      visibleSections.map((section) => section.id),
       initialIndex,
       index,
     );
@@ -603,19 +608,10 @@ function SectionsList({ dictionary, className, ...props }: SectionsListProps) {
           : previous,
     );
 
-    // The engine has no bulk reorder: only the rows whose position actually
-    // changed are patched, each with its new position.
-    reorderMutation.mutate(
-      nextIds.flatMap((id, position) => {
-        const section = orderedSections.find(
-          (candidate) => candidate.id === id,
-        );
-
-        return section && section.position !== position
-          ? [{ id, position }]
-          : [];
-      }),
-    );
+    // The engine rewrites positions 0..n-1 from the full ordered id list —
+    // archived sections included (dragging is disabled while filters are
+    // active, so the visible rows are the whole workspace list).
+    reorderMutation.mutate({ sectionIds: nextIds });
   }
 
   const statusFilterOptions = React.useMemo(

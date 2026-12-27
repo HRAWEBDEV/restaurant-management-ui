@@ -27,6 +27,15 @@ const updateSectionBodySchema = z.object({
   position: z.number().int().min(0).optional(),
 });
 
+/**
+ * The engine validates the reorder body against the workspace's *current*
+ * sections: every id exactly once, archived ones included. Callers must
+ * always send the full ordered id list, never a filtered subset.
+ */
+const reorderSectionsBodySchema = z.object({
+  sectionIds: z.array(z.uuid()),
+});
+
 type SectionFormMessages = {
   nameRequired: string;
   nameTooLong: string;
@@ -62,7 +71,8 @@ function createSectionFormSchema(messages: SectionFormMessages) {
 type FloorSection = ApiJsonResponse<"getSections">["sections"][number];
 type CreateSectionBody = ApiRequestBody<"createSection">;
 type UpdateSectionBody = ApiRequestBody<"updateSection">;
+type ReorderSectionsBody = ApiRequestBody<"reorderSections">;
 type SectionFormValues = z.infer<typeof sectionFormSchema>;
 
-export { createSectionBodySchema, createSectionFormSchema, floorSectionSchema, sectionFormSchema, updateSectionBodySchema };
-export type { CreateSectionBody, FloorSection, SectionFormMessages, SectionFormValues, UpdateSectionBody };
+export { createSectionBodySchema, createSectionFormSchema, floorSectionSchema, reorderSectionsBodySchema, sectionFormSchema, updateSectionBodySchema };
+export type { CreateSectionBody, FloorSection, ReorderSectionsBody, SectionFormMessages, SectionFormValues, UpdateSectionBody };

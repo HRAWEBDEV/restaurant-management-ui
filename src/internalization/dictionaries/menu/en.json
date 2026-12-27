@@ -433,6 +433,74 @@
       }
     }
   },
+  "stations": {
+    "title": "Kitchen stations",
+    "loading": "Loading kitchen stations",
+    "create": "New station",
+    "list": {
+      "columns": {
+        "name": "Name",
+        "createdAt": "Created at",
+        "actions": "Actions"
+      },
+      "columnsManager": {
+        "label": "Manage columns"
+      },
+      "reload": "Reload",
+      "resizeColumn": "Resize column {column}",
+      "pinColumn": "Pin column {column}",
+      "pinToStart": "Pin to start",
+      "pinToEnd": "Pin to end",
+      "unpin": "Unpin",
+      "search": {
+        "label": "Search stations",
+        "notFound": "No items found"
+      },
+      "empty": "No kitchen station has been created yet.",
+      "emptyFiltered": "No kitchen station matches these filters.",
+      "dragHandle": "Move station",
+      "rowMenu": {
+        "label": "Station actions",
+        "edit": "Edit",
+        "delete": "Delete"
+      }
+    },
+    "form": {
+      "createTitle": "New kitchen station",
+      "editTitle": "Edit station",
+      "name": {
+        "label": "Name",
+        "placeholder": "e.g. Grill"
+      },
+      "submitLabel": {
+        "create": "Create",
+        "edit": "Save"
+      },
+      "messages": {
+        "nameRequired": "The station name is required.",
+        "nameTooLong": "The station name is at most 100 characters."
+      }
+    },
+    "deleteDialog": {
+      "title": "Delete station",
+      "description": "The station is permanently deleted and menu items routed to it lose their routing; this cannot be undone.",
+      "confirm": "Delete",
+      "cancel": "Cancel"
+    },
+    "toasts": {
+      "created": "Station created.",
+      "updated": "Station updated.",
+      "deleted": "Station deleted.",
+      "reordered": "Station order saved.",
+      "errors": {
+        "nameConflict": "Another station already uses this name.",
+        "staleOrder": "The station order has changed since it was loaded; the list was refreshed.",
+        "notFound": "Station not found.",
+        "forbidden": "You do not have access to this action.",
+        "generic": "The operation failed; please try again."
+      }
+    }
+  },
   "modifierGroups": {
     "title": "Modifier groups",
     "loading": "Loading modifier groups",

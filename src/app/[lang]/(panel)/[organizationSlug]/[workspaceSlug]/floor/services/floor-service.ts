@@ -4,6 +4,7 @@ import { z } from "zod";
 import {
   createSectionBodySchema,
   floorSectionSchema,
+  reorderSectionsBodySchema,
   updateSectionBodySchema,
 } from "../schemas/floor-section-schema";
 import {
@@ -13,7 +14,7 @@ import {
 } from "../schemas/floor-table-schema";
 import type {
   CreateSectionBody,
-  FloorSection,
+  ReorderSectionsBody,
   UpdateSectionBody,
 } from "../schemas/floor-section-schema";
 import type {
@@ -297,22 +298,36 @@ async function restoreSection(
   return sectionResponseSchema.parse(data);
 }
 
-type ReorderSectionsInput = Array<Pick<FloorSection, "id" | "position">>;
+type ReorderSectionsErrorStatus = 400 | 401 | 403 | 409;
+
+function getReorderSectionsErrorStatus(
+  error: unknown
+): ReorderSectionsErrorStatus | null {
+  if (!isAxiosError(error)) return null;
+
+  const status = error.response?.status;
+
+  if (status === 400 || status === 401 || status === 403 || status === 409) {
+    return status;
+  }
+
+  return null;
+}
 
 /**
- * The engine has no bulk reorder operation for sections: the new order is
- * persisted through one `updateSection` call per moved row, each carrying its
- * new position (positions become 0..n-1 across the full workspace list,
- * archived ones included — the same semantics as the categories reorder).
- * `Promise.all` settles together; any failure rejects and the caller
- * invalidates the list query so the server order is restored.
+ * Rewrites section positions from a full ordered id list — the engine
+ * validates it against the workspace's *current* sections (every id exactly
+ * once, archived ones included) and repositions 0..n-1 over that order; a
+ * stale view is rejected with 409.
  */
-async function reorderSections(input: ReorderSectionsInput): Promise<void> {
-  await Promise.all(
-    input.map((section) =>
-      updateSection(section.id, { position: section.position })
-    )
-  );
+async function reorderSections(
+  input: ReorderSectionsBody
+): Promise<GetSectionsResponse> {
+  const body = reorderSectionsBodySchema.parse(input);
+
+  const { data } = await api.patch(`${FLOOR_SECTIONS_PATH}/reorder`, body);
+
+  return sectionsResponseSchema.parse(data);
 }
 
 async function getTables(): Promise<GetTablesResponse> {
@@ -378,7 +393,8 @@ export type {
   GetSectionsResponse,
   GetTablesErrorStatus,
   GetTablesResponse,
-  ReorderSectionsInput,
+  ReorderSectionsErrorStatus,
+  ReorderSectionsBody,
   RestoreSectionErrorStatus,
   RestoreSectionResponse,
   RestoreTableErrorStatus,
@@ -407,6 +423,7 @@ export {
   getTablesErrorStatus,
   getUpdateSectionErrorStatus,
   getUpdateTableErrorStatus,
+  getReorderSectionsErrorStatus,
   reorderSections,
   restoreSection,
   restoreTable,

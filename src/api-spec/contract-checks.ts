@@ -104,6 +104,15 @@ import type {
   taxClassesResponseSchema,
 } from "@/app/[lang]/(panel)/[organizationSlug]/[workspaceSlug]/menu/schemas/catalog-settings-schema";
 import type {
+  stationResponseSchema,
+  stationsResponseSchema as stationServiceStationsResponseSchema,
+} from "@/app/[lang]/(panel)/[organizationSlug]/[workspaceSlug]/menu/services/catalog-station-service";
+import type {
+  createStationBodySchema,
+  reorderStationsBodySchema,
+  updateStationBodySchema,
+} from "@/app/[lang]/(panel)/[organizationSlug]/[workspaceSlug]/menu/schemas/catalog-station-schema";
+import type {
   modifierGroupChildrenResponseSchema,
   modifierGroupResponseSchema,
   modifierGroupsResponseSchema,
@@ -126,6 +135,7 @@ import type {
 } from "@/app/[lang]/(panel)/[organizationSlug]/[workspaceSlug]/floor/services/floor-service";
 import type {
   createSectionBodySchema,
+  reorderSectionsBodySchema,
   updateSectionBodySchema,
 } from "@/app/[lang]/(panel)/[organizationSlug]/[workspaceSlug]/floor/schemas/floor-section-schema";
 import type {
@@ -493,6 +503,41 @@ type CatalogSettingsChecks = {
   ];
 };
 
+type CatalogStationChecks = {
+  getStations: [
+    Assert<Extends<z.infer<typeof stationServiceStationsResponseSchema>, ApiJsonResponse<"getStations">>>,
+    Assert<Extends<ApiJsonResponse<"getStations">, z.infer<typeof stationServiceStationsResponseSchema>>>,
+  ];
+  createStationResponse: [
+    Assert<Extends<z.infer<typeof stationResponseSchema>, ApiJsonResponse<"createStation", 201>>>,
+    Assert<Extends<ApiJsonResponse<"createStation", 201>, z.infer<typeof stationResponseSchema>>>,
+  ];
+  updateStationResponse: [
+    Assert<Extends<z.infer<typeof stationResponseSchema>, ApiJsonResponse<"updateStation">>>,
+    Assert<Extends<ApiJsonResponse<"updateStation">, z.infer<typeof stationResponseSchema>>>,
+  ];
+  deleteStationResponse: [
+    Assert<Extends<z.infer<typeof stationResponseSchema>, ApiJsonResponse<"deleteStation">>>,
+    Assert<Extends<ApiJsonResponse<"deleteStation">, z.infer<typeof stationResponseSchema>>>,
+  ];
+  createStationBody: [
+    Assert<Extends<z.infer<typeof createStationBodySchema>, ApiRequestBody<"createStation">>>,
+    Assert<Extends<ApiRequestBody<"createStation">, z.infer<typeof createStationBodySchema>>>,
+  ];
+  updateStationBody: [
+    Assert<Extends<z.infer<typeof updateStationBodySchema>, ApiRequestBody<"updateStation">>>,
+    Assert<Extends<ApiRequestBody<"updateStation">, z.infer<typeof updateStationBodySchema>>>,
+  ];
+  reorderStationsResponse: [
+    Assert<Extends<z.infer<typeof stationServiceStationsResponseSchema>, ApiJsonResponse<"reorderStations">>>,
+    Assert<Extends<ApiJsonResponse<"reorderStations">, z.infer<typeof stationServiceStationsResponseSchema>>>,
+  ];
+  reorderStationsBody: [
+    Assert<Extends<z.infer<typeof reorderStationsBodySchema>, ApiRequestBody<"reorderStations">>>,
+    Assert<Extends<ApiRequestBody<"reorderStations">, z.infer<typeof reorderStationsBodySchema>>>,
+  ];
+};
+
 type CatalogModifierChecks = {
   getModifierGroups: [
     Assert<Extends<z.infer<typeof modifierGroupsResponseSchema>, ApiJsonResponse<"getModifierGroups">>>,
@@ -588,6 +633,14 @@ type FloorChecks = {
   updateSectionBody: [
     Assert<Extends<z.infer<typeof updateSectionBodySchema>, ApiRequestBody<"updateSection">>>,
     Assert<Extends<ApiRequestBody<"updateSection">, z.infer<typeof updateSectionBodySchema>>>,
+  ];
+  reorderSectionsResponse: [
+    Assert<Extends<z.infer<typeof sectionsResponseSchema>, ApiJsonResponse<"reorderSections">>>,
+    Assert<Extends<ApiJsonResponse<"reorderSections">, z.infer<typeof sectionsResponseSchema>>>,
+  ];
+  reorderSectionsBody: [
+    Assert<Extends<z.infer<typeof reorderSectionsBodySchema>, ApiRequestBody<"reorderSections">>>,
+    Assert<Extends<ApiRequestBody<"reorderSections">, z.infer<typeof reorderSectionsBodySchema>>>,
   ];
   getTables: [
     Assert<Extends<z.infer<typeof tablesResponseSchema>, ApiJsonResponse<"getTables">>>,
@@ -693,6 +746,7 @@ export type ContractChecks = [
   CatalogCategoryChecks,
   CatalogItemChecks,
   CatalogSettingsChecks,
+  CatalogStationChecks,
   CatalogModifierChecks,
   FloorChecks,
   ReservationChecks,

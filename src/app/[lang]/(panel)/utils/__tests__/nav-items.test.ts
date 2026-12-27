@@ -12,6 +12,7 @@ const labels = {
   menuItems: "آیتم‌ها",
   menuCategories: "دسته‌بندی‌ها",
   menuModifierGroups: "گروه‌های افزودنی",
+  menuStations: "ایستگاه‌های آشپزخانه",
   settings: "تنظیمات",
   organizations: "سازمان‌ها",
   workspaces: "فضاهای کاری",
@@ -69,6 +70,7 @@ describe("getNavItems", () => {
         { title: "آیتم‌ها", url: "menu/items" },
         { title: "دسته‌بندی‌ها", url: "menu/categories" },
         { title: "گروه‌های افزودنی", url: "menu/modifier-groups" },
+        { title: "ایستگاه‌های آشپزخانه", url: "menu/stations" },
       ],
     });
 

@@ -1,11 +1,13 @@
 import { z } from "zod";
 
+import { catalogStationSchema } from "./catalog-station-schema";
 import type { ApiJsonResponse } from "@/api-spec/api-operations";
 
 /**
- * Mirrors the engine's tax class and kitchen station entities. Only the
- * reads live here today (the item form consumes both lists); the
- * `menu/settings` page adds the CRUD bodies on top of this module.
+ * Read-only catalog settings consumed by the item form: the workspace's tax
+ * classes and kitchen stations. CRUD on stations lives in the
+ * `catalog-station` feature module — this module only reads what the form
+ * needs, sharing the station entity schema with it.
  */
 const taxClassSchema = z.object({
   id: z.uuid(),
@@ -18,14 +20,7 @@ const taxClassSchema = z.object({
   updatedAt: z.string(),
 });
 
-const stationSchema = z.object({
-  id: z.uuid(),
-  workspaceId: z.uuid(),
-  name: z.string(),
-  position: z.number().int(),
-  createdAt: z.string(),
-  updatedAt: z.string(),
-});
+const stationSchema = catalogStationSchema;
 
 const taxClassesResponseSchema = z.object({
   taxClasses: z.array(taxClassSchema),

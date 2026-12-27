@@ -71,6 +71,7 @@
       "restored": "Section restored.",
       "errors": {
         "nameConflict": "This name already exists.",
+        "staleOrder": "The section order has changed since it was loaded; the list was refreshed.",
         "notFound": "The item was not found; the list was refreshed.",
         "forbidden": "You do not have permission for this action.",
         "generic": "The action failed; please try again."

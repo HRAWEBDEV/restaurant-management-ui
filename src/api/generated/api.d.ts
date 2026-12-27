@@ -747,6 +747,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/workspace/catalog/stations/reorder": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Reorder the active workspace's kitchen stations
+         * @description Rewrites station positions from a full ordered id list — the client sends every station id of the workspace exactly once, in display order, and positions become 0..n-1. A list that does not match the workspace's current stations (stale view, foreign id, duplicate) is rejected as a conflict, so a reorder never silently drops or resurrects rows. Position is also routing config — the first station by position is the default station items without a station_id route to. Requires catalog:station:update; one kitchen_station.updated audit row and one catalog.station.updated event are written per moved station on the same transaction.
+         */
+        patch: operations["reorderStations"];
+        trace?: never;
+    };
     "/api/v1/workspace/catalog/stations/{stationId}": {
         parameters: {
             query?: never;
@@ -1665,6 +1685,26 @@ export interface paths {
         options?: never;
         head?: never;
         patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workspace/floor/sections/reorder": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Reorder the active workspace's floor sections
+         * @description Rewrites section positions from a full ordered id list — the client sends every section id of the workspace exactly once, in display order, and positions become 0..n-1. A list that does not match the workspace's current sections (stale view, foreign id, duplicate) is rejected as a conflict, so a reorder never silently drops or resurrects rows. Requires floor:section:update; one floor_section.updated audit row and one floor.section.updated event are written per moved section on the same transaction.
+         */
+        patch: operations["reorderSections"];
         trace?: never;
     };
     "/api/v1/workspace/floor/sections/{sectionId}": {
@@ -6827,6 +6867,102 @@ export interface operations {
                 };
             };
             /** @description A station with that name already exists in the workspace */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        code?: string;
+                        description?: string;
+                    };
+                };
+            };
+        };
+    };
+    reorderStations: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Active organization for this request; membership and permissions are resolved from it. */
+                "x-organization-id": string;
+                /** @description Active workspace for this request; membership and permissions are resolved from it. */
+                "x-workspace-id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    stationIds: string[];
+                };
+            };
+        };
+        responses: {
+            /** @description The workspace's stations in the new order */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        stations: {
+                            /** Format: uuid */
+                            id: string;
+                            /** Format: uuid */
+                            workspaceId: string;
+                            name: string;
+                            position: number;
+                            /** Format: date-time */
+                            createdAt: string;
+                            /** Format: date-time */
+                            updatedAt: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Invalid input */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        code?: string;
+                        description?: string;
+                    };
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        code?: string;
+                        description?: string;
+                    };
+                };
+            };
+            /** @description Missing or invalid tenant headers, not a member of the organization/workspace, or the caller's roles do not grant catalog:station:update */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        code?: string;
+                        description?: string;
+                    };
+                };
+            };
+            /** @description The id list does not match the workspace's stations */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -13649,6 +13785,103 @@ export interface operations {
                 };
             };
             /** @description A section with that name already exists in the workspace */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        code?: string;
+                        description?: string;
+                    };
+                };
+            };
+        };
+    };
+    reorderSections: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Active organization for this request; membership and permissions are resolved from it. */
+                "x-organization-id": string;
+                /** @description Active workspace for this request; membership and permissions are resolved from it. */
+                "x-workspace-id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    sectionIds: string[];
+                };
+            };
+        };
+        responses: {
+            /** @description The workspace's sections in the new order */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        sections: {
+                            /** Format: uuid */
+                            id: string;
+                            /** Format: uuid */
+                            workspaceId: string;
+                            name: string;
+                            position: number;
+                            isActive: boolean;
+                            /** Format: date-time */
+                            createdAt: string;
+                            /** Format: date-time */
+                            updatedAt: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Invalid input */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        code?: string;
+                        description?: string;
+                    };
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        code?: string;
+                        description?: string;
+                    };
+                };
+            };
+            /** @description Missing or invalid tenant headers, not a member of the organization/workspace, or the caller's roles do not grant floor:section:update */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        code?: string;
+                        description?: string;
+                    };
+                };
+            };
+            /** @description The id list does not match the workspace's sections */
             409: {
                 headers: {
                     [name: string]: unknown;

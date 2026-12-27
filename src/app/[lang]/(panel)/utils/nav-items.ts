@@ -12,7 +12,12 @@ export const RESERVATIONS_URL = "reservations";
 
 export const MENU_URL = "menu";
 
-export const MENU_SUB_URLS = ["items", "categories", "modifier-groups"] as const;
+export const MENU_SUB_URLS = [
+  "items",
+  "categories",
+  "modifier-groups",
+  "stations",
+] as const;
 
 export type MenuSubUrl = (typeof MENU_SUB_URLS)[number];
 
@@ -43,6 +48,7 @@ const MENU_SUB_LABEL_KEYS: Record<MenuSubUrl, keyof NavItemsLabels> = {
   items: "menuItems",
   categories: "menuCategories",
   "modifier-groups": "menuModifierGroups",
+  stations: "menuStations",
 };
 
 type NavItemsLabels = {
@@ -55,6 +61,7 @@ type NavItemsLabels = {
   menuItems: string;
   menuCategories: string;
   menuModifierGroups: string;
+  menuStations: string;
   settings: string;
   organizations: string;
   workspaces: string;
