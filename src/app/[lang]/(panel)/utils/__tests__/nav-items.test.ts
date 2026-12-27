@@ -13,6 +13,9 @@ const labels = {
   menuCategories: "دسته‌بندی‌ها",
   menuModifierGroups: "گروه‌های افزودنی",
   menuStations: "ایستگاه‌های آشپزخانه",
+  inventory: "انبار",
+  inventoryIngredients: "مواد اولیه",
+  inventoryUnitConversions: "تبدیل واحدها",
   settings: "تنظیمات",
   organizations: "سازمان‌ها",
   workspaces: "فضاهای کاری",
@@ -58,7 +61,7 @@ describe("getNavItems", () => {
     expect(items[2].url).toBe("floor");
   });
 
-  test("inserts the menu item with its prefixed sub items before settings", () => {
+  test("inserts the menu item with its prefixed sub items before inventory", () => {
     const items = getNavItems(labels);
     const menuItem = items.find((item) => item.url === "menu");
 
@@ -74,10 +77,30 @@ describe("getNavItems", () => {
       ],
     });
 
-    const settingsIndex = items.findIndex((item) => item.url === "settings");
+    const inventoryIndex = items.findIndex((item) => item.url === "inventory");
     const menuIndex = items.findIndex((item) => item.url === "menu");
 
-    expect(menuIndex).toBe(settingsIndex - 1);
+    expect(menuIndex).toBe(inventoryIndex - 1);
+  });
+
+  test("inserts the inventory item with its prefixed sub items before settings", () => {
+    const items = getNavItems(labels);
+    const inventoryItem = items.find((item) => item.url === "inventory");
+
+    expect(inventoryItem).toEqual({
+      title: "انبار",
+      url: "inventory",
+      permission: "inventory:read",
+      items: [
+        { title: "مواد اولیه", url: "inventory/ingredients" },
+        { title: "تبدیل واحدها", url: "inventory/unit-conversions" },
+      ],
+    });
+
+    const settingsIndex = items.findIndex((item) => item.url === "settings");
+    const inventoryIndex = items.findIndex((item) => item.url === "inventory");
+
+    expect(inventoryIndex).toBe(settingsIndex - 1);
   });
 
   test("appends the settings item with its sub items", () => {
@@ -94,7 +117,7 @@ describe("getNavItems", () => {
     ]);
   });
 
-  test("orders the groups dining-view, reservations, floor, menu, settings", () => {
+  test("orders the groups dining-view, reservations, floor, menu, inventory, settings", () => {
     const items = getNavItems(labels);
 
     expect(items.map((item) => item.url)).toEqual([
@@ -102,6 +125,7 @@ describe("getNavItems", () => {
       "reservations",
       "floor",
       "menu",
+      "inventory",
       "settings",
     ]);
   });

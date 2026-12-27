@@ -21,6 +21,12 @@ export const MENU_SUB_URLS = [
 
 export type MenuSubUrl = (typeof MENU_SUB_URLS)[number];
 
+export const INVENTORY_URL = "inventory";
+
+export const INVENTORY_SUB_URLS = ["ingredients", "unit-conversions"] as const;
+
+export type InventorySubUrl = (typeof INVENTORY_SUB_URLS)[number];
+
 export const SETTINGS_URL = "settings";
 
 export const SETTINGS_SUB_URLS = [
@@ -51,6 +57,11 @@ const MENU_SUB_LABEL_KEYS: Record<MenuSubUrl, keyof NavItemsLabels> = {
   stations: "menuStations",
 };
 
+const INVENTORY_SUB_LABEL_KEYS: Record<InventorySubUrl, keyof NavItemsLabels> = {
+  ingredients: "inventoryIngredients",
+  "unit-conversions": "inventoryUnitConversions",
+};
+
 type NavItemsLabels = {
   diningView: string;
   floor: string;
@@ -62,6 +73,9 @@ type NavItemsLabels = {
   menuCategories: string;
   menuModifierGroups: string;
   menuStations: string;
+  inventory: string;
+  inventoryIngredients: string;
+  inventoryUnitConversions: string;
   settings: string;
   organizations: string;
   workspaces: string;
@@ -117,6 +131,20 @@ function getNavItems(labels: NavItemsLabels): NavMainItem[] {
     })),
   };
 
+  // Inventory pages live one level deeper (inventory/<sub>), so sub-item
+  // urls carry the parent segment for href resolution and active-state
+  // matching. Every sub-page reads the inventory domain, so the whole group
+  // hangs on inventory:read.
+  const inventoryItem: NavMainItem = {
+    title: labels.inventory,
+    url: INVENTORY_URL,
+    permission: "inventory:read",
+    items: INVENTORY_SUB_URLS.map((url) => ({
+      title: labels[INVENTORY_SUB_LABEL_KEYS[url]],
+      url: `${INVENTORY_URL}/${url}`,
+    })),
+  };
+
   // Settings pages list the caller's own memberships — the engine answers
   // them by membership, not by a permission grant, so nothing is gated here.
   const settingsItem: NavMainItem = {
@@ -128,7 +156,14 @@ function getNavItems(labels: NavItemsLabels): NavMainItem[] {
     })),
   };
 
-  return [diningViewItem, reservationsViewItem, floorItem, menuItem, settingsItem];
+  return [
+    diningViewItem,
+    reservationsViewItem,
+    floorItem,
+    menuItem,
+    inventoryItem,
+    settingsItem,
+  ];
 }
 
 export type { NavItemsLabels };

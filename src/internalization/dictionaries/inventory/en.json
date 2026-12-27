@@ -1,0 +1,166 @@
+{
+  "ingredients": {
+    "title": "Ingredients",
+    "loading": "Loading ingredients",
+    "create": "New ingredient",
+    "list": {
+      "columns": {
+        "name": "Name",
+        "baseUnit": "Base unit",
+        "cost": "Cost per base unit",
+        "supplier": "Supplier",
+        "state": "State",
+        "actions": "Actions"
+      },
+      "columnsManager": {
+        "label": "Manage columns"
+      },
+      "reload": "Reload",
+      "resizeColumn": "Resize column {column}",
+      "pinColumn": "Pin column {column}",
+      "pinToStart": "Pin to start",
+      "pinToEnd": "Pin to end",
+      "unpin": "Unpin",
+      "search": {
+        "label": "Search ingredient",
+        "notFound": "No matches"
+      },
+      "empty": "No ingredients yet.",
+      "emptyFiltered": "No ingredients match these filters.",
+      "active": "Active",
+      "archived": "Archived",
+      "noSupplier": "—",
+      "rowMenu": {
+        "label": "Ingredient actions",
+        "edit": "Edit",
+        "delete": "Delete"
+      }
+    },
+    "form": {
+      "createTitle": "New ingredient",
+      "editTitle": "Edit ingredient",
+      "name": {
+        "label": "Name",
+        "placeholder": "e.g. Wheat flour"
+      },
+      "baseUnit": {
+        "label": "Base unit",
+        "hint": "Every stock movement is stored in this unit; it can no longer change once a movement exists."
+      },
+      "cost": {
+        "label": "Cost per base unit"
+      },
+      "supplier": {
+        "label": "Supplier",
+        "none": "No supplier"
+      },
+      "submitLabel": {
+        "create": "Confirm",
+        "edit": "Save"
+      },
+      "messages": {
+        "nameRequired": "Ingredient name is required.",
+        "nameTooLong": "Ingredient name is at most 100 characters.",
+        "costInvalid": "The entered cost is not valid."
+      }
+    },
+    "deleteDialog": {
+      "title": "Delete ingredient",
+      "description": "The ingredient is permanently deleted when no stock movement, recipe line, purchase order line or count line points at it; otherwise it is archived.",
+      "confirm": "Delete",
+      "cancel": "Cancel"
+    },
+    "toasts": {
+      "created": "Ingredient created.",
+      "updated": "Ingredient updated.",
+      "deleted": "Ingredient deleted.",
+      "archived": "The ingredient is in use and was archived instead.",
+      "errors": {
+        "nameConflict": "Another ingredient with this name exists.",
+        "baseUnitLocked": "The base unit cannot change once a stock movement exists.",
+        "notFound": "Ingredient or supplier not found.",
+        "forbidden": "You do not have access to this action.",
+        "generic": "The action failed; try again."
+      }
+    }
+  },
+  "conversions": {
+    "title": "Unit conversions",
+    "loading": "Loading unit conversions",
+    "create": "New conversion",
+    "seedSystem": {
+      "label": "Add system units",
+      "seeded": "{added} conversions added, {skipped} already declared."
+    },
+    "list": {
+      "columns": {
+        "fromUnit": "From unit",
+        "toUnit": "To unit",
+        "factor": "Factor",
+        "actions": "Actions"
+      },
+      "columnsManager": {
+        "label": "Manage columns"
+      },
+      "reload": "Reload",
+      "resizeColumn": "Resize column {column}",
+      "pinColumn": "Pin column {column}",
+      "pinToStart": "Pin to start",
+      "pinToEnd": "Pin to end",
+      "unpin": "Unpin",
+      "search": {
+        "label": "Search conversion",
+        "notFound": "No matches"
+      },
+      "empty": "No conversions declared yet; seed the system units to start.",
+      "emptyFiltered": "No conversions match these filters.",
+      "rowMenu": {
+        "label": "Conversion actions",
+        "delete": "Delete"
+      }
+    },
+    "form": {
+      "createTitle": "New conversion",
+      "fromUnit": {
+        "label": "From unit",
+        "placeholder": "e.g. kilogram"
+      },
+      "toUnit": {
+        "label": "To unit",
+        "placeholder": "e.g. gram"
+      },
+      "factor": {
+        "label": "Factor",
+        "hint": "1 from-unit = factor to-unit; the conversion holds in this direction only — the inverse is never assumed."
+      },
+      "submitLabel": {
+        "create": "Confirm"
+      },
+      "messages": {
+        "fromUnitRequired": "From unit is required.",
+        "fromUnitTooLong": "From unit is at most 50 characters.",
+        "toUnitRequired": "To unit is required.",
+        "toUnitTooLong": "To unit is at most 50 characters.",
+        "factorRequired": "Factor is required.",
+        "factorPositive": "The factor must be a number greater than zero."
+      }
+    },
+    "deleteDialog": {
+      "title": "Delete conversion",
+      "description": "Movements already recorded stay normalized, but future quantities in this unit pair are rejected until a replacement conversion is declared.",
+      "confirm": "Delete",
+      "cancel": "Cancel"
+    },
+    "toasts": {
+      "created": "Conversion saved.",
+      "deleted": "Conversion deleted.",
+      "errors": {
+        "selfPair": "A unit does not need to convert to itself.",
+        "duplicatePair": "A conversion for this unit pair is already declared.",
+        "notFound": "Conversion not found.",
+        "forbidden": "You do not have access to this action.",
+        "generic": "The action failed; try again."
+      }
+    }
+  }
+}

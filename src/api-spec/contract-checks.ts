@@ -156,6 +156,23 @@ import type {
   seatReservationBodySchema,
   updateReservationBodySchema,
 } from "@/app/[lang]/(panel)/[organizationSlug]/[workspaceSlug]/reservations/schemas/reservation-schema";
+import type {
+  ingredientResponseSchema,
+  ingredientsResponseSchema,
+  suppliersResponseSchema,
+} from "@/app/[lang]/(panel)/[organizationSlug]/[workspaceSlug]/inventory/services/inventory-ingredient-service";
+import type {
+  createIngredientBodySchema,
+  updateIngredientBodySchema,
+} from "@/app/[lang]/(panel)/[organizationSlug]/[workspaceSlug]/inventory/schemas/inventory-ingredient-schema";
+import type {
+  conversionResponseSchema,
+  conversionsResponseSchema,
+  systemConversionsResponseSchema,
+} from "@/app/[lang]/(panel)/[organizationSlug]/[workspaceSlug]/inventory/services/inventory-conversion-service";
+import type {
+  createConversionBodySchema,
+} from "@/app/[lang]/(panel)/[organizationSlug]/[workspaceSlug]/inventory/schemas/inventory-conversion-schema";
 
 type Extends<A, B> = A extends B ? true : false;
 
@@ -735,6 +752,60 @@ type ReservationChecks = {
   ];
 };
 
+type InventoryIngredientChecks = {
+  getIngredients: [
+    Assert<Extends<z.infer<typeof ingredientsResponseSchema>, ApiJsonResponse<"getIngredients">>>,
+    Assert<Extends<ApiJsonResponse<"getIngredients">, z.infer<typeof ingredientsResponseSchema>>>,
+  ];
+  createIngredientResponse: [
+    Assert<Extends<z.infer<typeof ingredientResponseSchema>, ApiJsonResponse<"createIngredient", 201>>>,
+    Assert<Extends<ApiJsonResponse<"createIngredient", 201>, z.infer<typeof ingredientResponseSchema>>>,
+  ];
+  updateIngredientResponse: [
+    Assert<Extends<z.infer<typeof ingredientResponseSchema>, ApiJsonResponse<"updateIngredient">>>,
+    Assert<Extends<ApiJsonResponse<"updateIngredient">, z.infer<typeof ingredientResponseSchema>>>,
+  ];
+  deleteIngredientResponse: [
+    Assert<Extends<z.infer<typeof ingredientResponseSchema>, ApiJsonResponse<"deleteIngredient">>>,
+    Assert<Extends<ApiJsonResponse<"deleteIngredient">, z.infer<typeof ingredientResponseSchema>>>,
+  ];
+  createIngredientBody: [
+    Assert<Extends<z.infer<typeof createIngredientBodySchema>, ApiRequestBody<"createIngredient">>>,
+    Assert<Extends<ApiRequestBody<"createIngredient">, z.infer<typeof createIngredientBodySchema>>>,
+  ];
+  updateIngredientBody: [
+    Assert<Extends<z.infer<typeof updateIngredientBodySchema>, ApiRequestBody<"updateIngredient">>>,
+    Assert<Extends<ApiRequestBody<"updateIngredient">, z.infer<typeof updateIngredientBodySchema>>>,
+  ];
+  getSuppliers: [
+    Assert<Extends<z.infer<typeof suppliersResponseSchema>, ApiJsonResponse<"getSuppliers">>>,
+    Assert<Extends<ApiJsonResponse<"getSuppliers">, z.infer<typeof suppliersResponseSchema>>>,
+  ];
+};
+
+type InventoryConversionChecks = {
+  getConversions: [
+    Assert<Extends<z.infer<typeof conversionsResponseSchema>, ApiJsonResponse<"getConversions">>>,
+    Assert<Extends<ApiJsonResponse<"getConversions">, z.infer<typeof conversionsResponseSchema>>>,
+  ];
+  createConversionResponse: [
+    Assert<Extends<z.infer<typeof conversionResponseSchema>, ApiJsonResponse<"createConversion", 201>>>,
+    Assert<Extends<ApiJsonResponse<"createConversion", 201>, z.infer<typeof conversionResponseSchema>>>,
+  ];
+  deleteConversionResponse: [
+    Assert<Extends<z.infer<typeof conversionResponseSchema>, ApiJsonResponse<"deleteConversion">>>,
+    Assert<Extends<ApiJsonResponse<"deleteConversion">, z.infer<typeof conversionResponseSchema>>>,
+  ];
+  createConversionBody: [
+    Assert<Extends<z.infer<typeof createConversionBodySchema>, ApiRequestBody<"createConversion">>>,
+    Assert<Extends<ApiRequestBody<"createConversion">, z.infer<typeof createConversionBodySchema>>>,
+  ];
+  addSystemUnitConversion: [
+    Assert<Extends<z.infer<typeof systemConversionsResponseSchema>, ApiJsonResponse<"addSystemUnitConversion">>>,
+    Assert<Extends<ApiJsonResponse<"addSystemUnitConversion">, z.infer<typeof systemConversionsResponseSchema>>>,
+  ];
+};
+
 export type ContractChecks = [
   WorkspaceChecks,
   PermissionsChecks,
@@ -750,4 +821,6 @@ export type ContractChecks = [
   CatalogModifierChecks,
   FloorChecks,
   ReservationChecks,
+  InventoryIngredientChecks,
+  InventoryConversionChecks,
 ];
