@@ -103,20 +103,21 @@ function DiningSidebar() {
   if (!isSidebarOpen) return null;
 
   // The map is physically LTR, so the sidebar docks at the map's physical
-  // end edge in every locale: an ltr positioning layer makes `end-*`
-  // resolve to the physical end side always, while the panel content
-  // keeps the document direction for its own text and layout. The layer
-  // itself ignores pointer events so the map stays interactive beneath it.
+  // end edge in every locale. `inset-inline-end` maps to a physical edge
+  // from the *positioned element's own* direction, so the aside itself is
+  // dir="ltr" — its `end-2` is the physical end side regardless of locale —
+  // and an inner wrapper restores the document direction so the panel's
+  // text and logical utilities stay RTL-correct.
   return (
-    <div dir="ltr" className="pointer-events-none absolute inset-0 z-5">
-      <aside
-        dir={direction}
-        aria-label={dictionary.sidebar.title}
-        className="pointer-events-auto absolute end-2 top-2 flex h-[min(30rem,calc(100%-6rem))] w-72 flex-col overflow-hidden rounded-lg border bg-popover text-popover-foreground shadow-lg"
-      >
+    <aside
+      dir="ltr"
+      aria-label={dictionary.sidebar.title}
+      className="absolute end-2 top-2 z-5 flex h-[min(30rem,calc(100%-6rem))] w-72 flex-col overflow-hidden rounded-lg border bg-popover text-popover-foreground shadow-lg"
+    >
+      <div dir={direction} className="flex min-h-0 flex-1 flex-col">
         {content}
-      </aside>
-    </div>
+      </div>
+    </aside>
   );
 }
 
