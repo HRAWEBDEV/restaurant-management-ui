@@ -19,10 +19,10 @@ import type { FloorTable } from "@/app/[lang]/(panel)/[organizationSlug]/[worksp
  * party size, elapsed time in state, section, merge status) and the
  * actions its state legally allows.
  *
- * Party size and elapsed time are placeholder dashes until the
- * operational endpoints (`getFloorGrid`, `seatTable`, …) are wired; the
- * action buttons render disabled for the same reason — the tooltips
- * explain what is missing, per action, including the permission case.
+ * Party size and elapsed time are placeholder dashes because the engine
+ * does not expose them on the grid yet; the action buttons are live and
+ * dispatch through the provider — seating and walking out open their
+ * input dialogs, the rest reach the engine immediately.
  */
 function TableInfoPanel() {
   const { tables, selectedTableIds } = useDiningViewContext();
@@ -102,53 +102,82 @@ function SingleTablePanel({ table }: { table: FloorTable }) {
       <div className="flex flex-col gap-1.5">
         <span className="text-sm font-medium">{dictionary.tableInfo.actions}</span>
         {actions.map((action) => (
-          <DisabledAction key={action.id} action={action} />
+          <Action key={action.id} action={action} table={table} />
         ))}
-        <p className="mt-1 text-xs text-muted-foreground">
-          {dictionary.tableInfo.opsHint}
-        </p>
       </div>
     </div>
   );
 }
 
 /**
- * Every operational action is disabled until its endpoint is wired; a
- * disabled button ignores pointer events, so the tooltip trigger wraps
- * the button in a span to stay hoverable. The tooltip distinguishes the
- * permission case from the not-yet-wired one.
+ * A live operational action: enabled when the caller's permissions grant
+ * it and no operation is in flight, dispatched through the provider.
+ * Without the permission the button renders disabled under a tooltip.
  */
-function DisabledAction({ action }: { action: TableAction }) {
-  const { dictionary } = useDiningViewContext();
+function Action({ action, table }: { action: TableAction; table: FloorTable }) {
+  const { dictionary, isTableOpPending, onRunTableAction } =
+    useDiningViewContext();
   const { canWorkspace } = usePermissions();
   const Icon = action.icon;
   const label = dictionary.tableInfo.actionsList[action.id];
+  const hasPermission = canWorkspace(action.permission);
+
+  if (!hasPermission) {
+    return (
+      <Tooltip>
+        <TooltipTrigger render={<span className="inline-flex w-full" />}>
+          <Button
+            variant="outline"
+            size="sm"
+            disabled
+            className="w-full justify-start"
+            aria-label={label}
+          >
+            <Icon className="size-4" />
+            {label}
+          </Button>
+        </TooltipTrigger>
+        <TooltipContent>
+          {dictionary.tableInfo.noPermission}
+        </TooltipContent>
+      </Tooltip>
+    );
+  }
 
   return (
-    <Tooltip>
-      <TooltipTrigger render={<span className="inline-flex w-full" />}>
-        <Button
-          variant="outline"
-          size="sm"
-          disabled
-          className="w-full justify-start"
-          aria-label={label}
-        >
-          <Icon className="size-4" />
-          {label}
-        </Button>
-      </TooltipTrigger>
-      <TooltipContent>
-        {canWorkspace(action.permission)
-          ? dictionary.tableInfo.opsHint
-          : dictionary.tableInfo.noPermission}
-      </TooltipContent>
-    </Tooltip>
+    <Button
+      variant="outline"
+      size="sm"
+      disabled={isTableOpPending}
+      className="w-full justify-start"
+      aria-label={label}
+      onClick={() => onRunTableAction(action.id, table)}
+    >
+      <Icon className="size-4" />
+      {label}
+    </Button>
   );
 }
 
 function MultiSelectPanel({ tables }: { tables: FloorTable[] }) {
-  const { dictionary } = useDiningViewContext();
+  const { dictionary, isTableOpPending, onMergeSelectedTables } =
+    useDiningViewContext();
+  const { canWorkspace } = usePermissions();
+  const hasPermission = canWorkspace("floor:table:merge");
+
+  const mergeButton = (
+    <Button
+      variant="outline"
+      size="sm"
+      disabled={!hasPermission || isTableOpPending || tables.length < 2}
+      className="w-full justify-start"
+      aria-label={dictionary.tableInfo.multiSelect.merge}
+      onClick={onMergeSelectedTables}
+    >
+      <MergeIcon className="size-4" />
+      {dictionary.tableInfo.multiSelect.merge}
+    </Button>
+  );
 
   return (
     <div className="flex flex-col gap-3">
@@ -166,27 +195,18 @@ function MultiSelectPanel({ tables }: { tables: FloorTable[] }) {
         ))}
       </ul>
 
-      <Tooltip>
-        <TooltipTrigger render={<span className="inline-flex w-full" />}>
-          <Button
-            variant="outline"
-            size="sm"
-            disabled
-            className="w-full justify-start"
-            aria-label={dictionary.tableInfo.multiSelect.merge}
-          >
-            <MergeIcon className="size-4" />
-            {dictionary.tableInfo.multiSelect.merge}
-          </Button>
-        </TooltipTrigger>
-        <TooltipContent>
-          {dictionary.tableInfo.opsHint}
-        </TooltipContent>
-      </Tooltip>
-
-      <p className="text-xs text-muted-foreground">
-        {dictionary.tableInfo.opsHint}
-      </p>
+      {hasPermission ? (
+        mergeButton
+      ) : (
+        <Tooltip>
+          <TooltipTrigger render={<span className="inline-flex w-full" />}>
+            {mergeButton}
+          </TooltipTrigger>
+          <TooltipContent>
+            {dictionary.tableInfo.noPermission}
+          </TooltipContent>
+        </Tooltip>
+      )}
     </div>
   );
 }

@@ -132,6 +132,11 @@ import type {
   createTableBodySchema,
   updateTableBodySchema,
 } from "@/app/[lang]/(panel)/[organizationSlug]/[workspaceSlug]/floor/schemas/floor-table-schema";
+import type {
+  mergeTablesBodySchema,
+  seatTableBodySchema,
+  transitionTableStateBodySchema,
+} from "@/app/[lang]/(panel)/[organizationSlug]/[workspaceSlug]/dining-view/schemas/table-ops-schema";
 
 type Extends<A, B> = A extends B ? true : false;
 
@@ -602,6 +607,34 @@ type FloorChecks = {
   updateTableBody: [
     Assert<Extends<z.infer<typeof updateTableBodySchema>, ApiRequestBody<"updateTable">>>,
     Assert<Extends<ApiRequestBody<"updateTable">, z.infer<typeof updateTableBodySchema>>>,
+  ];
+  seatTableResponse: [
+    Assert<Extends<z.infer<typeof tableResponseSchema>, ApiJsonResponse<"seatTable">>>,
+    Assert<Extends<ApiJsonResponse<"seatTable">, z.infer<typeof tableResponseSchema>>>,
+  ];
+  transitionTableStateResponse: [
+    Assert<Extends<z.infer<typeof tableResponseSchema>, ApiJsonResponse<"transitionTableState">>>,
+    Assert<Extends<ApiJsonResponse<"transitionTableState">, z.infer<typeof tableResponseSchema>>>,
+  ];
+  mergeTablesResponse: [
+    Assert<Extends<z.infer<typeof tableResponseSchema>, ApiJsonResponse<"mergeTables">>>,
+    Assert<Extends<ApiJsonResponse<"mergeTables">, z.infer<typeof tableResponseSchema>>>,
+  ];
+  splitTableResponse: [
+    Assert<Extends<z.infer<typeof tableResponseSchema>, ApiJsonResponse<"splitTable">>>,
+    Assert<Extends<ApiJsonResponse<"splitTable">, z.infer<typeof tableResponseSchema>>>,
+  ];
+  seatTableBody: [
+    Assert<Extends<z.infer<typeof seatTableBodySchema>, ApiRequestBody<"seatTable">>>,
+    Assert<Extends<ApiRequestBody<"seatTable">, z.infer<typeof seatTableBodySchema>>>,
+  ];
+  transitionTableStateBody: [
+    Assert<Extends<z.infer<typeof transitionTableStateBodySchema>, ApiRequestBody<"transitionTableState">>>,
+    Assert<Extends<ApiRequestBody<"transitionTableState">, z.infer<typeof transitionTableStateBodySchema>>>,
+  ];
+  mergeTablesBody: [
+    Assert<Extends<z.infer<typeof mergeTablesBodySchema>, ApiRequestBody<"mergeTables">>>,
+    Assert<Extends<ApiRequestBody<"mergeTables">, z.infer<typeof mergeTablesBodySchema>>>,
   ];
 };
 

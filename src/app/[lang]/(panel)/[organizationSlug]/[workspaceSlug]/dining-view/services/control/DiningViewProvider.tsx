@@ -2,12 +2,29 @@
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import type { QueryClient } from "@tanstack/react-query";
 import { EraserIcon } from "lucide-react";
 import { toast } from "sonner";
 
 import { useIsMobile } from "@/hooks/use-mobile";
 import type { Dictionary } from "@/internalization/dictionaries/dining-view/dictionary";
 import { DEFAULT_FILTERS, type DiningFilters, filterTables } from "../../utils/filter-tables";
+import {
+  SeatPartyDialog,
+  WalkOutDialog,
+} from "../../components/table-action-dialogs";
+import type { TableActionId } from "../../utils/table-actions";
+import type {
+  SeatTableBody,
+  TransitionTableStateBody,
+} from "../../schemas/table-ops-schema";
+import {
+  getTableOpErrorStatus,
+  mergeTables,
+  seatTable,
+  splitTable,
+  transitionTableState,
+} from "../../services/table-ops-service";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -55,6 +72,72 @@ type PositionMutationVariables = {
   body: UpdateTableBody;
 };
 
+/**
+ * The two operational actions that gather an extra input first; every
+ * other action reaches the engine immediately from the sidebar.
+ */
+type TableActionDialog =
+  | { kind: "seat"; table: FloorTable }
+  | { kind: "walkOut"; table: FloorTable };
+
+type TransitionMutationVariables = {
+  tableId: string;
+  body: TransitionTableStateBody;
+  /** The state to patch optimistically while the request is in flight. */
+  optimisticState: FloorTable["state"];
+  /** The localized success toast for the concrete action. */
+  successMessage: string;
+  /** Set by the walk-out dialog: the dialog closes on success only. */
+  closeDialogOnSuccess?: boolean;
+};
+
+type MergeMutationVariables = {
+  parentId: string;
+  childIds: string[];
+};
+
+type SplitMutationVariables = {
+  parentId: string;
+};
+
+/**
+ * The shared failure path of every ops mutation: roll back to the
+ * optimistic snapshot, then surface the localized toast — 409 conflicts
+ * additionally refresh the list, since the server state is the truth a
+ * live dining room converges on.
+ */
+function reportTableOpError(
+  error: unknown,
+  previous: GetTablesResponse | undefined,
+  dictionary: Dictionary,
+  queryClient: QueryClient
+) {
+  if (previous) {
+    queryClient.setQueryData([FLOOR_TABLES_PATH], previous);
+  }
+
+  const status = getTableOpErrorStatus(error);
+
+  if (status === 403) {
+    toast.error(dictionary.toasts.errors.forbidden);
+
+    return;
+  }
+
+  if (status === 404 || status === 409) {
+    toast.error(
+      status === 404
+        ? dictionary.toasts.errors.notFound
+        : dictionary.toasts.errors.conflict
+    );
+    queryClient.invalidateQueries({ queryKey: [FLOOR_TABLES_PATH] });
+
+    return;
+  }
+
+  toast.error(dictionary.toasts.errors.generic);
+}
+
 /** Modifier keys whose presence means the user is operating a control, not editing text. */
 const TEXT_TARGET_SELECTOR =
   "input, textarea, select, [contenteditable='true'], [contenteditable='']";
@@ -68,6 +151,9 @@ function DiningViewProvider({ dictionary }: DiningViewProviderProps) {
   >(null);
   const [selectedTableIds, setSelectedTableIds] = useState<string[]>([]);
   const [isClearDialogOpen, setIsClearDialogOpen] = useState(false);
+  const [actionDialog, setActionDialog] = useState<TableActionDialog | null>(
+    null
+  );
   const isMobile = useIsMobile();
   const [sidebarExplicit, setSidebarExplicit] = useState<boolean | null>(null);
   const [filters, setFilters] = useState<DiningFilters>(DEFAULT_FILTERS);
@@ -233,9 +319,175 @@ function DiningViewProvider({ dictionary }: DiningViewProviderProps) {
     },
   });
 
+  /**
+   * The ops mutations mirror the optimistic pattern of `positionMutation`,
+   * patched into the shared tables cache so the map and sidebar react
+   * instantly. A failure rolls back to the snapshot; 409 conflicts (the
+   * expected error in a live dining room, e.g. a state another shift
+   * member already changed) refresh the list instead of rolling back a
+   * snapshot that no longer reflects the server.
+   */
+  const transitionMutation = useMutation({
+    mutationFn: ({ tableId, body }: TransitionMutationVariables) =>
+      transitionTableState(tableId, body),
+    onMutate: async ({ tableId, optimisticState }) => {
+      await queryClient.cancelQueries({ queryKey: [FLOOR_TABLES_PATH] });
+
+      const previous = queryClient.getQueryData<GetTablesResponse>([
+        FLOOR_TABLES_PATH,
+      ]);
+
+      queryClient.setQueryData<GetTablesResponse>(
+        [FLOOR_TABLES_PATH],
+        (current) =>
+          current
+            ? {
+                ...current,
+                tables: current.tables.map((table) =>
+                  table.id === tableId
+                    ? { ...table, state: optimisticState }
+                    : table
+                ),
+              }
+            : current
+      );
+
+      return { previous };
+    },
+    onSuccess: (_response, { successMessage, closeDialogOnSuccess }) => {
+      if (closeDialogOnSuccess) setActionDialog(null);
+
+      toast.success(successMessage);
+    },
+    onError: (error, _variables, context) => {
+      reportTableOpError(error, context?.previous, dictionary, queryClient);
+    },
+  });
+
+  const seatMutation = useMutation({
+    mutationFn: ({ tableId, body }: { tableId: string; body: SeatTableBody }) =>
+      seatTable(tableId, body),
+    onMutate: async ({ tableId }) => {
+      await queryClient.cancelQueries({ queryKey: [FLOOR_TABLES_PATH] });
+
+      const previous = queryClient.getQueryData<GetTablesResponse>([
+        FLOOR_TABLES_PATH,
+      ]);
+
+      queryClient.setQueryData<GetTablesResponse>(
+        [FLOOR_TABLES_PATH],
+        (current) =>
+          current
+            ? {
+                ...current,
+                tables: current.tables.map((table) =>
+                  table.id === tableId ? { ...table, state: "seated" } : table
+                ),
+              }
+            : current
+      );
+
+      return { previous };
+    },
+    onSuccess: () => {
+      setActionDialog(null);
+      toast.success(dictionary.toasts.seated);
+    },
+    onError: (error, _variables, context) => {
+      reportTableOpError(error, context?.previous, dictionary, queryClient);
+    },
+  });
+
+  /**
+   * Merging changes several rows (the children disappear from the grid),
+   * but the engine answers with the untouched parent row only — so the
+   * success path re-syncs through an invalidation instead of patching.
+   */
+  const mergeMutation = useMutation({
+    mutationFn: ({ parentId, childIds }: MergeMutationVariables) =>
+      mergeTables(parentId, { childTableIds: childIds }),
+    onMutate: async ({ parentId, childIds }) => {
+      await queryClient.cancelQueries({ queryKey: [FLOOR_TABLES_PATH] });
+
+      const previous = queryClient.getQueryData<GetTablesResponse>([
+        FLOOR_TABLES_PATH,
+      ]);
+
+      queryClient.setQueryData<GetTablesResponse>(
+        [FLOOR_TABLES_PATH],
+        (current) =>
+          current
+            ? {
+                ...current,
+                tables: current.tables.map((table) =>
+                  childIds.includes(table.id)
+                    ? { ...table, mergedIntoId: parentId }
+                    : table
+                ),
+              }
+            : current
+      );
+
+      return { previous };
+    },
+    onSuccess: () => {
+      setSelectedTableIds([]);
+      toast.success(dictionary.toasts.merged);
+      queryClient.invalidateQueries({ queryKey: [FLOOR_TABLES_PATH] });
+    },
+    onError: (error, _variables, context) => {
+      reportTableOpError(error, context?.previous, dictionary, queryClient);
+    },
+  });
+
+  const splitMutation = useMutation({
+    mutationFn: ({ parentId }: SplitMutationVariables) => splitTable(parentId),
+    onMutate: async ({ parentId }) => {
+      await queryClient.cancelQueries({ queryKey: [FLOOR_TABLES_PATH] });
+
+      const previous = queryClient.getQueryData<GetTablesResponse>([
+        FLOOR_TABLES_PATH,
+      ]);
+
+      queryClient.setQueryData<GetTablesResponse>(
+        [FLOOR_TABLES_PATH],
+        (current) =>
+          current
+            ? {
+                ...current,
+                tables: current.tables.map((table) =>
+                  table.mergedIntoId === parentId
+                    ? { ...table, mergedIntoId: null }
+                    : table
+                ),
+              }
+            : current
+      );
+
+      return { previous };
+    },
+    onSuccess: () => {
+      toast.success(dictionary.toasts.split);
+      queryClient.invalidateQueries({ queryKey: [FLOOR_TABLES_PATH] });
+    },
+    onError: (error, _variables, context) => {
+      reportTableOpError(error, context?.previous, dictionary, queryClient);
+    },
+  });
+
+  const isTableOpPending =
+    transitionMutation.isPending ||
+    seatMutation.isPending ||
+    mergeMutation.isPending ||
+    splitMutation.isPending;
+
   // `mutate` is stable across renders; depending on the mutation object
   // itself would re-create every callback (and re-bind the key listener).
   const { mutate: mutatePosition } = positionMutation;
+  const { mutate: mutateTransition } = transitionMutation;
+  const { mutate: mutateSeat } = seatMutation;
+  const { mutate: mutateMerge } = mergeMutation;
+  const { mutate: mutateSplit } = splitMutation;
 
   const handleToggleTableSelection = useCallback(
     ({
@@ -407,6 +659,104 @@ function DiningViewProvider({ dictionary }: DiningViewProviderProps) {
     setFilters(DEFAULT_FILTERS);
   }, []);
 
+  /**
+   * Runs a state-legal sidebar action. Seating and walking out gather an
+   * extra input first (party size / mandatory reason) through their
+   * dialogs; the other actions reach the engine immediately — the panel
+   * only offers the actions the table's state allows and the caller's
+   * permissions grant.
+   */
+  const handleRunTableAction = useCallback(
+    (actionId: TableActionId, table: FloorTable) => {
+      switch (actionId) {
+        case "seat":
+          setActionDialog({ kind: "seat", table });
+
+          break;
+        case "walkOut":
+          setActionDialog({ kind: "walkOut", table });
+
+          break;
+        case "requestBill":
+          mutateTransition({
+            tableId: table.id,
+            body: { to: "bill_requested" },
+            optimisticState: "bill_requested",
+            successMessage: dictionary.toasts.billRequested,
+          });
+
+          break;
+        case "markDirty":
+          mutateTransition({
+            tableId: table.id,
+            body: { to: "dirty" },
+            optimisticState: "dirty",
+            successMessage: dictionary.toasts.markedDirty,
+          });
+
+          break;
+        case "clean":
+          mutateTransition({
+            tableId: table.id,
+            body: { to: "free" },
+            optimisticState: "free",
+            successMessage: dictionary.toasts.cleaned,
+          });
+
+          break;
+        case "split":
+          mutateSplit({ parentId: table.id });
+
+          break;
+        case "merge":
+          // Merging is a multi-selection action — see handleMergeSelectedTables.
+          break;
+      }
+    },
+    [mutateTransition, mutateSplit, dictionary]
+  );
+
+  /**
+   * Merges the multi-selection: the first selected table is the parent,
+   * every other one a child (the engine rejects illegal children with a
+   * 409, surfaced through the shared error path).
+   */
+  const handleMergeSelectedTables = useCallback(() => {
+    if (selectedTableIds.length < 2) return;
+
+    const [parentId, ...childIds] = selectedTableIds;
+
+    mutateMerge({ parentId, childIds });
+  }, [selectedTableIds, mutateMerge]);
+
+  const handleActionDialogOpenChange = useCallback((open: boolean) => {
+    if (!open) setActionDialog(null);
+  }, []);
+
+  const handleSeatConfirm = useCallback(
+    (body: SeatTableBody) => {
+      if (actionDialog?.kind !== "seat") return;
+
+      mutateSeat({ tableId: actionDialog.table.id, body });
+    },
+    [actionDialog, mutateSeat]
+  );
+
+  const handleWalkOutConfirm = useCallback(
+    (body: { to: "free"; reason: string }) => {
+      if (actionDialog?.kind !== "walkOut") return;
+
+      mutateTransition({
+        tableId: actionDialog.table.id,
+        body,
+        optimisticState: "free",
+        successMessage: dictionary.toasts.walkedOut,
+        closeDialogOnSuccess: true,
+      });
+    },
+    [actionDialog, mutateTransition, dictionary]
+  );
+
   const contextValue: DiningViewContextProps = {
     dictionary,
     sections,
@@ -431,6 +781,9 @@ function DiningViewProvider({ dictionary }: DiningViewProviderProps) {
     onDragEndTable: handleDragEndTable,
     onRemoveSelectedTables: handleRemoveSelectedTables,
     onClearCanvas: () => setIsClearDialogOpen(true),
+    isTableOpPending,
+    onRunTableAction: handleRunTableAction,
+    onMergeSelectedTables: handleMergeSelectedTables,
     canvasWrapperRef,
     canvasRef,
   };
@@ -445,6 +798,25 @@ function DiningViewProvider({ dictionary }: DiningViewProviderProps) {
         open={isClearDialogOpen}
         onOpenChange={setIsClearDialogOpen}
         onConfirm={handleClearCanvas}
+      />
+      {/* The two dialogs that gather an extra input before their operation
+          reaches the engine; the provider owns the mutations, so the forms
+          only hand over validated bodies. */}
+      <SeatPartyDialog
+        open={actionDialog?.kind === "seat"}
+        table={actionDialog?.kind === "seat" ? actionDialog.table : null}
+        dictionary={dictionary}
+        isPending={seatMutation.isPending}
+        onOpenChange={handleActionDialogOpenChange}
+        onConfirm={handleSeatConfirm}
+      />
+      <WalkOutDialog
+        open={actionDialog?.kind === "walkOut"}
+        table={actionDialog?.kind === "walkOut" ? actionDialog.table : null}
+        dictionary={dictionary}
+        isPending={transitionMutation.isPending}
+        onOpenChange={handleActionDialogOpenChange}
+        onConfirm={handleWalkOutConfirm}
       />
     </DiningViewContext.Provider>
   );

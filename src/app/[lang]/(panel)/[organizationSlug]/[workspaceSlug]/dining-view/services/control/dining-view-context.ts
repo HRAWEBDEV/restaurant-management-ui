@@ -3,6 +3,7 @@ import { use, createContext, type RefObject } from "react";
 import { OutOfContextError } from "@/utils/out-of-context";
 import type { Dictionary } from "@/internalization/dictionaries/dining-view/dictionary";
 import type { DiningFilters } from "../../utils/filter-tables";
+import type { TableActionId } from "../../utils/table-actions";
 import type { FloorSection } from "@/app/[lang]/(panel)/[organizationSlug]/[workspaceSlug]/floor/schemas/floor-section-schema";
 import type { FloorTable } from "@/app/[lang]/(panel)/[organizationSlug]/[workspaceSlug]/floor/schemas/floor-table-schema";
 
@@ -54,6 +55,15 @@ type DiningViewContextProps = {
   onRemoveSelectedTables: () => void;
   /** Opens the clear confirmation; the actual reset runs on confirm. */
   onClearCanvas: () => void;
+  /** True while a seating/state/merge operation is in flight. */
+  isTableOpPending: boolean;
+  /**
+   * Runs a state-legal table action: seating and walking out open their
+   * input dialogs, every other action reaches the engine immediately.
+   */
+  onRunTableAction: (actionId: TableActionId, table: FloorTable) => void;
+  /** Merges the multi-selection — first selected table is the parent. */
+  onMergeSelectedTables: () => void;
   /** The scrollable canvas viewport, for placement math and drag bounds. */
   canvasWrapperRef: RefObject<HTMLDivElement | null>;
   /** The grid surface itself, used as the drag restrict element. */

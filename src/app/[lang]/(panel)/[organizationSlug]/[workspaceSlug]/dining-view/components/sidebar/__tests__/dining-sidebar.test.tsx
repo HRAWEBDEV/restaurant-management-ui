@@ -204,19 +204,34 @@ describe("dining sidebar", () => {
     expect(screen.getAllByText(dictionary.tableInfo.placeholder).length).toBeGreaterThan(0);
     expect(screen.getByText("سالن اصلی")).toBeInTheDocument();
 
-    // Only the free-state actions are offered, all disabled with the hint.
+    // Only the free-state actions are offered, live for permitted roles.
     expect(
       screen.getByRole("button", { name: dictionary.tableInfo.actionsList.seat })
-    ).toBeDisabled();
+    ).toBeEnabled();
     expect(
       screen.getByRole("button", { name: dictionary.tableInfo.actionsList.merge })
-    ).toBeDisabled();
+    ).toBeEnabled();
     expect(
       screen.queryByRole("button", {
         name: dictionary.tableInfo.actionsList.clean,
       })
     ).not.toBeInTheDocument();
-    expect(screen.getAllByText(dictionary.tableInfo.opsHint).length).toBeGreaterThan(0);
+  });
+
+  it("disables the state-legal actions without the permission", async () => {
+    renderDiningView({ workspaceRole: "member" });
+
+    fireEvent.click(await cardFor(tablesResponse.tables[0]));
+
+    fireEvent.click(
+      await screen.findByRole("tab", { name: dictionary.sidebar.tabs.table })
+    );
+
+    // Base UI expresses the disabled state through aria-disabled, not the
+    // native disabled attribute.
+    expect(
+      screen.getByRole("button", { name: dictionary.tableInfo.actionsList.seat })
+    ).toBeDisabled();
   });
 
   it("switches to the merge panel for multiple selected tables", async () => {
@@ -237,7 +252,7 @@ describe("dining sidebar", () => {
       screen.getByRole("button", {
         name: dictionary.tableInfo.multiSelect.merge,
       })
-    ).toBeDisabled();
+    ).toBeEnabled();
   });
 
   it("falls back to the help tab when the selection clears", async () => {

@@ -26,6 +26,19 @@ vi.mock("../../../../floor/services/floor-service", async (importOriginal) => {
   };
 });
 
+vi.mock("../../table-ops-service", async (importOriginal) => {
+  const actual =
+    await importOriginal<typeof import("../../table-ops-service")>();
+
+  return {
+    ...actual,
+    seatTable: vi.fn(),
+    transitionTableState: vi.fn(),
+    mergeTables: vi.fn(),
+    splitTable: vi.fn(),
+  };
+});
+
 import {
   getSections,
   getTables,
@@ -33,6 +46,12 @@ import {
 } from "../../../../floor/services/floor-service";
 import type { GetTablesResponse } from "../../../../floor/services/floor-service";
 import type { FloorTable } from "../../../../floor/schemas/floor-table-schema";
+import {
+  mergeTables,
+  seatTable,
+  splitTable,
+  transitionTableState,
+} from "../../table-ops-service";
 import DiningViewProvider from "../DiningViewProvider";
 
 const dictionary = diningViewFa;
@@ -282,5 +301,190 @@ describe("DiningViewProvider", () => {
     });
 
     expect(canvasButton).toBeEnabled();
+  });
+
+  describe("table operations", () => {
+    function opsData(): GetTablesResponse {
+      return {
+        tables: [
+          buildTable({ name: "میز آزاد", posX: 2, posY: 3 }),
+          buildTable({
+            id: "b8d3f2a1-4c5e-4a6b-8d7e-1f2a3b4c5d61",
+            name: "میز کثیف",
+            state: "dirty",
+            posX: 6,
+            posY: 3,
+          }),
+          buildTable({
+            id: "a7c31e5f-2b48-4d96-8e15-3c9f6a7d1b52",
+            name: "میز نشسته",
+            state: "seated",
+            posX: 5,
+            posY: 5,
+          }),
+          buildTable({
+            id: "c9d4e3b2-5d6f-4b7c-9e8f-2a3b4c5d6e72",
+            name: "میز ادغام‌شده",
+            mergedIntoId: "b1a2c3d4-5e6f-4a7b-8c9d-0e1f2a3b4c55",
+          }),
+          buildTable({
+            id: "b1a2c3d4-5e6f-4a7b-8c9d-0e1f2a3b4c55",
+            name: "میز والد",
+            posX: 8,
+            posY: 3,
+          }),
+        ],
+      };
+    }
+
+    async function openTableTab(table: FloorTable) {
+      fireEvent.click(
+        await screen.findByRole("button", {
+          name: expectedCardLabel(table),
+        })
+      );
+
+      fireEvent.click(
+        await screen.findByRole("tab", { name: dictionary.sidebar.tabs.table })
+      );
+
+      await screen.findByRole("heading", { name: table.name });
+    }
+
+    it("cleans a dirty table through the state endpoint", async () => {
+      const dirtyTable = opsData().tables[1];
+      renderDiningView({ data: opsData() });
+
+      await openTableTab(dirtyTable);
+
+      fireEvent.click(
+        screen.getByRole("button", {
+          name: dictionary.tableInfo.actionsList.clean,
+        })
+      );
+
+      await waitFor(() => {
+        expect(transitionTableState).toHaveBeenCalledWith(dirtyTable.id, {
+          to: "free",
+        });
+      });
+    });
+
+    it("seats a free table after collecting the party size", async () => {
+      const freeTable = opsData().tables[0];
+      renderDiningView({ data: opsData() });
+
+      await openTableTab(freeTable);
+
+      // Seating gathers the party size through its dialog first.
+      fireEvent.click(
+        screen.getByRole("button", {
+          name: dictionary.tableInfo.actionsList.seat,
+        })
+      );
+
+      const partySizeInput = await screen.findByLabelText(
+        dictionary.tableOps.seatDialog.partySize.label
+      );
+      fireEvent.change(partySizeInput, { target: { value: "3" } });
+      fireEvent.click(
+        screen.getByRole("button", { name: dictionary.tableOps.seatDialog.submit })
+      );
+
+      await waitFor(() => {
+        expect(seatTable).toHaveBeenCalledWith(freeTable.id, { partySize: 3 });
+      });
+    });
+
+    it("blocks the walk-out submit until the mandatory reason is filled", async () => {
+      const seatedTable = opsData().tables[2];
+      renderDiningView({ data: opsData() });
+
+      await openTableTab(seatedTable);
+
+      fireEvent.click(
+        screen.getByRole("button", {
+          name: dictionary.tableInfo.actionsList.walkOut,
+        })
+      );
+
+      fireEvent.click(
+        await screen.findByRole("button", {
+          name: dictionary.tableOps.walkOutDialog.submit,
+        })
+      );
+
+      // The engine requires a reason for seated -> free; the form surfaces
+      // the dictionary message instead of submitting an empty reason.
+      expect(
+        await screen.findByText(dictionary.tableOps.walkOutDialog.messages.required)
+      ).toBeInTheDocument();
+      expect(transitionTableState).not.toHaveBeenCalled();
+
+      fireEvent.change(
+        screen.getByLabelText(dictionary.tableOps.walkOutDialog.reason.label),
+        { target: { value: "مهمان بدون اطلاع رفت" } }
+      );
+      fireEvent.click(
+        screen.getByRole("button", { name: dictionary.tableOps.walkOutDialog.submit })
+      );
+
+      await waitFor(() => {
+        expect(transitionTableState).toHaveBeenCalledWith(seatedTable.id, {
+          to: "free",
+          reason: "مهمان بدون اطلاع رفت",
+        });
+      });
+    });
+
+    it("merges multi-selected tables with the first selection as the parent", async () => {
+      const [parent, child] = opsData().tables;
+      renderDiningView({ data: opsData() });
+
+      fireEvent.click(
+        await screen.findByRole("button", {
+          name: expectedCardLabel(parent),
+        })
+      );
+      fireEvent.click(
+        await screen.findByRole("button", {
+          name: expectedCardLabel(child),
+        }),
+        { ctrlKey: true }
+      );
+
+      fireEvent.click(
+        await screen.findByRole("tab", { name: dictionary.sidebar.tabs.table })
+      );
+      fireEvent.click(
+        screen.getByRole("button", {
+          name: dictionary.tableInfo.multiSelect.merge,
+        })
+      );
+
+      await waitFor(() => {
+        expect(mergeTables).toHaveBeenCalledWith(parent.id, {
+          childTableIds: [child.id],
+        });
+      });
+    });
+
+    it("splits a merge parent back into its children", async () => {
+      const parent = opsData().tables[4];
+      renderDiningView({ data: opsData() });
+
+      await openTableTab(parent);
+
+      // Splitting only appears for tables with children merged into them.
+      fireEvent.click(
+        screen.getByRole("button", {
+          name: dictionary.tableInfo.actionsList.split,
+        })
+      );
+
+      await waitFor(() => {
+        expect(splitTable).toHaveBeenCalledWith(parent.id);
+      });
+    });
   });
 });

@@ -65,7 +65,6 @@
     "mergedWith": "Merged into {name}",
     "placeholder": "—",
     "actions": "Table actions",
-    "opsHint": "Live operations such as seating, state changes and merging arrive with the ordering phase.",
     "noPermission": "You don't have permission for this operation.",
     "actionsList": {
       "seat": "Seat party",
@@ -79,6 +78,34 @@
     "multiSelect": {
       "title": "{count} tables selected",
       "merge": "Merge selected tables"
+    }
+  },
+  "tableOps": {
+    "seatDialog": {
+      "title": "Seat a party at {name}",
+      "partySize": {
+        "label": "Party size",
+        "placeholder": "e.g. 2"
+      },
+      "messages": {
+        "required": "Enter the party size.",
+        "invalid": "The party size must be a number greater than zero."
+      },
+      "submit": "Seat",
+      "cancel": "Cancel"
+    },
+    "walkOutDialog": {
+      "title": "Walk a party out of {name}",
+      "description": "The table returns from seated to free; a reason is required.",
+      "reason": {
+        "label": "Reason",
+        "placeholder": "e.g. the party left without notice"
+      },
+      "messages": {
+        "required": "A reason is required."
+      },
+      "submit": "Record walk-out",
+      "cancel": "Cancel"
     }
   },
   "filters": {
@@ -97,10 +124,18 @@
   "toasts": {
     "removed": "Selected tables were taken off the map.",
     "cleared": "The section map was cleared.",
+    "seated": "The party was seated.",
+    "walkedOut": "The walk-out was recorded.",
+    "billRequested": "The bill request was recorded.",
+    "markedDirty": "The table was marked dirty.",
+    "cleaned": "The table was cleaned and is free.",
+    "merged": "The tables were merged.",
+    "split": "The tables were split.",
     "errors": {
-      "forbidden": "You don't have permission to arrange tables.",
+      "forbidden": "You don't have permission for this operation.",
       "notFound": "Table not found; the list was refreshed.",
-      "generic": "Saving the arrangement failed; the change was rolled back."
+      "conflict": "This change conflicts with the table's current state; the list was refreshed.",
+      "generic": "The operation failed; the change was rolled back."
     }
   },
   "error": {
