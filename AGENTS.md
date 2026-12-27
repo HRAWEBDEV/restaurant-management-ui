@@ -77,6 +77,14 @@ Full reference: `docs/design-system.md`. The `ui-guidelines` skill (`.opencode/s
 - The engine stores no width/height: canvas size derives from `seatCount` (`utils/table-size.ts`). Removing a table from the map sets `posX`/`posY` to `null` (never `deleteTable`, which archives); placing an unassigned table assigns it to the selected section.
 - **State colors + sidebar**: card backgrounds and the corner badge come from the `--table-state-*` tokens via the single registry in `utils/table-states.ts` (cards, badge, help legend and filter chips all read it — see `docs/design-system.md`). The floating end sidebar (`components/sidebar/`) has Table (selected-table info + state-legal actions from `utils/table-actions.ts`, wired to the engine ops through `services/table-ops-service.ts` — seat opens a party-size dialog, walk out requires a reason, merge/split cover the structural actions; the party-size/elapsed fields stay dashes because the engine does not expose them on the grid), Help (legend) and Filters tabs (`utils/filter-tables.ts` filters the map and tray live; clearing/removing only touches the visible set). Selection is allowed for every role; only arranging and the ops are permission-gated.
 
+## Menu (`menu`)
+
+- First-level workspace pages: `menu/categories/`, `menu/items/`, `menu/modifier-groups/`. The item editor composes its sub-features as panels in `menu/components/` (variants, availability windows, sold-out flags, modifier-group attachment).
+- Catalog mutations are permission-gated with the `catalog:*` strings already in the workspace permission catalog (`catalog:category:*`, `catalog:item:*`, `catalog:modifier:*`, `catalog:availability:*`).
+- Services and zod schemas are co-located in `menu/services/` / `menu/schemas/` with `catalog-<domain>-*` naming; engine paths sit under `/v1/workspace/catalog/...`.
+- `catalog-settings-service.ts` is the **read-only** helper (tax classes + kitchen stations) the item form consumes; CRUD on those is the engine's settings domain, not this feature.
+- Item images upload through `updateMenuItemImage` (multipart — excluded from the contract checks) and render via `getStaticAssetUrl`. Dictionary namespace: `menu`.
+
 ## i18n (hard-won)
 
 - Locales: `fa` is default (RTL, Jalali calendar); `en` is also active (LTR). Use `date-fns-jalali` / `@daypicker/persian` for fa date work, not plain `date-fns`/`react-day-picker`.

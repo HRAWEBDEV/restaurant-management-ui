@@ -9,8 +9,8 @@ import { api } from "@/utils/axios";
 
 /**
  * Read-only catalog settings consumed by the item form (the workspace's tax
- * classes and kitchen stations). The `menu/settings` page adds the CRUD
- * mutations on top of this module.
+ * classes and kitchen stations). CRUD on those lives in the engine's
+ * settings domain — this module only reads what the form needs.
  */
 const CATALOG_TAX_CLASSES_PATH = "/v1/workspace/catalog/tax-classes";
 const CATALOG_STATIONS_PATH = "/v1/workspace/catalog/stations";
