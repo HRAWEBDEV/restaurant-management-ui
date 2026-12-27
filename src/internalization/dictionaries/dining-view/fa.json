@@ -17,6 +17,13 @@
     "seats": "{count} نفره",
     "unassigned": "بدون بخش"
   },
+  "states": {
+    "free": "آزاد",
+    "seated": "نشسته",
+    "ordered": "سفارش داده‌شده",
+    "bill_requested": "درخواست صورتحساب",
+    "dirty": "کثیف"
+  },
   "tray": {
     "show": "نمایش ردیف میزها",
     "hide": "بستن ردیف میزها",

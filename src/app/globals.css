@@ -46,6 +46,16 @@
   --color-table-header: var(--table-header-background);
   --color-table-striped: var(--table-row-striped-background);
   --color-table-row-hover: var(--table-row-hover-background);
+  --color-table-state-free: var(--table-state-free);
+  --color-table-state-seated: var(--table-state-seated);
+  --color-table-state-ordered: var(--table-state-ordered);
+  --color-table-state-bill-requested: var(--table-state-bill-requested);
+  --color-table-state-dirty: var(--table-state-dirty);
+  --color-table-state-free-strong: var(--table-state-free-strong);
+  --color-table-state-seated-strong: var(--table-state-seated-strong);
+  --color-table-state-ordered-strong: var(--table-state-ordered-strong);
+  --color-table-state-bill-requested-strong: var(--table-state-bill-requested-strong);
+  --color-table-state-dirty-strong: var(--table-state-dirty-strong);
   --radius-sm: calc(var(--radius) * 0.6);
   --radius-md: calc(var(--radius) * 0.8);
   --radius-lg: var(--radius);
@@ -156,6 +166,22 @@
   --table-row-striped-background: color-mix(in oklab, var(--muted) 30%, var(--background));
   --table-row-hover-background: color-mix(in oklab, var(--muted) 50%, transparent);
   --table-header-z-index: 10;
+  /* Dining-view table states (free | seated | ordered | bill_requested |
+     dirty). The surfaces are soft tints mixed against the *live*
+     `--background` / `--muted` / palette vars, so a single definition
+     re-resolves for `.dark`, every `data-accent` theme and contrast mode
+     without per-variant values; the `-strong` pair is the saturated
+     badge/legend dot color layered on top. */
+  --table-state-free: color-mix(in oklab, var(--muted) 55%, var(--background));
+  --table-state-seated: color-mix(in oklab, var(--palette-blue) 15%, var(--background));
+  --table-state-ordered: color-mix(in oklab, var(--primary) 15%, var(--background));
+  --table-state-bill-requested: color-mix(in oklab, var(--palette-yellow) 20%, var(--background));
+  --table-state-dirty: color-mix(in oklab, var(--palette-red) 12%, var(--background));
+  --table-state-free-strong: var(--muted-foreground);
+  --table-state-seated-strong: var(--palette-blue);
+  --table-state-ordered-strong: var(--primary);
+  --table-state-bill-requested-strong: var(--palette-yellow);
+  --table-state-dirty-strong: var(--palette-red);
 }
 
 .dark {

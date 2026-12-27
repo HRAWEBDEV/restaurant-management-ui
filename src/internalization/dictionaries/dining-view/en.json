@@ -17,6 +17,13 @@
     "seats": "{count} seats",
     "unassigned": "No section"
   },
+  "states": {
+    "free": "Free",
+    "seated": "Seated",
+    "ordered": "Ordered",
+    "bill_requested": "Bill requested",
+    "dirty": "Dirty"
+  },
   "tray": {
     "show": "Show tables tray",
     "hide": "Hide tables tray",

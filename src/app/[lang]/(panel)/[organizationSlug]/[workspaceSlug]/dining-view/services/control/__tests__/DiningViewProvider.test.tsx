@@ -76,6 +76,13 @@ const tablesResponse: GetTablesResponse = {
       posX: null,
       posY: null,
     }),
+    buildTable({
+      id: "a7c31e5f-2b48-4d96-8e15-3c9f6a7d1b52",
+      name: "میز نشسته",
+      state: "seated",
+      posX: 5,
+      posY: 5,
+    }),
     buildTable({ id: "archived", name: "بایگانی", isActive: false }),
   ],
 };
@@ -93,6 +100,10 @@ const sectionsResponse = {
     },
   ],
 };
+
+function expectedCardLabel(table: FloorTable): string {
+  return `${dictionary.canvas.select}: ${table.name}, ${dictionary.states[table.state]}`;
+}
 
 function renderDiningView({
   workspaceRole = "admin",
@@ -188,9 +199,8 @@ describe("DiningViewProvider", () => {
       expect(updateTable).toHaveBeenCalled();
     });
 
-    // The placed table is the selection: its card wrapper carries the state.
     const canvasCards = screen.getAllByRole("button", {
-      name: dictionary.canvas.select,
+      name: expectedCardLabel(tablesResponse.tables[1]),
     });
 
     const hasSelectedCard = canvasCards.some(
@@ -238,6 +248,21 @@ describe("DiningViewProvider", () => {
     });
   });
 
+  it("renders each card with its state surface color and state badge", async () => {
+    renderDiningView();
+
+    const seatedCard = await screen.findByRole("button", {
+      name: expectedCardLabel({
+        ...buildTable(),
+        name: "میز نشسته",
+        state: "seated",
+      }),
+    });
+
+    expect(seatedCard.className).toContain("bg-table-state-seated");
+    expect(seatedCard.className).not.toContain("bg-table-state-free");
+  });
+
   it("disables arrangement for callers without floor:table:update", async () => {
     renderDiningView({ workspaceRole: "member" });
 
@@ -247,10 +272,15 @@ describe("DiningViewProvider", () => {
 
     expect(trayButton).toBeDisabled();
 
+    // Selecting stays possible for every role — the info panel is
+    // read-only; only arranging is permission-gated.
     const canvasButton = screen.getByRole("button", {
-      name: dictionary.canvas.select,
+      name: expectedCardLabel({
+        ...buildTable(),
+        name: "میز روی نقشه",
+      }),
     });
 
-    expect(canvasButton).toBeDisabled();
+    expect(canvasButton).toBeEnabled();
   });
 });
