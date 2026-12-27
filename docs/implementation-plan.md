@@ -1,8 +1,10 @@
 # Implementation Plan — UI Pages & Functionalities
 
-Derived from the engine's API surface (166 operationIds across 34 route files in
+Derived from the engine's API surface (171 operationIds across 34 route files in
 `restaurant-management-engine/src/v1/api/routes/`), its permission model, and the
-state machines documented in `restaurant-management-engine/docs/`. This is the
+state machines documented in `restaurant-management-engine/docs/`. The committed
+spec snapshot `src/api-spec/engine-openapi.json` (via `npm run api:pull`) is the
+contract source of truth; this plan describes pages, not wire shapes. This is the
 source-of-truth plan for every page we will implement.
 
 ---
@@ -22,14 +24,19 @@ source-of-truth plan for every page we will implement.
 | Menu: modifier-groups page (groups CRUD, per-group modifiers CRUD, nesting attach/detach) | ✅ Built |
 | Menu: item editor dialog (`menu/items` row actions open it per tab; variants CRUD, modifier-group attach/detach, availability windows, 86 switch) | ✅ Built |
 | Reservations page (list, create/edit, lifecycle transitions, seat with capacity override, hard delete) | ✅ Built |
+| Inventory: ingredients page (CRUD, supplier join, delete-or-archive toast, cost in minor units) | ✅ Built |
+| Inventory: unit-conversions page (directional list, create, delete, bodyless system-unit seed) | ✅ Built |
 | **Workspace home** | ❌ Placeholder (`<>test</>`) |
-| **All other operational pages** | ❌ Not started |
+| **Inventory (rest of §3.9)** | ❌ Not started |
+| **POS / orders / kitchen / dashboard** | ❌ Not started |
 
 Current sidebar nav (`(panel)/utils/nav-items.ts`): `dining-view`,
 `reservations`, `floor` (→ sections, tables), `menu`
-(→ items, categories, modifier-groups), `settings`
-(→ organizations, workspaces, members, workspace-members).
-This plan expands that list.
+(→ items, categories, modifier-groups), `inventory`
+(→ ingredients, unit-conversions — the group grows as §3.9 pages land),
+`settings` (→ organizations, workspaces, members, workspace-members).
+This plan expands that list with the rest of `inventory` and later
+`new-order` / `orders` / `kitchen`.
 
 ### URL convention
 
@@ -52,9 +59,24 @@ is URL-derived (as today). `fa` is the default locale, RTL, Jalali dates.
 | Orders (lifecycle, items, coursing, void/comp, discounts, checks) | Built | POS + orders list |
 | Public order status (token, no auth) | Built | Guest status page |
 | Kitchen (tickets, start/bump/recall/reroute) | Built | KDS screen |
-| Inventory (ingredients, conversions, stock ledger, waste/adjustments, suppliers, POs, recipes, modifier depletion links, par levels, counts) | Built | Inventory pages |
+| Inventory (ingredients, conversions, stock ledger, waste/adjustments, suppliers, POs, recipes, modifier depletion links, par levels, counts) | Built (depletion wired) | Inventory pages |
 | Activity log, SSE events, webhooks | Built | Settings pages + live updates |
 | **Payments, staff/labor, reporting** | **Not built yet** | **Out of scope — do not build pages** |
+
+**Phase-numbering cross-reference** (the engine's `docs/plan.md` phases and this
+plan's build order do not use the same numbers — always disambiguate):
+
+| UI build order (§5) | Engine phase (`docs/plan/`) |
+| --- | --- |
+| 1 — Catalog back office | Phase 1 (catalog schemas) |
+| 2 — Floor | Phase 3 (floor) |
+| 3 — Orders | Phase 4 (orders) |
+| 4 — Kitchen | Phase 5 (kitchen) |
+| 5 — Inventory | **Phase 2 (inventory & recipes)** |
+| 6 — Workspace settings depth | Phase 0 tenancy surface (built) |
+| 7 — Account | Phase 0 identity surface (built) |
+| 8 — Dashboard | aggregate read over built phases |
+| — (out of scope) | Phases 6 (payments), 7 (staff), 8 (reporting), 9 (platform) |
 
 ### Global rules that shape every page
 
@@ -241,20 +263,23 @@ Static asset URLs for item/user images resolve via `getStaticAssetUrl`
 
 | Sub-page | Functionality | Endpoints |
 | --- | --- | --- |
-| `inventory/ingredients` | CRUD (name 1–100, `baseUnit: gram\|ml\|each`, `costPerBaseUnit` minor units, supplier); **base-unit change rejected 409 once movements exist** (disable the field with a hint); delete is hard if unreferenced, otherwise server archives (show `isActive`) | `getIngredients`, `createIngredient`, `updateIngredient`, `deleteIngredient` |
-| `inventory/unit-conversions` | List/create/delete explicit directional conversions (`fromUnit`→`toUnit`, `factor > 0`; no inverse implied; 409 dup pair, 400 self); "seed system units" button (idempotent bulk) | `getConversions`, `createConversion`, `addSystemUnitConversion`, `deleteConversion` |
-| `inventory/stock` | On-hand projection (base unit) + par row; toggle **below-par only** (`belowPar=true`); movement-type legend; drill-in to ledger movements per ingredient | `getStock` |
-| `inventory/waste-adjustments` | Waste (`quantity > 0`, unit, reason 1–255) and manual adjustment (**signed** quantity) modals — both admin-only perms (`inventory:waste:record`, `inventory:adjust:create`); unit-pair 409 → show conversion hint | `recordWaste`, `recordAdjustment` |
-| `inventory/suppliers` | CRUD-ish: create/update; **no delete — deactivate** (`isActive=false`) | `getSuppliers`, `createSupplier`, `updateSupplier` |
-| `inventory/purchase-orders` | List (newest first, supplierName; lines only on detail); create wizard (supplier, `expectedAt`, reference ≤100, lines: ingredient, quantity, unit, unitCost — 409 dup ingredient, unconvertible unit); **status machine** `draft → sent → received → closed` / `cancel` from draft/sent; **receive** dialog (additive partial, over-receive allowed) | `getPurchaseOrders`, `createPurchaseOrder`, `getPurchaseOrder`, `sendPurchaseOrder`, `receivePurchaseOrder`, `closePurchaseOrder`, `cancelPurchaseOrder` |
-| `inventory/recipes` | Versioned BOMs per menu item (+ optional variant, null = all variants): `yieldQty` portions/batch, lines with `quantity`, `unit`, `wastePercent 0–100`; each line snapshots ingredient cost; **update inserts next version** (clone-addressed-version semantics), history read via `?version=N`; filter by `menuItemId` | `getRecipes`, `createRecipe`, `getRecipe`, `updateRecipe` |
-| `inventory/modifier-links` | Per-modifier depletion links editor: full-list replace (PUT `replaceModifierLinks` — empty clears) | `replaceModifierLinks` |
-| `inventory/par-levels` | Par + reorder threshold editor — **full-state PUT** (absent rows deleted; warn on removals) | `getParLevels`, `replaceParLevels` |
-| `inventory/counts` | List (newest first); **start count** (no body; one open per workspace, 409 otherwise; sheet held client-side); complete → lines `{ingredientId, quantity ≥0, unit}` → server computes theoretical + variance and writes `count_adjustment` movements; show variance report on completion | `getStockCounts`, `createStockCount`, `completeStockCount` |
+| `inventory/ingredients` | CRUD (name 1–100 — 409 on a used name, `baseUnit: gram\|ml\|each`, `costPerBaseUnit` minor units ≥0 default 0, `supplierId?` — 404 when the supplier is not in this workspace); **base-unit change rejected 409 once any stock movement exists** (disable the field with a hint); no-change PATCH returns the row without an audit row; delete is hard when nothing references it, otherwise the server archives it (`isActive=false`) — no 409, the response's `isActive` tells which happened | `getIngredients`, `createIngredient`, `updateIngredient`, `deleteIngredient` |
+| `inventory/unit-conversions` | List/create/delete explicit directional conversions (`fromUnit`→`toUnit`, `factor > 0`, units ≤50 chars; no inverse implied — declare both directions; 409 dup pair, 400 self-conversion). **Create/delete permission is `inventory:ingredient:update`** (ingredient-domain config; no events, audit rows only). "Seed system units" button = **bodyless** POST (idempotent bulk of the curated families: weight→gram, volume→ml, grouping→each; already-declared pairs are skipped, customized factors survive) → `{ added, skipped, total }` | `getConversions`, `createConversion`, `addSystemUnitConversion`, `deleteConversion` |
+| `inventory/stock` | On-hand projection read — one flat array, each row = ingredient (`isActive` incl. archived, their stock is real) + `onHand`, `parQuantity?`, `reorderThreshold?`; **no ledger read exists — there is no drill-in to movements**, movement types are shown as a static legend only. Toggle **below-par only** (`?belowPar=true`, string query param; no par row → never matches). Par/reorder values come embedded here (also editable on `par-levels`) | `getStock` |
+| `inventory/waste-adjustments` | Waste (`quantity > 0`, unit, reason 1–255 mandatory) and manual adjustment (**signed** quantity, reason mandatory) modals; both map 404 (foreign ingredient) and 409 (missing conversion for the unit pair → show the conversion hint) | `recordWaste` (`inventory:waste:record`), `recordAdjustment` (`inventory:adjust:create`) |
+| `inventory/suppliers` | Create (`{ name, email?, phone?, notes? }`, 409 used name) / update incl. `isActive`; **no delete — deactivate** (purchase orders keep addressing them) | `getSuppliers`, `createSupplier`, `updateSupplier` |
+| `inventory/purchase-orders` | List (newest first, supplierName; lines only on detail); create wizard (supplier, `expectedAt?`, reference ≤100, lines: ingredient, quantity, unit, unitCost — **per-line cost is minor units of the line's unit**; line units must convert to the base unit, 409 dup ingredient / missing conversion); **status machine** `draft → sent → received → closed`, cancel from draft/sent (never received/closed); re-send/re-close/re-cancel are no-ops; **receive** dialog (`{ lines: [{ lineId, quantity }] }` = the *additional* amount now, additive partial while sent/received, over-receive allowed, first receive stamps `receivedAt`) | `getPurchaseOrders`, `createPurchaseOrder`, `getPurchaseOrder`, `sendPurchaseOrder`, `receivePurchaseOrder`, `closePurchaseOrder`, `cancelPurchaseOrder` |
+| `inventory/recipes` | Versioned BOMs per menu item (+ optional `variantId`, null = all variants): `yieldQty` portions/batch, lines with `quantity`, `unit` (must convert), `wastePercent 0–100`; each line snapshots the ingredient's cost at creation. `getRecipes` **without** `?menuItemId=` = current versions only, item-name ordered; **with** `?menuItemId=` = every version of that item's scopes, newest first (`?variantId=` narrows). `getRecipe?version=N` = the history read. **PATCH inserts the next version** of the addressed scope (omitted fields clone the addressed version — clone-addressed-version semantics); old rows stay for historical COGS | `getRecipes`, `createRecipe`, `getRecipe`, `updateRecipe` |
+| `inventory/modifier-links` | Per-modifier depletion set editor: full-list replace via **`PUT /inventory/modifiers/{modifierId}/ingredients`** (`{ links: [{ ingredientId, quantity, unit }] }` — empty list clears; ingredient ≤ once, unit must convert). Permission `inventory:recipe:update` (BOM management) | `replaceModifierLinks` |
+| `inventory/par-levels` | Par + reorder threshold editor — **full-state PUT** `{ levels: [{ ingredientId, parQuantity, reorderThreshold }] }` (absent rows deleted; warn on removals; `reorderThreshold` drives the below-par report, `parQuantity` is the restock target). Permission `inventory:ingredient:update` | `getParLevels`, `replaceParLevels` |
+| `inventory/counts` | List (newest first); **start count** — bodyless POST, one open per workspace (409 while one is open; the sheet lives client-side until completion); complete → `{ lines: [{ ingredientId, quantity ≥0, unit }] }` → server computes per-line `theoretical` + `variance` (counted − theoretical, base units) and appends `count_adjustment` movements (zero-variance lines included); show the variance report on completion | `getStockCounts` (`inventory:read`), `createStockCount` (`inventory:count:create`), `completeStockCount` (`inventory:count:update`) |
 
 Ledger types: `receipt | depletion | waste | count_adjustment | manual_adjustment`
 (sources: `purchase_order | stock_count | order`). Depletion happens server-side from
-order fire events — the UI only displays projections.
+order fire events — the UI only displays projections. All inventory list reads are
+permission-gated with `inventory:read`; the workspace permission catalog in
+`workspaces/services/permission-service.ts` already carries every `inventory:*` string
+the engine grants.
 
 ---
 
@@ -340,19 +365,21 @@ Dependency-driven: POS needs menu; orders need floor seats; kitchen needs orders
 
 | Phase | Deliverables | Why this order |
 | --- | --- | --- |
-| **1 — Catalog back office** | Menu management pages (§3.8) + `getPosMenu` consumers | Nothing operational works without catalog data |
-| **2 — Floor** | Dining view, tables rack, reservations (§3.1–3.3) | Orders require seated tables; reservations independent |
-| **3 — Orders** | POS (§3.4) + orders list/detail (§3.5) + public status (§3.7) | Core revenue flow |
-| **4 — Kitchen** | KDS (§3.6) + station management polish | Consumes fired courses from Phase 3 |
-| **5 — Inventory** | All inventory pages (§3.9) | Depletion already wired engine-side; standalone read/write domain |
-| **6 — Workspace settings depth** | Workspace general/members/webhooks/activity/permissions (§3.10) + org extras (§3.12) | Admin surface; webhooks benefit from live ops knowledge |
-| **7 — Account** | Profile/security/sessions/invitations inbox (§3.11) | Independent; slot in whenever |
-| **8 — Dashboard** | Workspace home (§3.0) | Aggregates everything; do last |
+| **1 — Catalog back office** ✅ | Menu management pages (§3.8) + `getPosMenu` consumers | Nothing operational works without catalog data |
+| **2 — Floor** ✅ | Dining view, tables rack, reservations (§3.1–3.3) | Orders require seated tables; reservations independent |
+| **3 — Orders** ❌ | POS (§3.4) + orders list/detail (§3.5) + public status (§3.7) | Core revenue flow |
+| **4 — Kitchen** ❌ | KDS (§3.6) + station management polish | Consumes fired courses from Phase 3 |
+| **5 — Inventory** ⏳ in progress | All inventory pages (§3.9) — first: `ingredients` + `unit-conversions` | Depletion already wired engine-side; standalone read/write domain (engine Phase 2 — built) |
+| **6 — Workspace settings depth** ❌ | Workspace general/members/webhooks/activity/permissions (§3.10) + org extras (§3.12) | Admin surface; webhooks benefit from live ops knowledge |
+| **7 — Account** ❌ | Profile/security/sessions/invitations inbox (§3.11) | Independent; slot in whenever |
+| **8 — Dashboard** ❌ | Workspace home (§3.0) | Aggregates everything; do last |
 
-Within every phase, per feature: zod schemas co-located in the route group
-(`schemas/`), services in `services/`, dictionaries as a new namespace under
-`src/internalization/dictionaries/<feature>/`, RTL-safe utilities, tokens only,
-and the verification gate (`lint` → `tsc --noEmit` → `test:run`).
+These are **UI build-order phases, not the engine's** — for the mapping see the
+cross-reference table under §2. Within every phase, per feature: zod schemas
+co-located in the route group (`schemas/`), services in `services/`, dictionaries
+as a new namespace under `src/internalization/dictionaries/<feature>/`, RTL-safe
+utilities, tokens only, and the verification gate (`lint` → `tsc --noEmit` →
+`test:run`).
 
 ---
 
@@ -411,15 +438,16 @@ Do **not** build pages for these — re-check the engine's `docs/plan.md` before
 | Menu: item editor | variants, modifier-group attachments, availability | variant CRUD, attach/detach, window create/delete, 86 |
 | Menu: modifier groups | `getModifierGroups`, group modifiers, children | group/modifier CRUD, attach/detach child |
 | Menu: settings | `getTaxClasses`, `getStations` | tax class CRUD, station CRUD |
-| Inventory: ingredients | `getIngredients` | create/update/delete |
-| Inventory: conversions | `getConversions` | create/delete, seed system |
-| Inventory: stock | `getStock` (belowPar) | `recordWaste`, `recordAdjustment` |
-| Inventory: suppliers | `getSuppliers` | create/update (deactivate) |
+| Inventory: ingredients | `getIngredients` | create/update/delete (delete → archive when referenced, `isActive` in the response) |
+| Inventory: conversions | `getConversions` | `createConversion`, `deleteConversion` (perm `inventory:ingredient:update`), `addSystemUnitConversion` (bodyless, idempotent) |
+| Inventory: stock | `getStock` (`?belowPar=true`, par embedded per row; no ledger read) | — (ledger is server-fed: depletion/waste/adjustments write movements) |
+| Inventory: waste/adjustments | — | `recordWaste`, `recordAdjustment` |
+| Inventory: suppliers | `getSuppliers` | create/update (deactivate via `isActive`) |
 | Inventory: POs | `getPurchaseOrders`, `getPurchaseOrder` | create/send/receive/close/cancel |
-| Inventory: recipes | `getRecipes`, `getRecipe` | create/update (new version) |
-| Inventory: modifier links | — | `replaceModifierLinks` |
-| Inventory: par levels | `getParLevels` | `replaceParLevels` |
-| Inventory: counts | `getStockCounts` | `createStockCount`, `completeStockCount` |
+| Inventory: recipes | `getRecipes` (`?menuItemId=` history), `getRecipe` (`?version=N`) | `createRecipe`, `updateRecipe` (inserts next version) |
+| Inventory: modifier links | — | `replaceModifierLinks` (`PUT /inventory/modifiers/{modifierId}/ingredients`, full-list replace) |
+| Inventory: par levels | `getParLevels` | `replaceParLevels` (full-state PUT) |
+| Inventory: counts | `getStockCounts` | `createStockCount` (bodyless, one open per ws), `completeStockCount` (variance report) |
 | WS Settings: general | `getWorkspaceById` | `updateWorkspace` |
 | WS Settings: members | `getWorkspaceMembers` | add/role/remove/leave |
 | WS Settings: permissions | `getPermissions` | — |
