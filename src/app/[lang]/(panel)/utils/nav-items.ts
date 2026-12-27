@@ -73,6 +73,17 @@ function getNavItems(labels: NavItemsLabels): NavMainItem[] {
     permission: "floor:read",
   };
 
+  // The reservations page reads the floor's planning records, so it hangs on
+  // floor:read like the other floor surfaces; its mutations carry their own
+  // floor:reservation:* grants (gated inside the page). It sits right after
+  // the dining view: together they form the host-operations surface before
+  // the configuration groups.
+  const reservationsViewItem: NavMainItem = {
+    title: labels.reservations,
+    url: RESERVATIONS_URL,
+    permission: "floor:read",
+  };
+
   // Floor pages live one level deeper (floor/<sub>), so sub-item urls carry
   // the parent segment for href resolution and active-state matching. Every
   // sub-page reads the floor map, so the whole group hangs on floor:read.
@@ -84,15 +95,6 @@ function getNavItems(labels: NavItemsLabels): NavMainItem[] {
       title: labels[FLOOR_SUB_LABEL_KEYS[url]],
       url: `${FLOOR_URL}/${url}`,
     })),
-  };
-
-  // The reservations page reads the floor's planning records, so it hangs on
-  // floor:read like the other floor surfaces; its mutations carry their own
-  // floor:reservation:* grants (gated inside the page).
-  const reservationsViewItem: NavMainItem = {
-    title: labels.reservations,
-    url: RESERVATIONS_URL,
-    permission: "floor:read",
   };
 
   // Menu pages live one level deeper (menu/<sub>), so sub-item urls carry
@@ -119,7 +121,7 @@ function getNavItems(labels: NavItemsLabels): NavMainItem[] {
     })),
   };
 
-  return [diningViewItem, floorItem, reservationsViewItem, menuItem, settingsItem];
+  return [diningViewItem, reservationsViewItem, floorItem, menuItem, settingsItem];
 }
 
 export type { NavItemsLabels };

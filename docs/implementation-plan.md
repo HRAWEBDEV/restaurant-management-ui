@@ -25,9 +25,9 @@ source-of-truth plan for every page we will implement.
 | **Workspace home** | ❌ Placeholder (`<>test</>`) |
 | **All other operational pages** | ❌ Not started |
 
-Current sidebar nav (`(panel)/utils/nav-items.ts`): `dining-view`, `floor`
-(→ sections, tables), `reservations`, `menu` (→ items, categories,
-modifier-groups), `settings`
+Current sidebar nav (`(panel)/utils/nav-items.ts`): `dining-view`,
+`reservations`, `floor` (→ sections, tables), `menu`
+(→ items, categories, modifier-groups), `settings`
 (→ organizations, workspaces, members, workspace-members).
 This plan expands that list.
 

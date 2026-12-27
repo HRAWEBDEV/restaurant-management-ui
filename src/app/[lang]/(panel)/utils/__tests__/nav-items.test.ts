@@ -30,7 +30,17 @@ describe("getNavItems", () => {
     });
   });
 
-  test("inserts the floor item with its prefixed sub items after the dining view", () => {
+  test("inserts the reservations item right after the dining view", () => {
+    const items = getNavItems(labels);
+
+    expect(items[1]).toEqual({
+      title: "رزروها",
+      url: "reservations",
+      permission: "floor:read",
+    });
+  });
+
+  test("inserts the floor item with its prefixed sub items after reservations", () => {
     const items = getNavItems(labels);
     const floorItem = items.find((item) => item.url === "floor");
 
@@ -44,7 +54,7 @@ describe("getNavItems", () => {
       ],
     });
 
-    expect(items[1].url).toBe("floor");
+    expect(items[2].url).toBe("floor");
   });
 
   test("inserts the menu item with its prefixed sub items before settings", () => {
@@ -82,13 +92,13 @@ describe("getNavItems", () => {
     ]);
   });
 
-  test("orders the groups floor, reservations, menu, settings", () => {
+  test("orders the groups dining-view, reservations, floor, menu, settings", () => {
     const items = getNavItems(labels);
 
     expect(items.map((item) => item.url)).toEqual([
       "dining-view",
-      "floor",
       "reservations",
+      "floor",
       "menu",
       "settings",
     ]);
@@ -97,7 +107,7 @@ describe("getNavItems", () => {
   test("hangs the reservations item on floor:read", () => {
     const items = getNavItems(labels);
 
-    expect(items[2]).toEqual({
+    expect(items[1]).toEqual({
       title: "رزروها",
       url: "reservations",
       permission: "floor:read",
