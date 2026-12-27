@@ -73,13 +73,15 @@ import {
 import type { InventoryIngredient } from "../schemas/inventory-ingredient-schema";
 import {
   INVENTORY_INGREDIENTS_PATH,
-  INVENTORY_SUPPLIERS_PATH,
   deleteIngredient,
   getDeleteIngredientErrorStatus,
   getIngredients,
   getIngredientsErrorStatus,
-  getSuppliers,
 } from "../services/inventory-ingredient-service";
+import {
+  INVENTORY_SUPPLIERS_PATH,
+  getSuppliers,
+} from "../services/inventory-supplier-service";
 import type {
   DeleteIngredientErrorStatus,
 } from "../services/inventory-ingredient-service";

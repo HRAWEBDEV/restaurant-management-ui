@@ -23,7 +23,12 @@ export type MenuSubUrl = (typeof MENU_SUB_URLS)[number];
 
 export const INVENTORY_URL = "inventory";
 
-export const INVENTORY_SUB_URLS = ["ingredients", "unit-conversions"] as const;
+export const INVENTORY_SUB_URLS = [
+  "ingredients",
+  "stock",
+  "suppliers",
+  "unit-conversions",
+] as const;
 
 export type InventorySubUrl = (typeof INVENTORY_SUB_URLS)[number];
 
@@ -59,6 +64,8 @@ const MENU_SUB_LABEL_KEYS: Record<MenuSubUrl, keyof NavItemsLabels> = {
 
 const INVENTORY_SUB_LABEL_KEYS: Record<InventorySubUrl, keyof NavItemsLabels> = {
   ingredients: "inventoryIngredients",
+  stock: "inventoryStock",
+  suppliers: "inventorySuppliers",
   "unit-conversions": "inventoryUnitConversions",
 };
 
@@ -75,6 +82,8 @@ type NavItemsLabels = {
   menuStations: string;
   inventory: string;
   inventoryIngredients: string;
+  inventoryStock: string;
+  inventorySuppliers: string;
   inventoryUnitConversions: string;
   settings: string;
   organizations: string;

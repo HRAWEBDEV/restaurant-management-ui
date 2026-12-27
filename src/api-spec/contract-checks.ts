@@ -159,12 +159,22 @@ import type {
 import type {
   ingredientResponseSchema,
   ingredientsResponseSchema,
-  suppliersResponseSchema,
 } from "@/app/[lang]/(panel)/[organizationSlug]/[workspaceSlug]/inventory/services/inventory-ingredient-service";
 import type {
   createIngredientBodySchema,
   updateIngredientBodySchema,
 } from "@/app/[lang]/(panel)/[organizationSlug]/[workspaceSlug]/inventory/schemas/inventory-ingredient-schema";
+import type {
+  stockResponseSchema,
+} from "@/app/[lang]/(panel)/[organizationSlug]/[workspaceSlug]/inventory/services/inventory-stock-service";
+import type {
+  supplierResponseSchema,
+  suppliersResponseSchema,
+} from "@/app/[lang]/(panel)/[organizationSlug]/[workspaceSlug]/inventory/services/inventory-supplier-service";
+import type {
+  createSupplierBodySchema,
+  updateSupplierBodySchema,
+} from "@/app/[lang]/(panel)/[organizationSlug]/[workspaceSlug]/inventory/schemas/inventory-supplier-schema";
 import type {
   conversionResponseSchema,
   conversionsResponseSchema,
@@ -777,9 +787,35 @@ type InventoryIngredientChecks = {
     Assert<Extends<z.infer<typeof updateIngredientBodySchema>, ApiRequestBody<"updateIngredient">>>,
     Assert<Extends<ApiRequestBody<"updateIngredient">, z.infer<typeof updateIngredientBodySchema>>>,
   ];
+};
+
+type InventorySupplierChecks = {
   getSuppliers: [
     Assert<Extends<z.infer<typeof suppliersResponseSchema>, ApiJsonResponse<"getSuppliers">>>,
     Assert<Extends<ApiJsonResponse<"getSuppliers">, z.infer<typeof suppliersResponseSchema>>>,
+  ];
+  createSupplierResponse: [
+    Assert<Extends<z.infer<typeof supplierResponseSchema>, ApiJsonResponse<"createSupplier", 201>>>,
+    Assert<Extends<ApiJsonResponse<"createSupplier", 201>, z.infer<typeof supplierResponseSchema>>>,
+  ];
+  updateSupplierResponse: [
+    Assert<Extends<z.infer<typeof supplierResponseSchema>, ApiJsonResponse<"updateSupplier">>>,
+    Assert<Extends<ApiJsonResponse<"updateSupplier">, z.infer<typeof supplierResponseSchema>>>,
+  ];
+  createSupplierBody: [
+    Assert<Extends<z.infer<typeof createSupplierBodySchema>, ApiRequestBody<"createSupplier">>>,
+    Assert<Extends<ApiRequestBody<"createSupplier">, z.infer<typeof createSupplierBodySchema>>>,
+  ];
+  updateSupplierBody: [
+    Assert<Extends<z.infer<typeof updateSupplierBodySchema>, ApiRequestBody<"updateSupplier">>>,
+    Assert<Extends<ApiRequestBody<"updateSupplier">, z.infer<typeof updateSupplierBodySchema>>>,
+  ];
+};
+
+type InventoryStockChecks = {
+  getStock: [
+    Assert<Extends<z.infer<typeof stockResponseSchema>, ApiJsonResponse<"getStock">>>,
+    Assert<Extends<ApiJsonResponse<"getStock">, z.infer<typeof stockResponseSchema>>>,
   ];
 };
 
@@ -822,5 +858,7 @@ export type ContractChecks = [
   FloorChecks,
   ReservationChecks,
   InventoryIngredientChecks,
+  InventorySupplierChecks,
   InventoryConversionChecks,
+  InventoryStockChecks,
 ];

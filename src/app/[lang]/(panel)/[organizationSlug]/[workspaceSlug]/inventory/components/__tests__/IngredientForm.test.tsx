@@ -16,6 +16,17 @@ vi.mock("../../services/inventory-ingredient-service", async (importOriginal) =>
     ...actual,
     createIngredient: vi.fn(),
     updateIngredient: vi.fn(),
+  };
+});
+
+vi.mock("../../services/inventory-supplier-service", async (importOriginal) => {
+  const actual =
+    await importOriginal<
+      typeof import("../../services/inventory-supplier-service")
+    >();
+
+  return {
+    ...actual,
     getSuppliers: vi.fn(),
   };
 });
@@ -23,9 +34,9 @@ vi.mock("../../services/inventory-ingredient-service", async (importOriginal) =>
 import {
   INVENTORY_INGREDIENTS_PATH,
   createIngredient,
-  getSuppliers,
   updateIngredient,
 } from "../../services/inventory-ingredient-service";
+import { getSuppliers } from "../../services/inventory-supplier-service";
 import type { InventoryIngredient } from "../../schemas/inventory-ingredient-schema";
 import { IngredientForm } from "../IngredientForm";
 

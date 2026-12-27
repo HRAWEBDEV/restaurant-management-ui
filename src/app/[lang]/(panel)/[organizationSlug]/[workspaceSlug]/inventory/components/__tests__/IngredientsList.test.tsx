@@ -33,6 +33,17 @@ vi.mock("../../services/inventory-ingredient-service", async (importOriginal) =>
     ...actual,
     getIngredients: vi.fn(),
     deleteIngredient: vi.fn(),
+  };
+});
+
+vi.mock("../../services/inventory-supplier-service", async (importOriginal) => {
+  const actual =
+    await importOriginal<
+      typeof import("../../services/inventory-supplier-service")
+    >();
+
+  return {
+    ...actual,
     getSuppliers: vi.fn(),
   };
 });
@@ -40,8 +51,8 @@ vi.mock("../../services/inventory-ingredient-service", async (importOriginal) =>
 import {
   getIngredients,
   deleteIngredient,
-  getSuppliers,
 } from "../../services/inventory-ingredient-service";
+import { getSuppliers } from "../../services/inventory-supplier-service";
 import type {
   GetIngredientsErrorStatus,
   GetIngredientsResponse,

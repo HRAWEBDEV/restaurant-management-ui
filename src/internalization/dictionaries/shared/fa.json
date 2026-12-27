@@ -37,6 +37,8 @@
       "menuStations": "ایستگاه‌های آشپزخانه",
       "inventory": "انبار",
       "inventoryIngredients": "مواد اولیه",
+      "inventoryStock": "موجودی",
+      "inventorySuppliers": "تأمین‌کنندگان",
       "inventoryUnitConversions": "تبدیل واحدها",
       "settings": "تنظیمات",
       "organizations": "سازمان‌ها",

@@ -41,13 +41,15 @@ import type {
 } from "../schemas/inventory-ingredient-schema";
 import {
   INVENTORY_INGREDIENTS_PATH,
-  INVENTORY_SUPPLIERS_PATH,
   createIngredient,
   getCreateIngredientErrorStatus,
-  getSuppliers,
   getUpdateIngredientErrorStatus,
   updateIngredient,
 } from "../services/inventory-ingredient-service";
+import {
+  INVENTORY_SUPPLIERS_PATH,
+  getSuppliers,
+} from "../services/inventory-supplier-service";
 
 type IngredientFormProps = {
   /** The ingredient to edit, or `null` to create a new one. */

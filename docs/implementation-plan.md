@@ -26,6 +26,8 @@ source-of-truth plan for every page we will implement.
 | Reservations page (list, create/edit, lifecycle transitions, seat with capacity override, hard delete) | ✅ Built |
 | Inventory: ingredients page (CRUD, supplier join, delete-or-archive toast, cost in minor units) | ✅ Built |
 | Inventory: unit-conversions page (directional list, create, delete, bodyless system-unit seed) | ✅ Built |
+| Inventory: suppliers page (create/edit, no delete — deactivate/reactivate via `isActive`) | ✅ Built |
+| Inventory: stock page (read-only on-hand projection, below-par toggle, movement-type legend) | ✅ Built |
 | **Workspace home** | ❌ Placeholder (`<>test</>`) |
 | **Inventory (rest of §3.9)** | ❌ Not started |
 | **POS / orders / kitchen / dashboard** | ❌ Not started |

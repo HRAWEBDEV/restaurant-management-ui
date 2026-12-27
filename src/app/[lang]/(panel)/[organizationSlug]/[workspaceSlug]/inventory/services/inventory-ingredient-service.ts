@@ -165,37 +165,6 @@ async function deleteIngredient(
   return ingredientResponseSchema.parse(data);
 }
 
-/**
- * Read-only workspace suppliers for the ingredient form's supplier select —
- * the full supplier CRUD surface lands with its own page; this module only
- * needs the names.
- */
-const INVENTORY_SUPPLIERS_PATH = "/v1/workspace/inventory/suppliers";
-
-const suppliersResponseSchema = z.object({
-  suppliers: z.array(
-    z.object({
-      id: z.uuid(),
-      workspaceId: z.uuid(),
-      name: z.string(),
-      email: z.string().nullable(),
-      phone: z.string().nullable(),
-      notes: z.string().nullable(),
-      isActive: z.boolean(),
-      createdAt: z.string(),
-      updatedAt: z.string(),
-    })
-  ),
-});
-
-type GetSuppliersResponse = ApiJsonResponse<"getSuppliers">;
-
-async function getSuppliers(): Promise<GetSuppliersResponse> {
-  const { data } = await api.get(INVENTORY_SUPPLIERS_PATH);
-
-  return suppliersResponseSchema.parse(data);
-}
-
 export type {
   CreateIngredientErrorStatus,
   CreateIngredientResponse,
@@ -203,23 +172,19 @@ export type {
   DeleteIngredientResponse,
   GetIngredientsErrorStatus,
   GetIngredientsResponse,
-  GetSuppliersResponse,
   UpdateIngredientErrorStatus,
   UpdateIngredientResponse,
 };
 export {
   INVENTORY_INGREDIENTS_PATH,
-  INVENTORY_SUPPLIERS_PATH,
   createIngredient,
   deleteIngredient,
   getCreateIngredientErrorStatus,
   getDeleteIngredientErrorStatus,
   getIngredients,
   getIngredientsErrorStatus,
-  getSuppliers,
   getUpdateIngredientErrorStatus,
   ingredientResponseSchema,
   ingredientsResponseSchema,
-  suppliersResponseSchema,
   updateIngredient,
 };

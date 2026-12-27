@@ -15,6 +15,8 @@ const labels = {
   menuStations: "ایستگاه‌های آشپزخانه",
   inventory: "انبار",
   inventoryIngredients: "مواد اولیه",
+  inventoryStock: "موجودی",
+  inventorySuppliers: "تأمین‌کنندگان",
   inventoryUnitConversions: "تبدیل واحدها",
   settings: "تنظیمات",
   organizations: "سازمان‌ها",
@@ -93,6 +95,8 @@ describe("getNavItems", () => {
       permission: "inventory:read",
       items: [
         { title: "مواد اولیه", url: "inventory/ingredients" },
+        { title: "موجودی", url: "inventory/stock" },
+        { title: "تأمین‌کنندگان", url: "inventory/suppliers" },
         { title: "تبدیل واحدها", url: "inventory/unit-conversions" },
       ],
     });

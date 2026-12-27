@@ -162,5 +162,142 @@
         "generic": "The action failed; try again."
       }
     }
+  },
+  "suppliers": {
+    "title": "Suppliers",
+    "loading": "Loading suppliers",
+    "create": "New supplier",
+    "list": {
+      "columns": {
+        "name": "Name",
+        "email": "Email",
+        "phone": "Phone",
+        "state": "State",
+        "actions": "Actions"
+      },
+      "columnsManager": {
+        "label": "Manage columns"
+      },
+      "reload": "Reload",
+      "resizeColumn": "Resize column {column}",
+      "pinColumn": "Pin column {column}",
+      "pinToStart": "Pin to start",
+      "pinToEnd": "Pin to end",
+      "unpin": "Unpin",
+      "search": {
+        "label": "Search supplier",
+        "notFound": "No matches"
+      },
+      "empty": "No suppliers yet.",
+      "emptyFiltered": "No suppliers match these filters.",
+      "active": "Active",
+      "archived": "Deactivated",
+      "noEmail": "—",
+      "noPhone": "—",
+      "rowMenu": {
+        "label": "Supplier actions",
+        "edit": "Edit",
+        "deactivate": "Deactivate",
+        "reactivate": "Activate"
+      }
+    },
+    "form": {
+      "createTitle": "New supplier",
+      "editTitle": "Edit supplier",
+      "name": {
+        "label": "Name",
+        "placeholder": "e.g. Central Foods"
+      },
+      "email": {
+        "label": "Email",
+        "placeholder": "info@example.com"
+      },
+      "phone": {
+        "label": "Phone",
+        "placeholder": "+98 21 1234 5678"
+      },
+      "notes": {
+        "label": "Notes",
+        "placeholder": "Optional notes"
+      },
+      "submitLabel": {
+        "create": "Confirm",
+        "edit": "Save"
+      },
+      "messages": {
+        "nameRequired": "Supplier name is required.",
+        "nameTooLong": "Supplier name is at most 100 characters.",
+        "emailInvalid": "The entered email is not valid.",
+        "phoneTooLong": "Phone number is at most 50 characters."
+      }
+    },
+    "deactivateDialog": {
+      "title": "Deactivate supplier",
+      "description": "The supplier is not deleted and past purchase orders keep addressing it, but it can no longer be picked on new ones.",
+      "confirm": "Deactivate",
+      "cancel": "Cancel"
+    },
+    "toasts": {
+      "created": "Supplier created.",
+      "updated": "Supplier updated.",
+      "deactivated": "Supplier deactivated.",
+      "reactivated": "Supplier activated.",
+      "errors": {
+        "nameConflict": "Another supplier with this name exists.",
+        "notFound": "Supplier not found.",
+        "forbidden": "You do not have access to this action.",
+        "generic": "The action failed; try again."
+      }
+    }
+  },
+  "stock": {
+    "title": "Stock",
+    "loading": "Loading stock",
+    "belowPar": "Below par only",
+    "belowParHint": "Ingredients whose balance has reached or passed their reorder threshold.",
+    "units": {
+      "gram": "g",
+      "ml": "ml",
+      "each": "ea"
+    },
+    "legend": {
+      "label": "Movement types",
+      "receipt": "Purchase receipt",
+      "depletion": "Sale depletion",
+      "waste": "Waste",
+      "countAdjustment": "Count adjustment",
+      "manualAdjustment": "Manual adjustment"
+    },
+    "list": {
+      "columns": {
+        "name": "Ingredient",
+        "onHand": "On hand",
+        "parQuantity": "Par quantity",
+        "reorderThreshold": "Reorder threshold",
+        "state": "State"
+      },
+      "columnsManager": {
+        "label": "Manage columns"
+      },
+      "reload": "Reload",
+      "resizeColumn": "Resize column {column}",
+      "pinColumn": "Pin column {column}",
+      "pinToStart": "Pin to start",
+      "pinToEnd": "Pin to end",
+      "unpin": "Unpin",
+      "search": {
+        "label": "Search ingredient",
+        "notFound": "No matches"
+      },
+      "empty": "No ingredients to display.",
+      "emptyFiltered": "No ingredients match these filters.",
+      "noPar": "—",
+      "active": "Active",
+      "archived": "Archived"
+    },
+    "errors": {
+      "forbidden": "You do not have access to this action.",
+      "generic": "The action failed; try again."
+    }
   }
 }

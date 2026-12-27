@@ -37,6 +37,8 @@
       "menuStations": "Kitchen stations",
       "inventory": "Inventory",
       "inventoryIngredients": "Ingredients",
+      "inventoryStock": "Stock",
+      "inventorySuppliers": "Suppliers",
       "inventoryUnitConversions": "Unit conversions",
       "settings": "Settings",
       "organizations": "Organizations",
