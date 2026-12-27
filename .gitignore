@@ -2,6 +2,8 @@
 
 # dependencies
 /node_modules
+# …and any nested ones (e.g. vitest cache dirs under __tests__)
+node_modules/
 /.pnp
 .pnp.*
 .yarn/*
