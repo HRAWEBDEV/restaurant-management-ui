@@ -21,11 +21,13 @@ source-of-truth plan for every page we will implement.
 | Menu: items page (paginated grid, server filters, create/edit, archive, image upload) | ✅ Built |
 | Menu: modifier-groups page (groups CRUD, per-group modifiers CRUD, nesting attach/detach) | ✅ Built |
 | Menu: item editor dialog (`menu/items` row actions open it per tab; variants CRUD, modifier-group attach/detach, availability windows, 86 switch) | ✅ Built |
+| Reservations page (list, create/edit, lifecycle transitions, seat with capacity override, hard delete) | ✅ Built |
 | **Workspace home** | ❌ Placeholder (`<>test</>`) |
 | **All other operational pages** | ❌ Not started |
 
-Current sidebar nav (`(panel)/utils/nav-items.ts`): `dining-view`, `tables-rack`,
-`new-order`, `menu` (→ items, categories), `settings`
+Current sidebar nav (`(panel)/utils/nav-items.ts`): `dining-view`, `floor`
+(→ sections, tables), `reservations`, `menu` (→ items, categories,
+modifier-groups), `settings`
 (→ organizations, workspaces, members, workspace-members).
 This plan expands that list.
 

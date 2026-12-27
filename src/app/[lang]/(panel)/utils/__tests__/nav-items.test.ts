@@ -7,6 +7,7 @@ const labels = {
   floor: "سالن",
   floorSections: "بخش‌ها",
   floorTables: "میزها",
+  reservations: "رزروها",
   menu: "منو",
   menuItems: "آیتم‌ها",
   menuCategories: "دسته‌بندی‌ها",
@@ -81,14 +82,25 @@ describe("getNavItems", () => {
     ]);
   });
 
-  test("orders the groups floor, menu, settings", () => {
+  test("orders the groups floor, reservations, menu, settings", () => {
     const items = getNavItems(labels);
 
     expect(items.map((item) => item.url)).toEqual([
       "dining-view",
       "floor",
+      "reservations",
       "menu",
       "settings",
     ]);
+  });
+
+  test("hangs the reservations item on floor:read", () => {
+    const items = getNavItems(labels);
+
+    expect(items[2]).toEqual({
+      title: "رزروها",
+      url: "reservations",
+      permission: "floor:read",
+    });
   });
 });

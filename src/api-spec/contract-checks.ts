@@ -137,6 +137,15 @@ import type {
   seatTableBodySchema,
   transitionTableStateBodySchema,
 } from "@/app/[lang]/(panel)/[organizationSlug]/[workspaceSlug]/dining-view/schemas/table-ops-schema";
+import type {
+  reservationsResponseSchema,
+  reservationResponseSchema,
+} from "@/app/[lang]/(panel)/[organizationSlug]/[workspaceSlug]/reservations/services/reservation-service";
+import type {
+  createReservationBodySchema,
+  seatReservationBodySchema,
+  updateReservationBodySchema,
+} from "@/app/[lang]/(panel)/[organizationSlug]/[workspaceSlug]/reservations/schemas/reservation-schema";
 
 type Extends<A, B> = A extends B ? true : false;
 
@@ -638,6 +647,41 @@ type FloorChecks = {
   ];
 };
 
+type ReservationChecks = {
+  getReservations: [
+    Assert<Extends<z.infer<typeof reservationsResponseSchema>, ApiJsonResponse<"getReservations">>>,
+    Assert<Extends<ApiJsonResponse<"getReservations">, z.infer<typeof reservationsResponseSchema>>>,
+  ];
+  createReservationResponse: [
+    Assert<Extends<z.infer<typeof reservationResponseSchema>, ApiJsonResponse<"createReservation", 201>>>,
+    Assert<Extends<ApiJsonResponse<"createReservation", 201>, z.infer<typeof reservationResponseSchema>>>,
+  ];
+  updateReservationResponse: [
+    Assert<Extends<z.infer<typeof reservationResponseSchema>, ApiJsonResponse<"updateReservation">>>,
+    Assert<Extends<ApiJsonResponse<"updateReservation">, z.infer<typeof reservationResponseSchema>>>,
+  ];
+  deleteReservationResponse: [
+    Assert<Extends<z.infer<typeof reservationResponseSchema>, ApiJsonResponse<"deleteReservation">>>,
+    Assert<Extends<ApiJsonResponse<"deleteReservation">, z.infer<typeof reservationResponseSchema>>>,
+  ];
+  seatReservationResponse: [
+    Assert<Extends<z.infer<typeof reservationResponseSchema>, ApiJsonResponse<"seatReservation">>>,
+    Assert<Extends<ApiJsonResponse<"seatReservation">, z.infer<typeof reservationResponseSchema>>>,
+  ];
+  createReservationBody: [
+    Assert<Extends<z.infer<typeof createReservationBodySchema>, ApiRequestBody<"createReservation">>>,
+    Assert<Extends<ApiRequestBody<"createReservation">, z.infer<typeof createReservationBodySchema>>>,
+  ];
+  updateReservationBody: [
+    Assert<Extends<z.infer<typeof updateReservationBodySchema>, ApiRequestBody<"updateReservation">>>,
+    Assert<Extends<ApiRequestBody<"updateReservation">, z.infer<typeof updateReservationBodySchema>>>,
+  ];
+  seatReservationBody: [
+    Assert<Extends<z.infer<typeof seatReservationBodySchema>, ApiRequestBody<"seatReservation">>>,
+    Assert<Extends<ApiRequestBody<"seatReservation">, z.infer<typeof seatReservationBodySchema>>>,
+  ];
+};
+
 export type ContractChecks = [
   WorkspaceChecks,
   PermissionsChecks,
@@ -651,4 +695,5 @@ export type ContractChecks = [
   CatalogSettingsChecks,
   CatalogModifierChecks,
   FloorChecks,
+  ReservationChecks,
 ];

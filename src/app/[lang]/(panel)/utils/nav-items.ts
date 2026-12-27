@@ -8,6 +8,8 @@ export const FLOOR_SUB_URLS = ["sections", "tables"] as const;
 
 export type FloorSubUrl = (typeof FLOOR_SUB_URLS)[number];
 
+export const RESERVATIONS_URL = "reservations";
+
 export const MENU_URL = "menu";
 
 export const MENU_SUB_URLS = ["items", "categories", "modifier-groups"] as const;
@@ -48,6 +50,7 @@ type NavItemsLabels = {
   floor: string;
   floorSections: string;
   floorTables: string;
+  reservations: string;
   menu: string;
   menuItems: string;
   menuCategories: string;
@@ -83,6 +86,15 @@ function getNavItems(labels: NavItemsLabels): NavMainItem[] {
     })),
   };
 
+  // The reservations page reads the floor's planning records, so it hangs on
+  // floor:read like the other floor surfaces; its mutations carry their own
+  // floor:reservation:* grants (gated inside the page).
+  const reservationsViewItem: NavMainItem = {
+    title: labels.reservations,
+    url: RESERVATIONS_URL,
+    permission: "floor:read",
+  };
+
   // Menu pages live one level deeper (menu/<sub>), so sub-item urls carry
   // the parent segment for href resolution and active-state matching. Every
   // sub-page reads the catalog, so the whole group hangs on catalog:read.
@@ -107,7 +119,7 @@ function getNavItems(labels: NavItemsLabels): NavMainItem[] {
     })),
   };
 
-  return [diningViewItem, floorItem, menuItem, settingsItem];
+  return [diningViewItem, floorItem, reservationsViewItem, menuItem, settingsItem];
 }
 
 export type { NavItemsLabels };

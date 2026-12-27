@@ -1,0 +1,154 @@
+{
+  "title": "Reservations",
+  "loading": "Loading reservations",
+  "create": "New reservation",
+  "list": {
+    "columns": {
+      "guestName": "Guest",
+      "guestPhone": "Phone",
+      "partySize": "Party",
+      "scheduledFor": "Time",
+      "table": "Table",
+      "status": "Status",
+      "createdAt": "Created",
+      "actions": "Actions"
+    },
+    "columnsManager": {
+      "label": "Manage columns"
+    },
+    "reload": "Reload",
+    "resizeColumn": "Resize column {column}",
+    "pinColumn": "Pin column {column}",
+    "pinToStart": "Pin to start",
+    "pinToEnd": "Pin to end",
+    "unpin": "Unpin",
+    "status": {
+      "pending": "Pending",
+      "confirmed": "Confirmed",
+      "seated": "Seated",
+      "cancelled": "Cancelled",
+      "no_show": "No-show"
+    },
+    "statusFilter": {
+      "label": "Status",
+      "all": "All"
+    },
+    "search": {
+      "label": "Search reservations",
+      "notFound": "No matches found"
+    },
+    "empty": "No reservations yet.",
+    "emptyFiltered": "No reservations match these filters.",
+    "noTable": "No table",
+    "rowMenu": {
+      "label": "Reservation actions",
+      "edit": "Edit",
+      "confirm": "Confirm reservation",
+      "cancel": "Cancel reservation",
+      "noShow": "No-show",
+      "seat": "Seat guest",
+      "delete": "Delete reservation"
+    }
+  },
+  "form": {
+    "createTitle": "New reservation",
+    "editTitle": "Edit reservation",
+    "guestName": {
+      "label": "Guest name",
+      "placeholder": "e.g. Ali Rezaei"
+    },
+    "guestPhone": {
+      "label": "Phone number",
+      "placeholder": "Optional"
+    },
+    "partySize": {
+      "label": "Party size",
+      "placeholder": "e.g. 4"
+    },
+    "scheduledDate": {
+      "label": "Date",
+      "placeholder": "Pick a date",
+      "clear": "Clear"
+    },
+    "scheduledTime": {
+      "label": "Time",
+      "placeholder": "e.g. 19:30"
+    },
+    "table": {
+      "label": "Pre-assigned table",
+      "none": "No table",
+      "placeholder": "Pick a table",
+      "capacity": "Seats {capacity}",
+      "notFound": "No table found"
+    },
+    "notes": {
+      "label": "Notes",
+      "placeholder": "Optional"
+    },
+    "submitLabel": {
+      "create": "Create reservation",
+      "edit": "Save"
+    },
+    "messages": {
+      "guestNameRequired": "Enter the guest name.",
+      "guestNameTooLong": "The guest name can be at most 100 characters.",
+      "guestPhoneTooLong": "The phone number can be at most 30 characters.",
+      "partySizeRequired": "Enter the party size.",
+      "partySizeInvalid": "The party size must be a number greater than zero.",
+      "dateRequired": "Pick the reservation date.",
+      "timeRequired": "Enter the reservation time.",
+      "timeInvalid": "Enter the time as hours:minutes.",
+      "notesTooLong": "The notes can be at most 2000 characters."
+    }
+  },
+  "seatDialog": {
+    "title": "Seat {name}",
+    "description": "Pick a free table; the reservation moves to “seated” and the table is occupied on the dining view.",
+    "table": {
+      "label": "Table",
+      "placeholder": "Pick a table",
+      "noFree": "No free table available"
+    },
+    "capacity": "Seats {capacity}",
+    "capacityMismatch": "This table seats {capacity}, fewer than the party of {partySize}.",
+    "override": {
+      "label": "Seat above capacity",
+      "description": "With this enabled the guest is seated at a table below its capacity and a reason is required."
+    },
+    "reason": {
+      "label": "Reason",
+      "placeholder": "Reason for seating above capacity"
+    },
+    "cancel": "Cancel",
+    "submit": "Seat guest",
+    "messages": {
+      "tableRequired": "Pick a table.",
+      "reasonRequired": "Seating above capacity requires a reason.",
+      "reasonTooLong": "The reason can be at most 500 characters."
+    }
+  },
+  "deleteDialog": {
+    "title": "Delete reservation?",
+    "description": "This reservation is deleted permanently and cannot be restored.",
+    "cancel": "Cancel",
+    "confirm": "Delete"
+  },
+  "toasts": {
+    "created": "Reservation created.",
+    "updated": "Reservation updated.",
+    "confirmed": "Reservation confirmed.",
+    "cancelled": "Reservation cancelled.",
+    "noShow": "No-show recorded.",
+    "seated": "Guest seated.",
+    "deleted": "Reservation deleted.",
+    "errors": {
+      "conflict": "This change is not allowed in the reservation's current state; the list was refreshed.",
+      "tableUnavailable": "This table cannot be assigned right now.",
+      "seatConflict": "Seating failed; the table is not free or has too little capacity.",
+      "notFound": "The item was not found; the list was refreshed.",
+      "forbidden": "You do not have permission for this action.",
+      "invalid": "The submitted data is invalid.",
+      "generic": "The operation failed; try again."
+    }
+  }
+}

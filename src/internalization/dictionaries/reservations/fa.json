@@ -1,0 +1,154 @@
+{
+  "title": "رزروها",
+  "loading": "در حال بارگذاری رزروها",
+  "create": "رزرو جدید",
+  "list": {
+    "columns": {
+      "guestName": "مهمان",
+      "guestPhone": "تلفن",
+      "partySize": "تعداد",
+      "scheduledFor": "زمان",
+      "table": "میز",
+      "status": "وضعیت",
+      "createdAt": "تاریخ ایجاد",
+      "actions": "عملیات"
+    },
+    "columnsManager": {
+      "label": "مدیریت ستون‌ها"
+    },
+    "reload": "بارگذاری مجدد",
+    "resizeColumn": "تغییر عرض ستون {column}",
+    "pinColumn": "سنجاق کردن ستون {column}",
+    "pinToStart": "سنجاق کردن به ابتدا",
+    "pinToEnd": "سنجاق کردن به انتها",
+    "unpin": "برداشتن سنجاق",
+    "status": {
+      "pending": "در انتظار تأیید",
+      "confirmed": "تأییدشده",
+      "seated": "نشسته",
+      "cancelled": "لغوشده",
+      "no_show": "عدم حضور"
+    },
+    "statusFilter": {
+      "label": "وضعیت",
+      "all": "همه"
+    },
+    "search": {
+      "label": "جستجوی رزرو",
+      "notFound": "موردی یافت نشد"
+    },
+    "empty": "هنوز رزروی ساخته نشده است.",
+    "emptyFiltered": "با این فیلترها رزروی یافت نشد.",
+    "noTable": "بدون میز",
+    "rowMenu": {
+      "label": "عملیات رزرو",
+      "edit": "ویرایش",
+      "confirm": "تأیید رزرو",
+      "cancel": "لغو رزرو",
+      "noShow": "عدم حضور",
+      "seat": "نشاندن مهمان",
+      "delete": "حذف رزرو"
+    }
+  },
+  "form": {
+    "createTitle": "رزرو جدید",
+    "editTitle": "ویرایش رزرو",
+    "guestName": {
+      "label": "نام مهمان",
+      "placeholder": "مثلاً علی رضایی"
+    },
+    "guestPhone": {
+      "label": "شماره تماس",
+      "placeholder": "اختیاری"
+    },
+    "partySize": {
+      "label": "تعداد مهمان",
+      "placeholder": "مثلاً ۴"
+    },
+    "scheduledDate": {
+      "label": "تاریخ",
+      "placeholder": "انتخاب تاریخ",
+      "clear": "پاک کردن"
+    },
+    "scheduledTime": {
+      "label": "ساعت",
+      "placeholder": "مثلاً ۱۹:۳۰"
+    },
+    "table": {
+      "label": "میز پیش‌تعیین‌شده",
+      "none": "بدون میز",
+      "placeholder": "انتخاب میز",
+      "capacity": "ظرفیت {capacity} نفر",
+      "notFound": "میزی یافت نشد"
+    },
+    "notes": {
+      "label": "یادداشت",
+      "placeholder": "اختیاری"
+    },
+    "submitLabel": {
+      "create": "ایجاد رزرو",
+      "edit": "ذخیره"
+    },
+    "messages": {
+      "guestNameRequired": "نام مهمان را وارد کنید.",
+      "guestNameTooLong": "نام مهمان حداکثر می‌تواند ۱۰۰ نویسه باشد.",
+      "guestPhoneTooLong": "شماره تماس حداکثر می‌تواند ۳۰ نویسه باشد.",
+      "partySizeRequired": "تعداد مهمان را وارد کنید.",
+      "partySizeInvalid": "تعداد مهمان باید عددی بزرگ‌تر از صفر باشد.",
+      "dateRequired": "تاریخ رزرو را انتخاب کنید.",
+      "timeRequired": "ساعت رزرو را وارد کنید.",
+      "timeInvalid": "ساعت را به شکل ساعت:دقیقه وارد کنید.",
+      "notesTooLong": "یادداشت حداکثر می‌تواند ۲۰۰۰ نویسه باشد."
+    }
+  },
+  "seatDialog": {
+    "title": "نشاندن {name}",
+    "description": "میزی آزاد انتخاب کنید تا رزرو به وضعیت «نشسته» برود و میز در نمای سالن اشغال شود.",
+    "table": {
+      "label": "میز",
+      "placeholder": "انتخاب میز",
+      "noFree": "میز آزادی موجود نیست"
+    },
+    "capacity": "ظرفیت {capacity} نفر",
+    "capacityMismatch": "ظرفیت این میز ({capacity} نفر) کمتر از تعداد مهمان ({partySize} نفر) است.",
+    "override": {
+      "label": "پذیرش بیش از ظرفیت",
+      "description": "با فعال بودن این گزینه مهمان در میزی با ظرفیت کمتر نشسته می‌شود و ثبت دلیل الزامی است."
+    },
+    "reason": {
+      "label": "دلیل",
+      "placeholder": "دلیل پذیرش بیش از ظرفیت"
+    },
+    "cancel": "انصراف",
+    "submit": "نشاندن مهمان",
+    "messages": {
+      "tableRequired": "میزی انتخاب کنید.",
+      "reasonRequired": "برای پذیرش بیش از ظرفیت، ثبت دلیل الزامی است.",
+      "reasonTooLong": "دلیل حداکثر می‌تواند ۵۰۰ نویسه باشد."
+    }
+  },
+  "deleteDialog": {
+    "title": "حذف رزرو؟",
+    "description": "این رزرو به‌طور کامل حذف می‌شود و قابل بازگشت نیست.",
+    "cancel": "انصراف",
+    "confirm": "حذف"
+  },
+  "toasts": {
+    "created": "رزرو ایجاد شد.",
+    "updated": "رزرو به‌روزرسانی شد.",
+    "confirmed": "رزرو تأیید شد.",
+    "cancelled": "رزرو لغو شد.",
+    "noShow": "عدم حضور ثبت شد.",
+    "seated": "مهمان نشست.",
+    "deleted": "رزرو حذف شد.",
+    "errors": {
+      "conflict": "این تغییر در وضعیت فعلی رزرو مجاز نیست؛ فهرست تازه‌سازی شد.",
+      "tableUnavailable": "این میز در حال حاضر قابل اختصاص نیست.",
+      "seatConflict": "نشاندن مهمان ناموفق بود؛ میز آزاد نیست یا ظرفیت کافی ندارد.",
+      "notFound": "مورد مورد نظر یافت نشد؛ فهرست تازه‌سازی شد.",
+      "forbidden": "برای این عمل دسترسی ندارید.",
+      "invalid": "اطلاعات ارسالی معتبر نیست.",
+      "generic": "عملیات ناموفق بود؛ دوباره تلاش کنید."
+    }
+  }
+}

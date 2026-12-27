@@ -87,6 +87,15 @@ Full reference: `docs/design-system.md`. The `ui-guidelines` skill (`.opencode/s
 - `catalog-settings-service.ts` is the **read-only** helper (tax classes + kitchen stations) the item form consumes; CRUD on those is the engine's settings domain, not this feature.
 - Item images upload through `updateMenuItemImage` (multipart — excluded from the contract checks) and render via `getStaticAssetUrl`. Dictionary namespace: `menu`.
 
+## Reservations
+
+- First-level workspace page: `reservations/` — the floor's planning records. Page reads are gated with `floor:read`; mutations with `floor:reservation:create|update|delete` (seating is an update grant).
+- Services and zod schemas are co-located in `reservations/services/` / `reservations/schemas/`; engine paths sit under `/v1/workspace/floor/reservations`. Dictionary namespace: `reservations`; sidebar label `reservations` under `shared.sidebar.main` (nav: first-level item, `ReservationIcon`).
+- **Lifecycle**: `pending → confirmed → seated` (seating happens only through the `seatReservation` endpoint — `updateReservation` accepts `confirmed|cancelled|no_show` only); `seated/cancelled/no_show` are terminal, so the row menu drops edit/transitions there and keeps delete only.
+- **Seat dialog** lists free + active + unmerged tables from the shared `getTables` query (same `[FLOOR_TABLES_PATH]` key as the floor pages — one fetch serves all). Over-capacity seating needs the override switch **and** a mandatory reason; after a seat both the reservation and table caches invalidate (the table flips to seated). The dialog remounts per reservation via a `key` instead of a reset effect (`set-state-in-effect` lint).
+- **Schedule field**: Jalali popover calendar + `HH:MM` time input; the ISO `scheduledFor` round-trips through plain `date-fns` `parseISO`/`format` — jalali formatters would emit jalali years into engine-bound values. The local `DateField` mirrors the menu availability form's pattern.
+- Terminal reservations 409 on any update/seat — the list maps that to the `reservations.toasts.errors.conflict` toast and invalidates the list.
+
 ## i18n (hard-won)
 
 - Locales: `fa` is default (RTL, Jalali calendar); `en` is also active (LTR). Use `date-fns-jalali` / `@daypicker/persian` for fa date work, not plain `date-fns`/`react-day-picker`.
