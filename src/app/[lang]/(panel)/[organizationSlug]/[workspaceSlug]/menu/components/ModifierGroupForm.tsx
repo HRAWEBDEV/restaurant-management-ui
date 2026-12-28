@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Controller, useForm } from "react-hook-form";
@@ -19,6 +19,7 @@ import {
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
+import { Switch } from "@/components/ui/switch";
 
 import { createModifierGroupFormSchema } from "../schemas/catalog-modifier-schema";
 import type {
@@ -85,6 +86,11 @@ function ModifierGroupForm({
     resetOptions: { keepDirtyValues: true },
   });
 
+  // Create mode only: when off, a successful save clears the name and the
+  // selection limits and refocuses the name field so groups can be entered
+  // back to back.
+  const [closeAfterSave, setCloseAfterSave] = useState(true);
+
   const mutation = useMutation({
     mutationFn: (values: ModifierGroupFormValues) =>
       isCreateMode
@@ -107,6 +113,23 @@ function ModifierGroupForm({
       toast.success(
         isCreateMode ? dictionary.toasts.created : dictionary.toasts.updated,
       );
+
+      // "Close after save" off in create mode: keep the dialog open for the
+      // next group — clear the name and selection limits, focus the name.
+      if (isCreateMode && !closeAfterSave) {
+        form.reset(
+          { name: "", minSelects: "0", maxSelects: "" },
+          // keepFieldsRef preserves the field registrations (setFocus reads
+          // them) and keepDefaultValues makes the cleared state the new
+          // pristine baseline, so the submit button re-disables until the
+          // next group is typed.
+          { keepFieldsRef: true, keepDefaultValues: true, keepDirty: false, keepDirtyValues: false }
+        );
+        form.setFocus("name", { shouldSelect: true });
+
+        return;
+      }
+
       onSuccess?.();
     },
     onError: (error) => {
@@ -229,6 +252,23 @@ function ModifierGroupForm({
             ) : null}
           </Field>
         </div>
+        {isCreateMode ? (
+          <Field>
+            <div className="flex items-center justify-between gap-2">
+              <FieldLabel htmlFor="modifier-group-close-after-save">
+                {dictionary.form.closeAfterSave.label}
+              </FieldLabel>
+              <Switch
+                id="modifier-group-close-after-save"
+                checked={closeAfterSave}
+                onCheckedChange={(checked) => setCloseAfterSave(checked)}
+              />
+            </div>
+            <p className="text-xs text-muted-foreground">
+              {dictionary.form.closeAfterSave.description}
+            </p>
+          </Field>
+        ) : null}
       </FieldGroup>
       <DialogFooter className="shrink-0 border-t p-2">
         <Button

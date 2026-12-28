@@ -15,8 +15,8 @@ type ModifierGroupDialogProps = {
 };
 
 /**
- * Create/edit dialog. Hosts the form and closes itself after a successful
- * submit.
+ * Create/edit dialog. Hosts the form; closes after a successful submit unless
+ * the form's "close after save" toggle is off in create mode (batch entry).
  */
 function ModifierGroupDialog({
   open,

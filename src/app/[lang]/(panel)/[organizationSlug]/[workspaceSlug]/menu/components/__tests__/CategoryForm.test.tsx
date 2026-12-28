@@ -154,6 +154,77 @@ describe("CategoryForm", () => {
     });
   });
 
+  it("closes after save when the close-after-save switch is on (default)", async () => {
+    const { onSuccess } = renderCategoryForm();
+
+    expect(
+      screen.getByRole("switch", {
+        name: dictionary.form.closeAfterSave.label,
+      })
+    ).toBeChecked();
+
+    fireEvent.change(screen.getByLabelText(dictionary.form.name.label), {
+      target: { value: "نوشیدنی" },
+    });
+    fireEvent.click(
+      screen.getByRole("button", { name: dictionary.form.submitLabel.create })
+    );
+
+    await waitFor(() => {
+      expect(onSuccess).toHaveBeenCalled();
+    });
+  });
+
+  it("keeps the form open with cleared fields and refocuses the name when close-after-save is off", async () => {
+    const { onSuccess } = renderCategoryForm();
+
+    const switchInput = screen.getByRole("switch", {
+      name: dictionary.form.closeAfterSave.label,
+    });
+    expect(switchInput).toBeChecked();
+    fireEvent.click(switchInput);
+
+    fireEvent.change(screen.getByLabelText(dictionary.form.name.label), {
+      target: { value: "نوشیدنی" },
+    });
+    fireEvent.change(screen.getByLabelText(dictionary.form.description.label), {
+      target: { value: "نوشیدنی‌های سرد" },
+    });
+    fireEvent.click(
+      screen.getByRole("button", { name: dictionary.form.submitLabel.create })
+    );
+
+    await waitFor(() => {
+      expect(createCategory).toHaveBeenCalledWith({
+        name: "نوشیدنی",
+        description: "نوشیدنی‌های سرد",
+      });
+    });
+
+    // Batch entry: the dialog stays open (no onSuccess), the name and
+    // description clear for the next category.
+    expect(onSuccess).not.toHaveBeenCalled();
+
+    const nameField = screen.getByLabelText(dictionary.form.name.label);
+    await waitFor(() => {
+      expect(nameField).toHaveFocus();
+    });
+    expect(nameField).toHaveValue("");
+    expect(
+      screen.getByLabelText(dictionary.form.description.label)
+    ).toHaveValue("");
+  });
+
+  it("does not render the close-after-save switch in edit mode", () => {
+    renderCategoryForm({ category: testCategory });
+
+    expect(
+      screen.queryByRole("switch", {
+        name: dictionary.form.closeAfterSave.label,
+      })
+    ).not.toBeInTheDocument();
+  });
+
   it("updates the given category in edit mode", async () => {
     renderCategoryForm({ category: testCategory });
 

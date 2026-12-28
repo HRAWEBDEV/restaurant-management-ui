@@ -184,6 +184,86 @@ describe("ModifierGroupForm", () => {
     expect(createModifierGroup).not.toHaveBeenCalled();
   });
 
+  it("closes after save when the close-after-save switch is on (default)", async () => {
+    const { onSuccess } = renderGroupForm();
+
+    expect(
+      screen.getByRole("switch", {
+        name: dictionary.form.closeAfterSave.label,
+      })
+    ).toBeChecked();
+
+    fireEvent.change(screen.getByLabelText(dictionary.form.name.label), {
+      target: { value: "سس‌ها" },
+    });
+    fireEvent.click(
+      screen.getByRole("button", { name: dictionary.form.submitLabel.create })
+    );
+
+    await waitFor(() => {
+      expect(onSuccess).toHaveBeenCalled();
+    });
+  });
+
+  it("keeps the form open with cleared fields and refocuses the name when close-after-save is off", async () => {
+    const { onSuccess } = renderGroupForm();
+
+    const switchInput = screen.getByRole("switch", {
+      name: dictionary.form.closeAfterSave.label,
+    });
+    expect(switchInput).toBeChecked();
+    fireEvent.click(switchInput);
+
+    fireEvent.change(screen.getByLabelText(dictionary.form.name.label), {
+      target: { value: "سس‌ها" },
+    });
+    fireEvent.change(
+      screen.getByLabelText(dictionary.form.minSelects.label),
+      { target: { value: "1" } }
+    );
+    fireEvent.change(
+      screen.getByLabelText(dictionary.form.maxSelects.label),
+      { target: { value: "3" } }
+    );
+    fireEvent.click(
+      screen.getByRole("button", { name: dictionary.form.submitLabel.create })
+    );
+
+    await waitFor(() => {
+      expect(createModifierGroup).toHaveBeenCalledWith({
+        name: "سس‌ها",
+        minSelects: 1,
+        maxSelects: 3,
+      });
+    });
+
+    // Batch entry: the dialog stays open (no onSuccess), the name and
+    // selection limits reset to the create defaults for the next group.
+    expect(onSuccess).not.toHaveBeenCalled();
+
+    const nameField = screen.getByLabelText(dictionary.form.name.label);
+    await waitFor(() => {
+      expect(nameField).toHaveFocus();
+    });
+    expect(nameField).toHaveValue("");
+    expect(
+      screen.getByLabelText(dictionary.form.minSelects.label) as HTMLInputElement
+    ).toHaveValue(0);
+    expect(
+      screen.getByLabelText(dictionary.form.maxSelects.label) as HTMLInputElement
+    ).toHaveValue(null);
+  });
+
+  it("does not render the close-after-save switch in edit mode", () => {
+    renderGroupForm({ group: testGroup });
+
+    expect(
+      screen.queryByRole("switch", {
+        name: dictionary.form.closeAfterSave.label,
+      })
+    ).not.toBeInTheDocument();
+  });
+
   it("prefills the stored rules in edit mode and updates the group", async () => {
     renderGroupForm({ group: testGroup });
 

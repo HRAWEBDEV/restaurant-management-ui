@@ -407,6 +407,10 @@
         "label": "Description",
         "placeholder": "Optional"
       },
+      "closeAfterSave": {
+        "label": "Close after save",
+        "description": "Turn off to create several categories in a row; the name and description clear after each save."
+      },
       "submitLabel": {
         "create": "Confirm",
         "edit": "Save"
@@ -475,6 +479,10 @@
       "name": {
         "label": "Name",
         "placeholder": "e.g. Grill"
+      },
+      "closeAfterSave": {
+        "label": "Close after save",
+        "description": "Turn off to create several stations in a row; the name clears after each save."
       },
       "submitLabel": {
         "create": "Create",
@@ -568,6 +576,10 @@
       "maxSelects": {
         "label": "Maximum selections",
         "hint": "Empty means unlimited."
+      },
+      "closeAfterSave": {
+        "label": "Close after save",
+        "description": "Turn off to create several groups in a row; the name and selection limits clear after each save."
       },
       "submitLabel": {
         "create": "Confirm",
