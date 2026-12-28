@@ -106,6 +106,14 @@
       },
       "contrastMode": {
         "label": "Contrast mode"
+      },
+      "grid": {
+        "label": "Data grids",
+        "header": "Header color",
+        "hover": "Row hover color",
+        "striped": "Striped rows color",
+        "default": "Default",
+        "neutral": "Neutral"
       }
     }
   },

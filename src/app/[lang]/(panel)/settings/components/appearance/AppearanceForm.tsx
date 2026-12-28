@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { useTheme } from "next-themes";
-import { CheckIcon, MonitorIcon, MoonIcon, SunIcon } from "lucide-react";
+import { CheckIcon, MonitorIcon, MoonIcon, RotateCcwIcon, SunIcon } from "lucide-react";
 
 import {
   useAppearance,
@@ -67,6 +67,40 @@ const ACCENT_SWATCH_FOREGROUND_CLASSES: Record<
   purple: "text-[var(--palette-purple-foreground)]",
 };
 
+type GridColorPreset = AppearanceSettings["gridHeaderColor"];
+
+const GRID_COLOR_PRESET_VALUES: readonly GridColorPreset[] = [
+  "default",
+  "neutral",
+  "sky",
+  "blue",
+  "red",
+  "rose",
+  "orange",
+  "yellow",
+  "green",
+  "purple",
+];
+
+const GRID_COLOR_ROWS = [
+  { key: "gridHeaderColor", labelKey: "header" },
+  { key: "gridHoverColor", labelKey: "hover" },
+  { key: "gridStripColor", labelKey: "striped" },
+] as const;
+
+const GRID_SWATCH_BACKGROUND_CLASSES: Record<GridColorPreset, string> = {
+  default: "bg-background",
+  neutral: "bg-[var(--muted)]",
+  sky: "bg-[var(--palette-sky)]",
+  blue: "bg-[var(--palette-blue)]",
+  red: "bg-[var(--palette-red)]",
+  rose: "bg-[var(--palette-rose)]",
+  orange: "bg-[var(--palette-orange)]",
+  yellow: "bg-[var(--palette-yellow)]",
+  green: "bg-[var(--palette-green)]",
+  purple: "bg-[var(--palette-purple)]",
+};
+
 function AppearanceForm({ className, ...props }: React.ComponentProps<"div">) {
   const { shared } = useDictionary();
   const { appearance } = shared;
@@ -99,6 +133,20 @@ function AppearanceForm({ className, ...props }: React.ComponentProps<"div">) {
   };
 
   const accentLabels = appearance.options.accent;
+  const gridLabels = appearance.options.grid;
+
+  const gridPresetLabels: Record<GridColorPreset, string> = {
+    default: gridLabels.default,
+    neutral: gridLabels.neutral,
+    sky: accentLabels.sky,
+    blue: accentLabels.blue,
+    red: accentLabels.red,
+    rose: accentLabels.rose,
+    orange: accentLabels.orange,
+    yellow: accentLabels.yellow,
+    green: accentLabels.green,
+    purple: accentLabels.purple,
+  };
 
   return (
     <div className={cn("flex flex-col gap-4", className)} {...props}>
@@ -169,6 +217,62 @@ function AppearanceForm({ className, ...props }: React.ComponentProps<"div">) {
           onCheckedChange={handleContrastModeChange}
           aria-label={appearance.options.contrastMode.label}
         />
+      </div>
+      <div className="flex flex-col gap-2 border-t pt-4">
+        <span className="text-sm">{gridLabels.label}</span>
+        {GRID_COLOR_ROWS.map((row) => {
+          const current = settings[row.key];
+
+          return (
+            <div
+              key={row.key}
+              role="group"
+              aria-label={gridLabels[row.labelKey]}
+              className="flex flex-wrap items-center justify-between gap-2"
+            >
+              <span className="text-sm text-muted-foreground">
+                {gridLabels[row.labelKey]}
+              </span>
+              <div className="flex flex-wrap items-center gap-2">
+                {GRID_COLOR_PRESET_VALUES.map((preset) => {
+                  const isActive = current === preset;
+
+                  return (
+                    <button
+                      key={preset}
+                      type="button"
+                      aria-pressed={isActive}
+                      aria-label={gridPresetLabels[preset]}
+                      title={gridPresetLabels[preset]}
+                      onClick={() => setPreference(row.key, preset)}
+                      className={cn(
+                        "flex size-8 items-center justify-center rounded-full border shadow-xs outline-none transition-shadow focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
+                        GRID_SWATCH_BACKGROUND_CLASSES[preset],
+                        isActive &&
+                          "ring-2 ring-ring ring-offset-2 ring-offset-background",
+                      )}
+                    >
+                      {isActive ? (
+                        preset === "default" ? (
+                          <RotateCcwIcon className="size-3.5 text-muted-foreground" />
+                        ) : (
+                          <CheckIcon
+                            className={cn(
+                              "size-4",
+                              preset === "neutral"
+                                ? "text-muted-foreground"
+                                : ACCENT_SWATCH_FOREGROUND_CLASSES[preset],
+                            )}
+                          />
+                        )
+                      ) : null}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          );
+        })}
       </div>
     </div>
   );

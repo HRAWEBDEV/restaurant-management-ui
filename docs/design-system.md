@@ -135,6 +135,19 @@ never per-component. State utilities on the row (`hover:bg-muted/50`,
 after the stripe variants, so they always win while active. No extra class is
 needed to stripe a table; a row-level `className="bg-background"` is redundant.
 
+All three grid surfaces — header (`--table-header-background`), row hover
+(`--table-row-hover-background`) and zebra stripes
+(`--table-row-striped-background`) — are user-overridable from Settings →
+Appearance ("Data grids"): preset tints (`default` / `neutral` / the palette
+accents) stored in the `appearance` localStorage key and applied by
+`AppearanceProvider` as inline custom properties on `<html>` (inline style
+outranks every `:root`/`.dark`/accent/contrast-mode definition, and `default`
+removes the property again). The preset → `color-mix` mapping lives in
+`settings/services/appearance-context.ts`; the swatch rows are in
+`settings/components/appearance/AppearanceForm.tsx`. Keep grid list pages on
+the plain `bg-table-header` / `bg-table-striped` / `bg-table-row-hover`
+utilities — never read the override in component code.
+
 ### Dining-view table states
 
 The floor map colors each table card by its state (free/seated/ordered/
