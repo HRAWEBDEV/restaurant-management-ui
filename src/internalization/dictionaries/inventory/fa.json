@@ -170,7 +170,7 @@
     "list": {
       "columns": {
         "name": "نام",
-        "email": "رایانامه",
+        "email": "ایمیل",
         "phone": "تلفن",
         "state": "وضعیت",
         "actions": "عملیات"
@@ -209,7 +209,7 @@
         "placeholder": "مثلاً خواربار مرکزی"
       },
       "email": {
-        "label": "رایانامه",
+        "label": "ایمیل",
         "placeholder": "info@example.com"
       },
       "phone": {
@@ -227,7 +227,7 @@
       "messages": {
         "nameRequired": "نام تأمین‌کننده الزامی است.",
         "nameTooLong": "نام تأمین‌کننده حداکثر ۱۰۰ نویسه است.",
-        "emailInvalid": "رایانامه واردشده معتبر نیست.",
+        "emailInvalid": "ایمیل واردشده معتبر نیست.",
         "phoneTooLong": "شماره تلفن حداکثر ۵۰ نویسه است."
       }
     },
