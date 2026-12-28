@@ -18,6 +18,12 @@ import { createPermissionsContextValue } from "@/test/permissions";
 import { Toaster } from "@/components/ui/sonner";
 
 import menuFa from "@/internalization/dictionaries/menu/fa.json";
+import activityFa from "@/internalization/dictionaries/activity/fa.json";
+import metaFa from "@/internalization/dictionaries/meta/fa.json";
+import sharedFa from "@/internalization/dictionaries/shared/fa.json";
+import settingsFa from "@/internalization/dictionaries/settings/fa.json";
+import shortcutsFa from "@/internalization/dictionaries/shortcuts/fa.json";
+import { DictionaryProvider } from "@/services/DictionaryProvider";
 
 vi.mock("../../services/catalog-category-service", async (importOriginal) => {
   const actual =
@@ -118,14 +124,22 @@ function renderList({
 
   const view = render(
     <QueryClientProvider client={queryClient}>
-      <LocaleProvider locale="fa">
-        <DirectionProvider direction="rtl">
-          <PermissionsContext.Provider value={permissionStubs}>
-            <CategoriesList dictionary={dictionary} />
-            <Toaster />
-          </PermissionsContext.Provider>
-        </DirectionProvider>
-      </LocaleProvider>
+      <DictionaryProvider
+        activity={activityFa}
+        meta={metaFa}
+        shared={sharedFa}
+        settings={settingsFa}
+        shortcuts={shortcutsFa}
+      >
+        <LocaleProvider locale="fa">
+          <DirectionProvider direction="rtl">
+            <PermissionsContext.Provider value={permissionStubs}>
+              <CategoriesList dictionary={dictionary} />
+              <Toaster />
+            </PermissionsContext.Provider>
+          </DirectionProvider>
+        </LocaleProvider>
+      </DictionaryProvider>
     </QueryClientProvider>
   );
 

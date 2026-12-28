@@ -5,6 +5,7 @@ import metaFa from "@/internalization/dictionaries/meta/fa.json";
 import settingsFa from "@/internalization/dictionaries/settings/fa.json";
 import shortcutsFa from "@/internalization/dictionaries/shortcuts/fa.json";
 import sharedFa from "@/internalization/dictionaries/shared/fa.json";
+import activityFa from "@/internalization/dictionaries/activity/fa.json";
 import { DictionaryProvider } from "@/services/DictionaryProvider";
 import {
   PermissionsContext,
@@ -18,7 +19,8 @@ type GatedPermission = "floor:read" | "catalog:read";
 
 function renderGate(permission: GatedPermission, permissions: PermissionsContextValue) {
   return render(
-    <DictionaryProvider meta={metaFa} shared={sharedFa} settings={settingsFa}
+    <DictionaryProvider
+      activity={activityFa} meta={metaFa} shared={sharedFa} settings={settingsFa}
   shortcuts={shortcutsFa}>
       <PermissionsContext.Provider value={permissions}>
         <PermissionGate permission={permission}>

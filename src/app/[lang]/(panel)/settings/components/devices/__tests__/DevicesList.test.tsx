@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 
+import activityFa from "@/internalization/dictionaries/activity/fa.json";
 import { DictionaryProvider } from "@/services/DictionaryProvider";
 import { LocaleProvider } from "@/internalization/LocaleProvider";
 import metaFa from "@/internalization/dictionaries/meta/fa.json";
@@ -61,6 +62,7 @@ function renderDevicesList() {
 
   return render(
     <DictionaryProvider
+      activity={activityFa}
       meta={metaFa}
       shared={sharedFa}
       settings={settingsFa}

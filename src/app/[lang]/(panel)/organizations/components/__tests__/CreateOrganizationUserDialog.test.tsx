@@ -12,6 +12,7 @@ import metaFa from "@/internalization/dictionaries/meta/fa.json";
 import sharedFa from "@/internalization/dictionaries/shared/fa.json";
 import settingsFa from "@/internalization/dictionaries/settings/fa.json";
 import shortcutsFa from "@/internalization/dictionaries/shortcuts/fa.json";
+import activityFa from "@/internalization/dictionaries/activity/fa.json";
 import { DictionaryProvider } from "@/services/DictionaryProvider";
 import { LocaleProvider } from "@/internalization/LocaleProvider";
 
@@ -72,6 +73,7 @@ function Providers({ children }: { children: React.ReactNode }) {
   return (
     <QueryClientProvider client={queryClient}>
       <DictionaryProvider
+      activity={activityFa}
         meta={metaFa}
         shared={sharedFa}
         settings={settingsFa}

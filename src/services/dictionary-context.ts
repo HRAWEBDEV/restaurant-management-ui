@@ -1,4 +1,5 @@
 import { createContext, useContext } from "react";
+import type { Dictionary as ActivityDictionary } from "@/internalization/dictionaries/activity/dictionary";
 import type { Dictionary as MetaDictionary } from "@/internalization/dictionaries/meta/dictionary";
 import type { Dictionary as SharedDictionary } from "@/internalization/dictionaries/shared/dictionary";
 import type { Dictionary as SettingsDictionary } from "@/internalization/dictionaries/settings/dictionary";
@@ -6,6 +7,7 @@ import type { Dictionary as ShortcutsDictionary } from "@/internalization/dictio
 import { OutOfContextError } from "@/utils/out-of-context";
 
 type DictionaryContextValue = {
+  activity: ActivityDictionary;
   meta: MetaDictionary;
   shared: SharedDictionary;
   settings: SettingsDictionary;
@@ -25,6 +27,7 @@ function useDictionary(): DictionaryContextValue {
 }
 
 export type {
+  ActivityDictionary,
   DictionaryContextValue,
   MetaDictionary,
   SharedDictionary,

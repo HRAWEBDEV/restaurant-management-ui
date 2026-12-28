@@ -35,6 +35,7 @@ import fa from "@/internalization/dictionaries/shared/fa.json";
 import settingsFa from "@/internalization/dictionaries/settings/fa.json";
 import shortcutsFa from "@/internalization/dictionaries/shortcuts/fa.json";
 import metaFa from "@/internalization/dictionaries/meta/fa.json";
+import activityFa from "@/internalization/dictionaries/activity/fa.json";
 import { DictionaryProvider } from "@/services/DictionaryProvider";
 import {
   LocaleContext,
@@ -170,7 +171,8 @@ function TestProviders({
 
   return (
     <QueryClientProvider client={queryClient}>
-      <DictionaryProvider meta={metaFa} shared={fa} settings={settingsFa}
+      <DictionaryProvider
+      activity={activityFa} meta={metaFa} shared={fa} settings={settingsFa}
   shortcuts={shortcutsFa}>
         <LocaleContext.Provider value={localeContextValue}>
           <UserContext.Provider value={{ ...emptyUserContextValue, user }}>

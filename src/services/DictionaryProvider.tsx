@@ -11,6 +11,7 @@ type DictionaryProviderProps = DictionaryContextValue & {
 };
 
 function DictionaryProvider({
+  activity,
   meta,
   shared,
   settings,
@@ -18,8 +19,8 @@ function DictionaryProvider({
   children,
 }: DictionaryProviderProps) {
   const value = useMemo<DictionaryContextValue>(
-    () => ({ meta, shared, settings, shortcuts }),
-    [meta, shared, settings, shortcuts],
+    () => ({ activity, meta, shared, settings, shortcuts }),
+    [activity, meta, shared, settings, shortcuts],
   );
 
   return (

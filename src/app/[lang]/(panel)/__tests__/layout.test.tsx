@@ -4,6 +4,7 @@ import { render, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { DirectionProvider } from "@/components/ui/direction";
 import { LocaleProvider } from "@/internalization/LocaleProvider";
+import activityFa from "@/internalization/dictionaries/activity/fa.json";
 import { DictionaryProvider } from "@/services/DictionaryProvider";
 import sharedFa from "@/internalization/dictionaries/shared/fa.json";
 import settingsFa from "@/internalization/dictionaries/settings/fa.json";
@@ -124,7 +125,8 @@ test("renders panel layout with localized sidebar", async () => {
   render(
     <LocaleProvider locale="fa">
       <QueryClientProvider client={queryClient}>
-        <DictionaryProvider meta={metaFa} shared={sharedFa} settings={settingsFa}
+        <DictionaryProvider
+      activity={activityFa} meta={metaFa} shared={sharedFa} settings={settingsFa}
   shortcuts={shortcutsFa}>
           <DirectionProvider direction="rtl">{layout}</DirectionProvider>
         </DictionaryProvider>

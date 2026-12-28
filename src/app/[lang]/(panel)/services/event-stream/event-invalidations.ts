@@ -18,6 +18,9 @@ import { RESERVATIONS_PATH } from "../../[organizationSlug]/[workspaceSlug]/rese
 import { INVENTORY_INGREDIENTS_PATH } from "../../[organizationSlug]/[workspaceSlug]/inventory/services/inventory-ingredient-service";
 import { INVENTORY_STOCK_PATH } from "../../[organizationSlug]/[workspaceSlug]/inventory/services/inventory-stock-service";
 import { INVENTORY_SUPPLIERS_PATH } from "../../[organizationSlug]/[workspaceSlug]/inventory/services/inventory-supplier-service";
+import {
+  ACTIVITY_PATH,
+} from "@/services/activity-service";
 
 type DomainEventInvalidation = {
   patterns: readonly DomainEventPattern[];
@@ -61,6 +64,22 @@ function hasQueryKeyRootPrefix(prefix: string) {
   };
 }
 
+/**
+ * Invalidates the per-entity activity feed queries of one entityType — the
+ * history dialogs keyed as `[ACTIVITY_PATH, entityType, entityId]`. The feed
+ * rows are written in the same transaction as the mutation's domain event,
+ * so an open history dialog refreshes as the event arrives.
+ */
+function invalidateEntityActivity(entityType: string): DomainEventHandler {
+  return (_event, { queryClient }) => {
+    void queryClient.invalidateQueries({
+      predicate: (query) =>
+        query.queryKey[0] === ACTIVITY_PATH &&
+        query.queryKey[1] === entityType,
+    });
+  };
+}
+
 // Per-entity catalog sub-resources (variants, availability windows, sold-out
 // state, item↔group attachments, group modifiers, group nesting) are keyed by
 // their dynamic paths, e.g. [getItemVariantsPath(itemId)] — the static roots
@@ -83,7 +102,11 @@ const isModifierGroupScopedQuery = hasQueryKeyRootPrefix(
 const DOMAIN_EVENT_INVALIDATIONS: readonly DomainEventInvalidation[] = [
   {
     patterns: ["catalog.category.*"],
-    handler: invalidateQueryKeys(CATALOG_CATEGORIES_PATH),
+    handler: combineEventHandlers(
+      invalidateQueryKeys(CATALOG_CATEGORIES_PATH),
+      // The category dialog's history feed (per-entity activity queries).
+      invalidateEntityActivity("catalog_category"),
+    ),
   },
   {
     patterns: ["catalog.tax_class.*"],

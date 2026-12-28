@@ -1,0 +1,26 @@
+{
+  "open": "History",
+  "title": "History of {entity}",
+  "empty": "No activity has been recorded for this item yet.",
+  "error": "Loading the history failed.",
+  "retry": "Retry",
+  "loadMore": "Load more",
+  "changes": {
+    "toggle": "Changes",
+    "from": "Previous",
+    "to": "New"
+  },
+  "values": {
+    "true": "Yes",
+    "false": "No",
+    "empty": "—"
+  },
+  "actions": {
+    "created": "{actor} created the {entity}",
+    "updated": "{actor} updated the {entity}",
+    "archived": "{actor} archived the {entity}",
+    "deleted": "{actor} deleted the {entity}",
+    "restored": "{actor} restored the {entity}",
+    "left": "{actor} left the {entity}"
+  }
+}

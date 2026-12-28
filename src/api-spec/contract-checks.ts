@@ -183,6 +183,7 @@ import type {
 import type {
   createConversionBodySchema,
 } from "@/app/[lang]/(panel)/[organizationSlug]/[workspaceSlug]/inventory/schemas/inventory-conversion-schema";
+import type { activityResponseSchema } from "@/services/activity-service";
 
 type Extends<A, B> = A extends B ? true : false;
 
@@ -842,6 +843,13 @@ type InventoryConversionChecks = {
   ];
 };
 
+type ActivityChecks = {
+  getActivity: [
+    Assert<Extends<z.infer<typeof activityResponseSchema>, ApiJsonResponse<"getActivity">>>,
+    Assert<Extends<ApiJsonResponse<"getActivity">, z.infer<typeof activityResponseSchema>>>,
+  ];
+};
+
 export type ContractChecks = [
   WorkspaceChecks,
   PermissionsChecks,
@@ -861,4 +869,5 @@ export type ContractChecks = [
   InventorySupplierChecks,
   InventoryConversionChecks,
   InventoryStockChecks,
+  ActivityChecks,
 ];

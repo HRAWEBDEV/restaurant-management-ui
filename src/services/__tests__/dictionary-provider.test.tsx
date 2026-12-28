@@ -2,6 +2,7 @@ import "@testing-library/jest-dom/vitest";
 import { describe, expect, it } from "vitest";
 import { render, screen } from "@testing-library/react";
 import metaFaJson from "@/internalization/dictionaries/meta/fa.json";
+import activityFa from "@/internalization/dictionaries/activity/fa.json";
 import settingsFa from "@/internalization/dictionaries/settings/fa.json";
 import shortcutsFa from "@/internalization/dictionaries/shortcuts/fa.json";
 import sharedFaJson from "@/internalization/dictionaries/shared/fa.json";
@@ -30,7 +31,7 @@ const sharedDictionary: SharedDictionary = sharedFaJson;
 describe("DictionaryProvider", () => {
   it("injects the provided dictionaries into its children", () => {
     const { container } = render(
-      <DictionaryProvider meta={metaDictionary} shared={sharedDictionary} settings={settingsFa}
+      <DictionaryProvider activity={activityFa} meta={metaDictionary} shared={sharedDictionary} settings={settingsFa}
   shortcuts={shortcutsFa}>
         <Probe />
       </DictionaryProvider>

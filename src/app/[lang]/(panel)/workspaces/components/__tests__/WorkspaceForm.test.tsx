@@ -13,6 +13,7 @@ import sharedFa from "@/internalization/dictionaries/shared/fa.json";
 import settingsFa from "@/internalization/dictionaries/settings/fa.json";
 import shortcutsFa from "@/internalization/dictionaries/shortcuts/fa.json";
 import { LocaleProvider } from "@/internalization/LocaleProvider";
+import activityFa from "@/internalization/dictionaries/activity/fa.json";
 import { DictionaryProvider } from "@/services/DictionaryProvider";
 
 import { ActiveWorkspaceContext } from "@/app/[lang]/(panel)/services/active-workspace-context";
@@ -158,6 +159,7 @@ function Providers({
     <QueryClientProvider client={queryClient}>
       <LocaleProvider locale="fa">
         <DictionaryProvider
+      activity={activityFa}
           meta={metaFa}
           shared={sharedFa}
           settings={settingsFa}
@@ -695,6 +697,7 @@ describe("WorkspaceForm", () => {
         <QueryClientProvider client={new QueryClient()}>
           <LocaleProvider locale="fa">
             <DictionaryProvider
+      activity={activityFa}
               meta={metaFa}
               shared={sharedFa}
               settings={settingsFa}

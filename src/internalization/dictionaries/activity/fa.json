@@ -1,0 +1,26 @@
+{
+  "open": "تاریخچه",
+  "title": "تاریخچه {entity}",
+  "empty": "هنوز فعالیتی برای این مورد ثبت نشده است.",
+  "error": "بارگذاری تاریخچه ناموفق بود.",
+  "retry": "تلاش دوباره",
+  "loadMore": "نمایش موارد بیشتر",
+  "changes": {
+    "toggle": "تغییرات",
+    "from": "قبلی",
+    "to": "جدید"
+  },
+  "values": {
+    "true": "فعال",
+    "false": "غیرفعال",
+    "empty": "—"
+  },
+  "actions": {
+    "created": "«{actor}» {entity} را ایجاد کرد",
+    "updated": "«{actor}» {entity} را به‌روزرسانی کرد",
+    "archived": "«{actor}» {entity} را بایگانی کرد",
+    "deleted": "«{actor}» {entity} را حذف کرد",
+    "restored": "«{actor}» {entity} را بازیابی کرد",
+    "left": "«{actor}» {entity} را ترک کرد"
+  }
+}

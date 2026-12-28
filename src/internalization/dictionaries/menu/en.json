@@ -420,6 +420,15 @@
         "nameTooLong": "Category name must be at most 100 characters."
       }
     },
+    "history": {
+      "entityLabel": "category",
+      "fields": {
+        "name": "Name",
+        "description": "Description",
+        "isActive": "Active",
+        "position": "Order"
+      }
+    },
     "archiveDialog": {
       "title": "Archive category",
       "description": "An archived category no longer appears on the order entry menu, but its items are kept.",

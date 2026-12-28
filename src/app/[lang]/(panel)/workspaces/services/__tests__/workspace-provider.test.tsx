@@ -8,6 +8,7 @@ import settingsFa from "@/internalization/dictionaries/settings/fa.json";
 import shortcutsFa from "@/internalization/dictionaries/shortcuts/fa.json";
 import sharedFa from "@/internalization/dictionaries/shared/fa.json";
 import { LocaleProvider } from "@/internalization/LocaleProvider";
+import activityFa from "@/internalization/dictionaries/activity/fa.json";
 import { DictionaryProvider } from "@/services/DictionaryProvider";
 import { shouldRetryQuery } from "@/services/react-query-provider";
 import type { PanelUser } from "../../../user/services/user-service";
@@ -166,7 +167,8 @@ function renderPanel(
   const { getByRole, queryByRole, queryByTestId, getByTestId, ...rest } =
     render(
       <LocaleProvider locale="fa">
-        <DictionaryProvider meta={metaFa} shared={sharedFa} settings={settingsFa}
+        <DictionaryProvider
+      activity={activityFa} meta={metaFa} shared={sharedFa} settings={settingsFa}
   shortcuts={shortcutsFa}>
           <QueryClientProvider client={queryClient}>
             <UserContext.Provider value={userContextValue}>

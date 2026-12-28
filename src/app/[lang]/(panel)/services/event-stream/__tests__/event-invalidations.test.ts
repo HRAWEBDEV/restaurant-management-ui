@@ -16,6 +16,7 @@ import { RESERVATIONS_PATH } from "../../../[organizationSlug]/[workspaceSlug]/r
 import { INVENTORY_INGREDIENTS_PATH } from "../../../[organizationSlug]/[workspaceSlug]/inventory/services/inventory-ingredient-service";
 import { INVENTORY_STOCK_PATH } from "../../../[organizationSlug]/[workspaceSlug]/inventory/services/inventory-stock-service";
 import { INVENTORY_SUPPLIERS_PATH } from "../../../[organizationSlug]/[workspaceSlug]/inventory/services/inventory-supplier-service";
+import { ACTIVITY_PATH } from "@/services/activity-service";
 
 const WORKSPACE_ID = "8f3c1a4e-6b7d-4c2a-9e1f-0d5b7a3c2e01";
 
@@ -69,6 +70,34 @@ describe("DOMAIN_EVENT_INVALIDATIONS", () => {
     for (const state of states) {
       expect(state.state.isInvalidated).toBe(true);
     }
+  });
+
+  test("catalog.category.* invalidates that entity's activity feed queries only", () => {
+    const queryClient = new QueryClient();
+    queryClient.setQueryData([ACTIVITY_PATH, "catalog_category", "c1"], {
+      activity: [],
+    });
+    queryClient.setQueryData([ACTIVITY_PATH, "menu_item", "i1"], {
+      activity: [],
+    });
+
+    handlerFor("catalog.category.updated")(
+      envelope("catalog.category.updated"),
+      { queryClient },
+    );
+
+    expect(
+      queryClient
+        .getQueryCache()
+        .find({ queryKey: [ACTIVITY_PATH, "catalog_category", "c1"] })
+        ?.state.isInvalidated,
+    ).toBe(true);
+    expect(
+      queryClient
+        .getQueryCache()
+        .find({ queryKey: [ACTIVITY_PATH, "menu_item", "i1"] })
+        ?.state.isInvalidated,
+    ).toBe(false);
   });
 
   test("catalog.item.* invalidates the items list and item-scoped queries", () => {

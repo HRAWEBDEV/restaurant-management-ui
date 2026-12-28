@@ -12,6 +12,7 @@ import {
 } from "@/internalization/localications";
 import { LocaleProvider } from "@/internalization/LocaleProvider";
 import { getDictionary } from "@/internalization/dictionaries/meta/dictionary";
+import { getDictionary as getActivityDictionary } from "@/internalization/dictionaries/activity/dictionary";
 import { getDictionary as getSharedDictionary } from "@/internalization/dictionaries/shared/dictionary";
 import { getDictionary as getSettingsDictionary } from "@/internalization/dictionaries/settings/dictionary";
 import { getDictionary as getShortcutsDictionary } from "@/internalization/dictionaries/shortcuts/dictionary";
@@ -92,6 +93,7 @@ export default async function RootLayout({
   const { dir } = localeNames[locale];
 
   const metaDictionary = getDictionary(locale);
+  const activityDictionary = getActivityDictionary(locale);
   const sharedDictionary = getSharedDictionary(locale);
   const settingsDictionary = getSettingsDictionary(locale);
   const shortcutsDictionary = getShortcutsDictionary(locale);
@@ -124,6 +126,7 @@ export default async function RootLayout({
                 <DirectionProvider direction={dir}>
                   <LocaleProvider locale={locale}>
                     <DictionaryProvider
+                      activity={activityDictionary}
                       meta={metaDictionary}
                       shared={sharedDictionary}
                       settings={settingsDictionary}

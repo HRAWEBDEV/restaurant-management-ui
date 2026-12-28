@@ -5,13 +5,15 @@ import metaFa from "@/internalization/dictionaries/meta/fa.json";
 import settingsFa from "@/internalization/dictionaries/settings/fa.json";
 import shortcutsFa from "@/internalization/dictionaries/shortcuts/fa.json";
 import sharedFa from "@/internalization/dictionaries/shared/fa.json";
+import activityFa from "@/internalization/dictionaries/activity/fa.json";
 import { DictionaryProvider } from "@/services/DictionaryProvider";
 
 import { FullScreenError } from "../FullScreenError";
 
 function renderFullScreenError({ onRetry }: { onRetry?: () => void } = {}) {
   return render(
-    <DictionaryProvider meta={metaFa} shared={sharedFa} settings={settingsFa}
+    <DictionaryProvider
+      activity={activityFa} meta={metaFa} shared={sharedFa} settings={settingsFa}
   shortcuts={shortcutsFa}>
       <FullScreenError onRetry={onRetry ?? vi.fn()} />
     </DictionaryProvider>,

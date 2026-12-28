@@ -8,6 +8,7 @@ import metaFa from "@/internalization/dictionaries/meta/fa.json";
 import sharedFa from "@/internalization/dictionaries/shared/fa.json";
 import settingsFa from "@/internalization/dictionaries/settings/fa.json";
 import shortcutsFa from "@/internalization/dictionaries/shortcuts/fa.json";
+import activityFa from "@/internalization/dictionaries/activity/fa.json";
 import { DictionaryProvider } from "@/services/DictionaryProvider";
 
 import { UserContext } from "@/app/[lang]/(panel)/services/user-context";
@@ -63,7 +64,8 @@ function Providers({ children }: { children: ReactNode }) {
   });
 
   return (
-    <DictionaryProvider meta={metaFa} shared={sharedFa} settings={settingsFa}
+    <DictionaryProvider
+      activity={activityFa} meta={metaFa} shared={sharedFa} settings={settingsFa}
   shortcuts={shortcutsFa}>
       <AppearanceProvider>
         <QueryClientProvider client={queryClient}>
