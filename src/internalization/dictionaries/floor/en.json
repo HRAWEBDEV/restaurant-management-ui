@@ -156,6 +156,10 @@
         "label": "Section",
         "none": "No section"
       },
+      "closeAfterSave": {
+        "label": "Close after save",
+        "description": "Turn off to create several tables in a row; the name and seats clear after each save."
+      },
       "submitLabel": {
         "create": "Create table",
         "edit": "Save"

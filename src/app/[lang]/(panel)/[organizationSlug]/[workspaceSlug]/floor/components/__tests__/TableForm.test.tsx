@@ -198,6 +198,100 @@ describe("TableForm", () => {
     });
   });
 
+  it("closes after save when the close-after-save switch is on (default)", async () => {
+    const { onSuccess } = renderTableForm();
+
+    fireEvent.change(screen.getByLabelText(dictionary.form.name.label), {
+      target: { value: "میز ۱۰۲" },
+    });
+    fireEvent.change(screen.getByLabelText(dictionary.form.seatCount.label), {
+      target: { value: "4" },
+    });
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: dictionary.form.submitLabel.create,
+      })
+    );
+
+    await waitFor(() => {
+      expect(onSuccess).toHaveBeenCalled();
+    });
+  });
+
+  it("keeps the form open with cleared name and seats and refocuses the name when close-after-save is off", async () => {
+    const { onSuccess } = renderTableForm();
+
+    const switchInput = screen.getByRole("switch", {
+      name: dictionary.form.closeAfterSave.label,
+    });
+    expect(switchInput).toBeChecked();
+    fireEvent.click(switchInput);
+
+    fireEvent.change(screen.getByLabelText(dictionary.form.name.label), {
+      target: { value: "میز ۱۰۲" },
+    });
+    fireEvent.change(screen.getByLabelText(dictionary.form.seatCount.label), {
+      target: { value: "4" },
+    });
+    // Base UI select: open on click, commit the option on the press sequence.
+    fireEvent.click(screen.getByLabelText(dictionary.form.section.label));
+    const sectionOption = screen.getByRole("option", {
+      name: testSection.name,
+    });
+    fireEvent.pointerDown(sectionOption);
+    fireEvent.click(sectionOption);
+
+    // Let the popup close (and its focus restoration to the trigger) settle
+    // before saving, so the post-save name focus assertion is deterministic.
+    const sectionTrigger = screen.getByLabelText(
+      dictionary.form.section.label
+    );
+    await waitFor(() => {
+      expect(sectionTrigger).toHaveFocus();
+      expect(sectionTrigger).toHaveAttribute("aria-expanded", "false");
+    });
+
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: dictionary.form.submitLabel.create,
+      })
+    );
+
+    await waitFor(() => {
+      expect(createTable).toHaveBeenCalledWith({
+        name: "میز ۱۰۲",
+        seatCount: 4,
+        sectionId: testSection.id,
+      });
+    });
+
+    // Batch entry: the dialog stays open (no onSuccess), the name and seats
+    // clear for the next table while the section assignment is kept.
+    expect(onSuccess).not.toHaveBeenCalled();
+
+    const nameField = screen.getByLabelText(dictionary.form.name.label);
+    await waitFor(() => {
+      expect(nameField).toHaveFocus();
+    });
+    expect(nameField).toHaveValue("");
+    expect(
+      screen.getByLabelText(dictionary.form.seatCount.label)
+    ).toHaveValue(null);
+    expect(
+      screen.getByRole("combobox", { name: dictionary.form.section.label })
+    ).toHaveTextContent(testSection.name);
+  });
+
+  it("does not render the close-after-save switch in edit mode", () => {
+    renderTableForm({ table: testTable });
+
+    expect(
+      screen.queryByRole("switch", {
+        name: dictionary.form.closeAfterSave.label,
+      })
+    ).not.toBeInTheDocument();
+  });
+
   it("updates the given table keeping its section assignment", async () => {
     renderTableForm({ table: testTable });
 
