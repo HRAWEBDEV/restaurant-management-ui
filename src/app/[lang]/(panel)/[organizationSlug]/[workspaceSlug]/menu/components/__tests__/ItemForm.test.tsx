@@ -237,6 +237,90 @@ describe("ItemForm", () => {
     });
   });
 
+  it("closes after save when the close-after-save switch is on (default)", async () => {
+    const { onSuccess } = renderItemForm();
+
+    expect(
+      screen.getByRole("switch", {
+        name: dictionary.form.closeAfterSave.label,
+      })
+    ).toBeChecked();
+
+    fireEvent.change(screen.getByLabelText(dictionary.form.name.label), {
+      target: { value: "چلوکباب" },
+    });
+    fireEvent.change(screen.getByLabelText(dictionary.form.price.label), {
+      target: { value: "1250.00" },
+    });
+    fireEvent.click(
+      screen.getByRole("button", { name: dictionary.form.submitLabel.create })
+    );
+
+    await waitFor(() => {
+      expect(onSuccess).toHaveBeenCalled();
+    });
+  });
+
+  it("keeps the form open with cleared fields and refocuses the name when close-after-save is off", async () => {
+    const { onSuccess } = renderItemForm();
+
+    const switchInput = screen.getByRole("switch", {
+      name: dictionary.form.closeAfterSave.label,
+    });
+    expect(switchInput).toBeChecked();
+    fireEvent.click(switchInput);
+
+    fireEvent.change(screen.getByLabelText(dictionary.form.name.label), {
+      target: { value: "چلوکباب" },
+    });
+    fireEvent.change(screen.getByLabelText(dictionary.form.description.label), {
+      target: { value: "با برنج ایرانی" },
+    });
+    fireEvent.change(screen.getByLabelText(dictionary.form.price.label), {
+      target: { value: "1250.00" },
+    });
+    fireEvent.click(
+      screen.getByRole("button", { name: dictionary.form.submitLabel.create })
+    );
+
+    await waitFor(() => {
+      expect(createMenuItem).toHaveBeenCalledWith({
+        name: "چلوکباب",
+        description: "با برنج ایرانی",
+        categoryId: null,
+        basePrice: 125000,
+        taxClassId: null,
+        stationId: null,
+      });
+    });
+
+    // Batch entry: the dialog stays open (no onSuccess), the name,
+    // description and price clear for the next item.
+    expect(onSuccess).not.toHaveBeenCalled();
+
+    const nameField = screen.getByLabelText(dictionary.form.name.label);
+    await waitFor(() => {
+      expect(nameField).toHaveFocus();
+    });
+    expect(nameField).toHaveValue("");
+    expect(
+      screen.getByLabelText(dictionary.form.description.label)
+    ).toHaveValue("");
+    expect(
+      screen.getByLabelText(dictionary.form.price.label) as HTMLInputElement
+    ).toHaveValue("");
+  });
+
+  it("does not render the close-after-save switch in edit mode", () => {
+    renderItemForm({ item: testItem });
+
+    expect(
+      screen.queryByRole("switch", {
+        name: dictionary.form.closeAfterSave.label,
+      })
+    ).not.toBeInTheDocument();
+  });
+
   it("edits the given item in edit mode", async () => {
     renderItemForm({ item: testItem });
 

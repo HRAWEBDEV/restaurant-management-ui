@@ -96,6 +96,10 @@
           "cancel": "Cancel"
         }
       },
+      "closeAfterSave": {
+        "label": "Close after save",
+        "description": "Turn off to create several items in a row; the name, description and price clear after each save."
+      },
       "submitLabel": {
         "create": "Confirm",
         "edit": "Save"

@@ -34,6 +34,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Spinner } from "@/components/ui/spinner";
+import { Switch } from "@/components/ui/switch";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -147,6 +148,11 @@ function ItemForm({
     resetOptions: { keepDirtyValues: true },
   });
 
+  // Create mode only: when off, a successful save clears the name,
+  // description and price and refocuses the name field so items can be
+  // entered back to back.
+  const [closeAfterSave, setCloseAfterSave] = React.useState(true);
+
   // Reference lists for the selects. The categories query is shared with the
   // list page's filter (same cache key), so opening the dialog is free.
   const categoriesQuery = useQuery({
@@ -216,6 +222,31 @@ function ItemForm({
       toast.success(
         isCreateMode ? dictionary.toasts.created : dictionary.toasts.updated,
       );
+
+      // "Close after save" off in create mode: keep the dialog open for the
+      // next item — clear name/description/price, keep the category, tax
+      // class and station, focus the name.
+      if (isCreateMode && !closeAfterSave) {
+        form.reset(
+          {
+            name: "",
+            description: "",
+            price: "",
+            categoryId: form.getValues("categoryId"),
+            taxClassId: form.getValues("taxClassId"),
+            stationId: form.getValues("stationId"),
+          },
+          // keepFieldsRef preserves the field registrations (setFocus reads
+          // them) and keepDefaultValues makes the cleared state the new
+          // pristine baseline, so the submit button re-disables until the
+          // next item is typed.
+          { keepFieldsRef: true, keepDefaultValues: true, keepDirty: false, keepDirtyValues: false }
+        );
+        form.setFocus("name", { shouldSelect: true });
+
+        return;
+      }
+
       onSuccess?.();
     },
     onError: (error) => {
@@ -586,6 +617,23 @@ function ItemForm({
               />
             </Field>
           </div>
+          {isCreateMode ? (
+            <Field>
+              <div className="flex items-center justify-between gap-2">
+                <FieldLabel htmlFor="menu-item-close-after-save">
+                  {dictionary.form.closeAfterSave.label}
+                </FieldLabel>
+                <Switch
+                  id="menu-item-close-after-save"
+                  checked={closeAfterSave}
+                  onCheckedChange={(checked) => setCloseAfterSave(checked)}
+                />
+              </div>
+              <p className="text-xs text-muted-foreground">
+                {dictionary.form.closeAfterSave.description}
+              </p>
+            </Field>
+          ) : null}
         </FieldGroup>
         <DialogFooter className="shrink-0 border-t p-2">
           <Button
