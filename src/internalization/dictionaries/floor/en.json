@@ -53,6 +53,10 @@
         "label": "Display order",
         "placeholder": "Optional"
       },
+      "closeAfterSave": {
+        "label": "Close after save",
+        "description": "Turn off to create several sections in a row; the name and order clear after each save."
+      },
       "submitLabel": {
         "create": "Create section",
         "edit": "Save"

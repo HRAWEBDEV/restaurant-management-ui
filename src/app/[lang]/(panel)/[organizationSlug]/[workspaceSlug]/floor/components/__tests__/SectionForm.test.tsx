@@ -147,6 +147,81 @@ describe("SectionForm", () => {
     });
   });
 
+  it("closes after save when the close-after-save switch is on (default)", async () => {
+    const { onSuccess } = renderSectionForm();
+
+    expect(
+      screen.getByRole("switch", {
+        name: dictionary.form.closeAfterSave.label,
+      })
+    ).toBeChecked();
+
+    fireEvent.change(screen.getByLabelText(dictionary.form.name.label), {
+      target: { value: "تراس" },
+    });
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: dictionary.form.submitLabel.create,
+      })
+    );
+
+    await waitFor(() => {
+      expect(onSuccess).toHaveBeenCalled();
+    });
+  });
+
+  it("keeps the form open with cleared name and order and refocuses the name when close-after-save is off", async () => {
+    const { onSuccess } = renderSectionForm();
+
+    const switchInput = screen.getByRole("switch", {
+      name: dictionary.form.closeAfterSave.label,
+    });
+    expect(switchInput).toBeChecked();
+    fireEvent.click(switchInput);
+
+    fireEvent.change(screen.getByLabelText(dictionary.form.name.label), {
+      target: { value: "تراس" },
+    });
+    fireEvent.change(screen.getByLabelText(dictionary.form.position.label), {
+      target: { value: "2" },
+    });
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: dictionary.form.submitLabel.create,
+      })
+    );
+
+    await waitFor(() => {
+      expect(createSection).toHaveBeenCalledWith({
+        name: "تراس",
+        position: 2,
+      });
+    });
+
+    // Batch entry: the dialog stays open (no onSuccess), the name and order
+    // clear for the next section.
+    expect(onSuccess).not.toHaveBeenCalled();
+
+    const nameField = screen.getByLabelText(dictionary.form.name.label);
+    await waitFor(() => {
+      expect(nameField).toHaveFocus();
+    });
+    expect(nameField).toHaveValue("");
+    expect(
+      screen.getByLabelText(dictionary.form.position.label)
+    ).toHaveValue(null);
+  });
+
+  it("does not render the close-after-save switch in edit mode", () => {
+    renderSectionForm({ section: testSection });
+
+    expect(
+      screen.queryByRole("switch", {
+        name: dictionary.form.closeAfterSave.label,
+      })
+    ).not.toBeInTheDocument();
+  });
+
   it("updates the given section in edit mode", async () => {
     renderSectionForm({ section: testSection });
 
