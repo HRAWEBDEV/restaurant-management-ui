@@ -8,10 +8,11 @@ import {
   columnSizingFeature,
   columnVisibilityFeature,
   createColumnHelper,
+  rowSelectionFeature,
   tableFeatures,
   useTable,
 } from "@tanstack/react-table";
-import type { ReactTable, Row } from "@tanstack/react-table";
+import type { ReactTable, Row, RowSelectionState } from "@tanstack/react-table";
 import { Combobox as ComboboxPrimitive } from "@base-ui/react";
 import {
   ArchiveIcon,
@@ -170,6 +171,7 @@ const features = tableFeatures({
   columnPinningFeature,
   // Registered for the pin-ordered `row.getVisibleCells()`.
   columnVisibilityFeature,
+  rowSelectionFeature,
   tableMeta: {} as TablesTableMeta,
 });
 const helper = createColumnHelper<typeof features, FloorTable>();
@@ -423,6 +425,8 @@ function TableActionsCell({
 
 /**
  * Row renderer through the TanStack cell model, with sticky pinned cells.
+ * Clicking anywhere on the row toggles its TanStack selection state; the
+ * actions menu stops the click so opening it never (de)selects the row.
  */
 function TableRowModel({
   row,
@@ -431,8 +435,21 @@ function TableRowModel({
   row: Row<typeof features, FloorTable>;
   table: ReactTable<typeof features, FloorTable>;
 }) {
+  const isSelected = row.getIsSelected();
+
   return (
-    <TableRow className="divide-x">
+    <TableRow
+      className={cn(
+        "cursor-pointer select-none divide-x",
+        // Overrides the primitive's neutral `data-[state=selected]:bg-muted`
+        // with the themed selection tint (same `data-state` variant, so
+        // `cn`'s tailwind-merge keeps the later one).
+        isSelected && "data-[state=selected]:bg-table-row-selected",
+      )}
+      data-state={isSelected ? "selected" : undefined}
+      aria-selected={isSelected}
+      onClick={(event) => row.getToggleSelectedHandler()(event)}
+    >
       {row.getVisibleCells().map((cell) => {
         const pinned = cell.column.getIsPinned();
 
@@ -448,6 +465,11 @@ function TableRowModel({
               cell.column.id === "actions" && "p-0",
               pinned && "sticky",
             )}
+            onClick={
+              cell.column.id === "actions"
+                ? (event) => event.stopPropagation()
+                : undefined
+            }
             style={
               pinned === "start"
                 ? { insetInlineStart: cell.column.getStart("start") }
@@ -485,6 +507,8 @@ function TablesList({ dictionary, className, ...props }: TablesListProps) {
   const [isCreateOpen, setIsCreateOpen] = React.useState(false);
   const [editTable, setEditTable] = React.useState<FloorTable | null>(null);
   const [archiveTarget, setArchiveTarget] = React.useState<FloorTable | null>(null);
+  // TanStack row selection, keyed by the stable row (table) id.
+  const [rowSelection, setRowSelection] = React.useState<RowSelectionState>({});
 
   const {
     data: tablesData,
@@ -689,6 +713,10 @@ function TablesList({ dictionary, className, ...props }: TablesListProps) {
     // Stable identity, not the default index, so React keys rows by the
     // table id and any row-model churn keeps row components stable.
     getRowId: (row) => row.id,
+    // Click-to-select rows, owned as controlled state so selections survive
+    // refetches (rows keyed by the stable `getRowId`).
+    state: { rowSelection },
+    onRowSelectionChange: setRowSelection,
     // `onChange` commits widths while dragging for a live preview; the
     // direction inverts the drag delta at the source for RTL layouts.
     columnResizeMode: "onChange",

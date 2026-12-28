@@ -112,6 +112,7 @@
         "header": "Header color",
         "hover": "Row hover color",
         "striped": "Striped rows color",
+        "selected": "Selected row color",
         "default": "Default",
         "neutral": "Neutral"
       }

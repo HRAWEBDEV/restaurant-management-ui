@@ -4,13 +4,14 @@ import { OutOfContextError } from "@/utils/out-of-context";
 
 export const APPEARANCE_STORAGE_KEY = "appearance";
 
-/* Grid color presets (appearance settings): each of the three grid
-   colors (header / hover / striped rows) is either left to the theme
-   ("default" — the token's own `color-mix` against `--muted` wins) or
-   overridden with a tint mixed from the shared palette vars. The apply
-   helpers write the override as an inline custom property on <html>,
-   which outranks every `:root`/`.dark`/accent/contrast-mode definition
-   in globals.css; "default" removes the property again. */
+/* Grid color presets (appearance settings): each of the four grid
+   colors (header / hover / striped rows / selected row) is either left
+   to the theme ("default" — the token's own `color-mix` against
+   `--muted` wins) or overridden with a tint mixed from the shared
+   palette vars. The apply helpers write the override as an inline
+   custom property on <html>, which outranks every `:root`/`.dark`/
+   accent/contrast-mode definition in globals.css; "default" removes
+   the property again. */
 const GRID_COLOR_PRESETS = [
   "default",
   "neutral",
@@ -29,7 +30,8 @@ type GridColorPreset = (typeof GRID_COLOR_PRESETS)[number];
 type GridColorProperty =
   | "--table-header-background"
   | "--table-row-striped-background"
-  | "--table-row-hover-background";
+  | "--table-row-hover-background"
+  | "--table-row-selected-background";
 
 const GRID_TINT_VARIABLES: Record<
   Exclude<GridColorPreset, "default" | "neutral">,
@@ -139,6 +141,16 @@ export const APPEARANCE_OPTIONS = {
       applyGridColor("--table-row-striped-background", value, {
         neutral: 30,
         tinted: 10,
+      }, "var(--background)");
+    },
+  },
+  gridSelectedColor: {
+    values: GRID_COLOR_PRESETS,
+    default: "default",
+    apply: (value: GridColorPreset) => {
+      applyGridColor("--table-row-selected-background", value, {
+        neutral: 45,
+        tinted: 15,
       }, "var(--background)");
     },
   },

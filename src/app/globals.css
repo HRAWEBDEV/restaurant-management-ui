@@ -46,6 +46,8 @@
   --color-table-header: var(--table-header-background);
   --color-table-striped: var(--table-row-striped-background);
   --color-table-row-hover: var(--table-row-hover-background);
+
+  --color-table-row-selected: var(--table-row-selected-background);
   --color-table-state-free: var(--table-state-free);
   --color-table-state-seated: var(--table-state-seated);
   --color-table-state-ordered: var(--table-state-ordered);
@@ -165,6 +167,10 @@
   --table-header-background: color-mix(in oklab, var(--muted) 50%, var(--background));
   --table-row-striped-background: color-mix(in oklab, var(--muted) 30%, var(--background));
   --table-row-hover-background: color-mix(in oklab, var(--muted) 50%, transparent);
+  /* Row selection tint, derived from the live `--primary` so it follows
+     `.dark`, every `data-accent` theme and contrast mode from a single
+     definition (same trick as the `--table-state-*` tokens above). */
+  --table-row-selected-background: color-mix(in oklab, var(--primary) 12%, var(--background));
   --table-header-z-index: 10;
   /* Dining-view table states (free | seated | ordered | bill_requested |
      dirty). The surfaces are soft tints mixed against the *live*

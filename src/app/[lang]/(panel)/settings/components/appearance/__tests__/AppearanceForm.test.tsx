@@ -46,6 +46,7 @@ function resetStorage() {
     "--table-header-background",
     "--table-row-hover-background",
     "--table-row-striped-background",
+    "--table-row-selected-background",
   ]) {
     document.documentElement.style.removeProperty(property);
   }
@@ -205,6 +206,7 @@ describe("AppearanceForm", () => {
       gridHeaderColor: "default",
       gridHoverColor: "default",
       gridStripColor: "default",
+      gridSelectedColor: "default",
     });
     expect(
       within(group).getByRole("button", {
@@ -240,6 +242,7 @@ describe("AppearanceForm", () => {
       gridHeaderColor: "default",
       gridHoverColor: "default",
       gridStripColor: "default",
+      gridSelectedColor: "default",
     });
     expect(
       within(group).getByRole("button", {
@@ -276,6 +279,7 @@ describe("AppearanceForm", () => {
       gridHeaderColor: "default",
       gridHoverColor: "default",
       gridStripColor: "default",
+      gridSelectedColor: "default",
     });
     unmount();
   });
@@ -314,6 +318,7 @@ describe("AppearanceForm", () => {
       gridHeaderColor: "default",
       gridHoverColor: "default",
       gridStripColor: "default",
+      gridSelectedColor: "default",
     });
     unmount();
   });
@@ -340,6 +345,7 @@ describe("AppearanceForm", () => {
       gridHeaderColor: "default",
       gridHoverColor: "default",
       gridStripColor: "default",
+      gridSelectedColor: "default",
     });
     unmount();
   });
@@ -378,6 +384,7 @@ describe("AppearanceForm", () => {
       gridHeaderColor: "default",
       gridHoverColor: "default",
       gridStripColor: "default",
+      gridSelectedColor: "default",
     });
     unmount();
   });
@@ -385,7 +392,7 @@ describe("AppearanceForm", () => {
   it("renders the grid color swatch rows with the default presets pressed", () => {
     const { unmount } = renderForm();
 
-    for (const labelKey of ["header", "hover", "striped"] as const) {
+    for (const labelKey of ["header", "hover", "striped", "selected"] as const) {
       const group = screen.getByRole("group", {
         name: sharedFa.appearance.options.grid[labelKey],
       });
@@ -440,6 +447,7 @@ describe("AppearanceForm", () => {
       gridHeaderColor: "green",
       gridHoverColor: "default",
       gridStripColor: "default",
+      gridSelectedColor: "default",
     });
     expect(
       within(group).getByRole("button", {
@@ -469,6 +477,31 @@ describe("AppearanceForm", () => {
     expect(
       within(group).getByRole("button", {
         name: sharedFa.appearance.options.accent.sky,
+      }),
+    ).toHaveAttribute("aria-pressed", "true");
+    unmount();
+  });
+
+  it("hydrates a stored grid selection color", () => {
+    window.localStorage.setItem(
+      APPEARANCE_STORAGE_KEY,
+      JSON.stringify({ gridSelectedColor: "blue" }),
+    );
+
+    const { unmount } = renderForm();
+
+    const group = screen.getByRole("group", {
+      name: sharedFa.appearance.options.grid.selected,
+    });
+
+    expect(
+      document.documentElement.style.getPropertyValue(
+        "--table-row-selected-background",
+      ),
+    ).toBe("color-mix(in oklab, var(--palette-blue) 15%, var(--background))");
+    expect(
+      within(group).getByRole("button", {
+        name: sharedFa.appearance.options.accent.blue,
       }),
     ).toHaveAttribute("aria-pressed", "true");
     unmount();
@@ -510,6 +543,7 @@ describe("AppearanceForm", () => {
       gridHeaderColor: "default",
       gridHoverColor: "default",
       gridStripColor: "default",
+      gridSelectedColor: "default",
     });
     unmount();
   });

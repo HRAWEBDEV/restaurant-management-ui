@@ -86,6 +86,7 @@ const GRID_COLOR_ROWS = [
   { key: "gridHeaderColor", labelKey: "header" },
   { key: "gridHoverColor", labelKey: "hover" },
   { key: "gridStripColor", labelKey: "striped" },
+  { key: "gridSelectedColor", labelKey: "selected" },
 ] as const;
 
 const GRID_SWATCH_BACKGROUND_CLASSES: Record<GridColorPreset, string> = {

@@ -317,4 +317,53 @@ describe("TablesList", () => {
       screen.queryByRole("button", { name: list.rowMenu.label })
     ).toBeNull();
   });
+
+  it("selects and deselects a row when the row is clicked", async () => {
+    renderList();
+
+    const freeRow = await findRowByName(testTable.name);
+    expect(freeRow).toHaveAttribute("aria-selected", "false");
+
+    fireEvent.click(freeRow);
+    expect(freeRow).toHaveAttribute("aria-selected", "true");
+    expect(freeRow).toHaveAttribute("data-state", "selected");
+
+    // Clicking again toggles the selection back off.
+    fireEvent.click(freeRow);
+    expect(freeRow).toHaveAttribute("aria-selected", "false");
+    expect(freeRow).not.toHaveAttribute("data-state");
+  });
+
+  it("keeps other rows' selections independent", async () => {
+    renderList();
+
+    const freeRow = await findRowByName(testTable.name);
+    const seatedRow = screen.getByText("میز ۱۰۲").closest("tr")!;
+
+    fireEvent.click(freeRow);
+    fireEvent.click(seatedRow);
+
+    expect(freeRow).toHaveAttribute("aria-selected", "true");
+    expect(seatedRow).toHaveAttribute("aria-selected", "true");
+
+    fireEvent.click(freeRow);
+
+    expect(freeRow).toHaveAttribute("aria-selected", "false");
+    expect(seatedRow).toHaveAttribute("aria-selected", "true");
+  });
+
+  it("does not toggle selection when the row menu opens", async () => {
+    renderList();
+
+    const freeRow = await findRowByName(testTable.name);
+
+    fireEvent.click(
+      within(freeRow).getByRole("button", { name: list.rowMenu.label })
+    );
+
+    expect(freeRow).toHaveAttribute("aria-selected", "false");
+
+    // Close the menu so it does not leak into the next case.
+    fireEvent.keyDown(await screen.findByRole("menu"), { key: "Escape" });
+  });
 });
