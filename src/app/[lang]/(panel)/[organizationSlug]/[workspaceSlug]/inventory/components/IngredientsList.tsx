@@ -604,13 +604,7 @@ function IngredientsList({
                             : "justify-center",
                         )}
                       >
-                        <span
-                          className={
-                            column.id === "actions" ? "sr-only" : undefined
-                          }
-                        >
-                          {headerLabels[column.id]}
-                        </span>
+                        <span>{headerLabels[column.id]}</span>
                         {column.getCanPin() ? (
                           <div
                             className={cn(
