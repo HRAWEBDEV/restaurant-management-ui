@@ -7,6 +7,7 @@ import {
   render,
   screen,
   waitFor,
+  within,
 } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import metaFa from "@/internalization/dictionaries/meta/fa.json";
@@ -696,5 +697,82 @@ describe("WorkspaceMembersTable", () => {
         "ws-member-2",
       );
     });
+  });
+
+  it("selects and deselects a row when the row is clicked", async () => {
+    render(
+      <Providers>
+        <WorkspaceMembersTable />
+      </Providers>,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText("سارا احمدی")).toBeInTheDocument();
+    });
+
+    const saraRow = screen.getByText("سارا احمدی").closest("tr")!;
+    expect(saraRow).toHaveAttribute("aria-selected", "false");
+
+    fireEvent.click(saraRow);
+    expect(saraRow).toHaveAttribute("aria-selected", "true");
+    expect(saraRow).toHaveAttribute("data-state", "selected");
+
+    // Clicking again toggles the selection back off.
+    fireEvent.click(saraRow);
+    expect(saraRow).toHaveAttribute("aria-selected", "false");
+    expect(saraRow).not.toHaveAttribute("data-state");
+  });
+
+  it("keeps other rows' selections independent", async () => {
+    render(
+      <Providers>
+        <WorkspaceMembersTable />
+      </Providers>,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText("سارا احمدی")).toBeInTheDocument();
+    });
+
+    const aliRow = screen.getByText("علی رضایی").closest("tr")!;
+    const saraRow = screen.getByText("سارا احمدی").closest("tr")!;
+
+    fireEvent.click(aliRow);
+    fireEvent.click(saraRow);
+
+    expect(aliRow).toHaveAttribute("aria-selected", "true");
+    expect(saraRow).toHaveAttribute("aria-selected", "true");
+
+    fireEvent.click(aliRow);
+
+    expect(aliRow).toHaveAttribute("aria-selected", "false");
+    expect(saraRow).toHaveAttribute("aria-selected", "true");
+  });
+
+  it("does not toggle selection when the row menu opens", async () => {
+    render(
+      <Providers currentUser={aliUser}>
+        <WorkspaceMembersTable />
+      </Providers>,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText("سارا احمدی")).toBeInTheDocument();
+    });
+
+    // The menu only renders on rows the admin can act on — Sara's row,
+    // since Ali cannot act on his own membership.
+    const saraRow = screen.getByText("سارا احمدی").closest("tr")!;
+
+    fireEvent.click(
+      within(saraRow).getByRole("button", {
+        name: sharedFa.workspace.members.menu.label,
+      }),
+    );
+
+    expect(saraRow).toHaveAttribute("aria-selected", "false");
+
+    // Close the menu so it does not leak into the next case.
+    fireEvent.keyDown(await screen.findByRole("menu"), { key: "Escape" });
   });
 });

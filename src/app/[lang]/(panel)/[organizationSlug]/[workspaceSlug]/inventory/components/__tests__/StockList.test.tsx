@@ -230,4 +230,38 @@ describe("StockList", () => {
       ).toBeInTheDocument();
     });
   });
+
+  it("selects and deselects a row when the row is clicked", async () => {
+    renderList();
+
+    const rowA = (await findRowByName("آرد گندم"))!;
+    expect(rowA).toHaveAttribute("aria-selected", "false");
+
+    fireEvent.click(rowA);
+    expect(rowA).toHaveAttribute("aria-selected", "true");
+    expect(rowA).toHaveAttribute("data-state", "selected");
+
+    // Clicking again toggles the selection back off.
+    fireEvent.click(rowA);
+    expect(rowA).toHaveAttribute("aria-selected", "false");
+    expect(rowA).not.toHaveAttribute("data-state");
+  });
+
+  it("keeps other rows' selections independent", async () => {
+    renderList();
+
+    const rowA = (await findRowByName("آرد گندم"))!;
+    const rowB = screen.getByText("شکر").closest("tr")!;
+
+    fireEvent.click(rowA);
+    fireEvent.click(rowB);
+
+    expect(rowA).toHaveAttribute("aria-selected", "true");
+    expect(rowB).toHaveAttribute("aria-selected", "true");
+
+    fireEvent.click(rowA);
+
+    expect(rowA).toHaveAttribute("aria-selected", "false");
+    expect(rowB).toHaveAttribute("aria-selected", "true");
+  });
 });

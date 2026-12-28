@@ -8,10 +8,11 @@ import {
   columnSizingFeature,
   columnVisibilityFeature,
   createColumnHelper,
+  rowSelectionFeature,
   tableFeatures,
   useTable,
 } from "@tanstack/react-table";
-import type { ReactTable, Row } from "@tanstack/react-table";
+import type { ReactTable, Row, RowSelectionState } from "@tanstack/react-table";
 import { RefreshCwIcon } from "lucide-react";
 import { IoIosSearch } from "react-icons/io";
 
@@ -94,6 +95,7 @@ const features = tableFeatures({
   columnPinningFeature,
   // Registered for the pin-ordered `row.getVisibleCells()`.
   columnVisibilityFeature,
+  rowSelectionFeature,
   tableMeta: {} as StockTableMeta,
 });
 const helper = createColumnHelper<typeof features, InventoryStockRow>();
@@ -234,6 +236,8 @@ function StockList({ dictionary, className, ...props }: StockListProps) {
   const menuAlign = direction === "rtl" ? "start" : "end";
   const [searchQuery, setSearchQuery] = React.useState("");
   const [belowParOnly, setBelowParOnly] = React.useState(false);
+  // TanStack row selection, keyed by the stable row (stock row) id.
+  const [rowSelection, setRowSelection] = React.useState<RowSelectionState>({});
 
   // The below-par toggle switches between two server filters, so each
   // keeps its own cache entry under the shared path key.
@@ -271,6 +275,10 @@ function StockList({ dictionary, className, ...props }: StockListProps) {
     columns: tableColumns,
     data: visibleStock,
     getRowId: (row) => row.id,
+    // Click-to-select rows, owned as controlled state so selections survive
+    // refetches (rows keyed by the stable `getRowId`).
+    state: { rowSelection },
+    onRowSelectionChange: setRowSelection,
     // `onChange` commits widths while dragging for a live preview; the
     // direction inverts the drag delta at the source for RTL layouts.
     columnResizeMode: "onChange",
@@ -524,8 +532,21 @@ function StockRow({
   row: Row<typeof features, InventoryStockRow>;
   table: ReactTable<typeof features, InventoryStockRow>;
 }) {
+  const isSelected = row.getIsSelected();
+
   return (
-    <TableRow className="divide-x bg-background">
+    <TableRow
+      className={cn(
+        "divide-x bg-background",
+        // Overrides the primitive's neutral `data-[state=selected]:bg-muted`
+        // with the themed selection tint (same `data-state` variant, so
+        // `cn`'s tailwind-merge keeps the later one).
+        isSelected && "data-[state=selected]:bg-table-row-selected",
+      )}
+      data-state={isSelected ? "selected" : undefined}
+      aria-selected={isSelected}
+      onClick={(event) => row.getToggleSelectedHandler()(event)}
+    >
       {row.getVisibleCells().map((cell) => {
         const pinned = cell.column.getIsPinned();
 

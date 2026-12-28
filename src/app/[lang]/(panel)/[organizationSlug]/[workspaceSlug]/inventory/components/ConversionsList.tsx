@@ -8,10 +8,11 @@ import {
   columnSizingFeature,
   columnVisibilityFeature,
   createColumnHelper,
+  rowSelectionFeature,
   tableFeatures,
   useTable,
 } from "@tanstack/react-table";
-import type { ReactTable, Row } from "@tanstack/react-table";
+import type { ReactTable, Row, RowSelectionState } from "@tanstack/react-table";
 import {
   EllipsisVerticalIcon,
   Loader2Icon,
@@ -116,6 +117,7 @@ const features = tableFeatures({
   columnPinningFeature,
   // Registered for the pin-ordered `row.getVisibleCells()`.
   columnVisibilityFeature,
+  rowSelectionFeature,
   tableMeta: {} as ConversionsTableMeta,
 });
 const helper = createColumnHelper<typeof features, InventoryConversion>();
@@ -255,6 +257,8 @@ function ConversionsList({
   const [isCreateOpen, setIsCreateOpen] = React.useState(false);
   const [deleteTarget, setDeleteTarget] =
     React.useState<InventoryConversion | null>(null);
+  // TanStack row selection, keyed by the stable row (conversion) id.
+  const [rowSelection, setRowSelection] = React.useState<RowSelectionState>({});
 
   const {
     data,
@@ -356,6 +360,10 @@ function ConversionsList({
     columns: tableColumns,
     data: visibleConversions,
     getRowId: (row) => row.id,
+    // Click-to-select rows, owned as controlled state so selections survive
+    // refetches (rows keyed by the stable `getRowId`).
+    state: { rowSelection },
+    onRowSelectionChange: setRowSelection,
     // `onChange` commits widths while dragging for a live preview; the
     // direction inverts the drag delta at the source for RTL layouts.
     columnResizeMode: "onChange",
@@ -651,8 +659,21 @@ function ConversionRow({
   row: Row<typeof features, InventoryConversion>;
   table: ReactTable<typeof features, InventoryConversion>;
 }) {
+  const isSelected = row.getIsSelected();
+
   return (
-    <TableRow className="divide-x bg-background">
+    <TableRow
+      className={cn(
+        "divide-x bg-background",
+        // Overrides the primitive's neutral `data-[state=selected]:bg-muted`
+        // with the themed selection tint (same `data-state` variant, so
+        // `cn`'s tailwind-merge keeps the later one).
+        isSelected && "data-[state=selected]:bg-table-row-selected",
+      )}
+      data-state={isSelected ? "selected" : undefined}
+      aria-selected={isSelected}
+      onClick={(event) => row.getToggleSelectedHandler()(event)}
+    >
       {row.getVisibleCells().map((cell) => {
         const pinned = cell.column.getIsPinned();
 
@@ -668,6 +689,11 @@ function ConversionRow({
               cell.column.id === "actions" && "p-0",
               pinned && "sticky",
             )}
+            onClick={
+              cell.column.id === "actions"
+                ? (event) => event.stopPropagation()
+                : undefined
+            }
             style={
               pinned === "start"
                 ? { insetInlineStart: cell.column.getStart("start") }

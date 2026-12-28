@@ -13,8 +13,14 @@ import {
   columnSizingFeature,
   columnVisibilityFeature,
   createColumnHelper,
+  rowSelectionFeature,
   tableFeatures,
   useTable,
+} from "@tanstack/react-table";
+import type {
+  ReactTable,
+  Row,
+  RowSelectionState,
 } from "@tanstack/react-table";
 import {
   ArchiveIcon,
@@ -172,6 +178,7 @@ const features = tableFeatures({
   columnPinningFeature,
   // Registered for the pin-ordered `row.getVisibleCells()`.
   columnVisibilityFeature,
+  rowSelectionFeature,
   tableMeta: {} as ItemsTableMeta,
 });
 const helper = createColumnHelper<typeof features, MenuItem>();
@@ -507,6 +514,8 @@ function ItemsList({
     tab: ItemEditorTab;
   } | null>(null);
   const [archiveItemId, setArchiveItemId] = React.useState<string | null>(null);
+  // TanStack row selection, keyed by the stable row (item) id.
+  const [rowSelection, setRowSelection] = React.useState<RowSelectionState>({});
 
   // The search is a server filter (`q`), so the typed value is debounced
   // into the applied query — every keystroke must not become a request.
@@ -653,6 +662,10 @@ function ItemsList({
     // Stable identity, not the default index, so React keys rows by the
     // item id and any row-model churn keeps row components stable.
     getRowId: (row) => row.id,
+    // Click-to-select rows, owned as controlled state so selections survive
+    // refetches (rows keyed by the stable `getRowId`).
+    state: { rowSelection },
+    onRowSelectionChange: setRowSelection,
     // `onChange` commits widths while dragging for a live preview; the
     // direction inverts the drag delta at the source for RTL layouts.
     columnResizeMode: "onChange",
@@ -1007,41 +1020,7 @@ function ItemsList({
               </TableRow>
             ) : (
               table.getRowModel().rows.map((row) => (
-                <TableRow key={row.id} className="divide-x">
-                  {row.getVisibleCells().map((cell) => {
-                    const pinned = cell.column.getIsPinned();
-
-                    return (
-                      <TableCell
-                        key={cell.id}
-                        className={cn(
-                          // Solid, row-inherited background so the sticky
-                          // pinned cells mask content scrolling beneath.
-                          "bg-inherit",
-                          CENTERED_COLUMN_IDS.has(cell.column.id) &&
-                            "text-center",
-                          // The actions button fills the cell height; no cell
-                          // padding.
-                          cell.column.id === "actions" && "p-0",
-                          pinned && "sticky",
-                        )}
-                        style={
-                          pinned === "start"
-                            ? {
-                                insetInlineStart: cell.column.getStart(
-                                  "start",
-                                ),
-                              }
-                            : pinned === "end"
-                              ? { insetInlineEnd: cell.column.getAfter("end") }
-                              : undefined
-                        }
-                      >
-                        <table.FlexRender cell={cell} />
-                      </TableCell>
-                    );
-                  })}
-                </TableRow>
+                <ItemRow key={row.id} row={row} table={table} />
               ))
             )}
           </TableBody>
@@ -1201,6 +1180,69 @@ function ItemsList({
         </AlertDialogContent>
       </AlertDialog>
     </div>
+  );
+}
+
+/**
+ * Row renderer through the TanStack cell model, with sticky pinned cells.
+ * Clicking anywhere on the row toggles its TanStack selection state; the
+ * actions menu stops the click so opening it never (de)selects the row.
+ */
+function ItemRow({
+  row,
+  table,
+}: {
+  row: Row<typeof features, MenuItem>;
+  table: ReactTable<typeof features, MenuItem>;
+}) {
+  const isSelected = row.getIsSelected();
+
+  return (
+    <TableRow
+      className={cn(
+        "divide-x",
+        // Overrides the primitive's neutral `data-[state=selected]:bg-muted`
+        // with the themed selection tint (same `data-state` variant, so
+        // `cn`'s tailwind-merge keeps the later one).
+        isSelected && "data-[state=selected]:bg-table-row-selected",
+      )}
+      data-state={isSelected ? "selected" : undefined}
+      aria-selected={isSelected}
+      onClick={(event) => row.getToggleSelectedHandler()(event)}
+    >
+      {row.getVisibleCells().map((cell) => {
+        const pinned = cell.column.getIsPinned();
+
+        return (
+          <TableCell
+            key={cell.id}
+            className={cn(
+              // Solid, row-inherited background so the sticky pinned cells
+              // mask content scrolling beneath.
+              "bg-inherit",
+              CENTERED_COLUMN_IDS.has(cell.column.id) && "text-center",
+              // The actions button fills the cell height; no cell padding.
+              cell.column.id === "actions" && "p-0",
+              pinned && "sticky",
+            )}
+            onClick={
+              cell.column.id === "actions"
+                ? (event) => event.stopPropagation()
+                : undefined
+            }
+            style={
+              pinned === "start"
+                ? { insetInlineStart: cell.column.getStart("start") }
+                : pinned === "end"
+                  ? { insetInlineEnd: cell.column.getAfter("end") }
+                  : undefined
+            }
+          >
+            <table.FlexRender cell={cell} />
+          </TableCell>
+        );
+      })}
+    </TableRow>
   );
 }
 

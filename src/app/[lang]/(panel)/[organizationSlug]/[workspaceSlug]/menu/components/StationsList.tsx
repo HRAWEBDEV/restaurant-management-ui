@@ -8,13 +8,18 @@ import {
   columnSizingFeature,
   columnVisibilityFeature,
   createColumnHelper,
+  rowSelectionFeature,
   tableFeatures,
   useTable,
 } from "@tanstack/react-table";
 import { DragDropProvider } from "@dnd-kit/react";
 import { isSortable, useSortable } from "@dnd-kit/react/sortable";
 import type { DragEndEvent } from "@dnd-kit/react";
-import type { ReactTable, Row } from "@tanstack/react-table";
+import type {
+  ReactTable,
+  Row,
+  RowSelectionState,
+} from "@tanstack/react-table";
 import {
   EllipsisVerticalIcon,
   GripVerticalIcon,
@@ -127,6 +132,7 @@ const features = tableFeatures({
   columnPinningFeature,
   // Registered for the pin-ordered `row.getVisibleCells()`.
   columnVisibilityFeature,
+  rowSelectionFeature,
   tableMeta: {} as StationsTableMeta,
 });
 const helper = createColumnHelper<typeof features, CatalogStation>();
@@ -269,6 +275,7 @@ function SortableStationRow({
 }) {
   const meta = row.table.options.meta as StationsTableMeta;
   const list = meta.list;
+  const isSelected = row.getIsSelected();
   const { ref, handleRef, isDragging } = useSortable({
     id: row.original.id,
     index: row.index,
@@ -279,8 +286,17 @@ function SortableStationRow({
   return (
     <TableRow
       ref={ref}
-      className="divide-x bg-background"
+      className={cn(
+        "divide-x bg-background",
+        // Overrides the primitive's neutral `data-[state=selected]:bg-muted`
+        // with the themed selection tint (same `data-state` variant, so
+        // `cn`'s tailwind-merge keeps the later one).
+        isSelected && "data-[state=selected]:bg-table-row-selected",
+      )}
       style={{ opacity: isDragging ? 0.5 : undefined }}
+      data-state={isSelected ? "selected" : undefined}
+      aria-selected={isSelected}
+      onClick={(event) => row.getToggleSelectedHandler()(event)}
     >
       {row.getVisibleCells().map((cell) => {
         const pinned = cell.column.getIsPinned();
@@ -288,7 +304,13 @@ function SortableStationRow({
         // The drag handle cell is wired to the row-level sortable handle.
         if (cell.column.id === "handle") {
           return (
-            <TableCell key={cell.id} className="text-center bg-inherit">
+            <TableCell
+              key={cell.id}
+              className="text-center bg-inherit"
+              // Dragging from the handle is not a row click: opening it
+              // never (de)selects the row.
+              onClick={(event) => event.stopPropagation()}
+            >
               {meta.isDragEnabled ? (
                 <button
                   type="button"
@@ -315,6 +337,13 @@ function SortableStationRow({
               cell.column.id === "actions" && "p-0",
               pinned && "sticky",
             )}
+            // Opening the actions menu is not a row click: it never
+            // (de)selects the row.
+            onClick={
+              cell.column.id === "actions"
+                ? (event) => event.stopPropagation()
+                : undefined
+            }
             style={
               pinned === "start"
                 ? { insetInlineStart: cell.column.getStart("start") }
@@ -353,6 +382,8 @@ function StationsList({ dictionary, className, ...props }: StationsListProps) {
   const [isCreateOpen, setIsCreateOpen] = React.useState(false);
   const [editStation, setEditStation] = React.useState<CatalogStation | null>(null);
   const [deleteTarget, setDeleteTarget] = React.useState<CatalogStation | null>(null);
+  // TanStack row selection, keyed by the stable row (station) id.
+  const [rowSelection, setRowSelection] = React.useState<RowSelectionState>({});
 
   const {
     data,
@@ -501,6 +532,10 @@ function StationsList({ dictionary, className, ...props }: StationsListProps) {
     // by the station id to re-map fibers onto the moved nodes. Index keys
     // make React patch content in place and the grid desyncs from the data.
     getRowId: (row) => row.id,
+    // Click-to-select rows, owned as controlled state so selections survive
+    // refetches (rows keyed by the stable `getRowId`).
+    state: { rowSelection },
+    onRowSelectionChange: setRowSelection,
     // `onChange` commits widths while dragging for a live preview; the
     // direction inverts the drag delta at the source for RTL layouts.
     columnResizeMode: "onChange",

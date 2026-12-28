@@ -347,6 +347,26 @@ function OrganizationMembersList({
   const [roleFilter, setRoleFilter] = React.useState<
     OrganizationMemberRole | "all"
   >("all");
+  // Click-to-select cards, mirroring the grid lists' row selection; keyed
+  // by the rendered card key (membership id, or the index fallback for
+  // limited members).
+  const [selectedMemberIds, setSelectedMemberIds] = React.useState<
+    ReadonlySet<string>
+  >(new Set());
+
+  function toggleMemberSelected(memberKey: string) {
+    setSelectedMemberIds((previous) => {
+      const next = new Set(previous);
+
+      if (next.has(memberKey)) {
+        next.delete(memberKey);
+      } else {
+        next.add(memberKey);
+      }
+
+      return next;
+    });
+  }
   const roleFilterValues = ["all", ...ORGANIZATION_MEMBER_ROLES] as const;
   const getRoleFilterLabel = (value: OrganizationMemberRole | "all") =>
     value === "all" ? members.roleFilter.all : dictionary.roles[value];
@@ -511,15 +531,24 @@ function OrganizationMembersList({
             const isWorkspaceMember = full
               ? workspaceMemberUserIds.has(full.member.userId)
               : null;
+            const isSelected = selectedMemberIds.has(key);
 
             return (
               <div
                 key={key}
                 role="listitem"
                 data-own={isOwn || undefined}
+                data-state={isSelected ? "selected" : undefined}
+                // `aria-selected` is not supported on the `listitem` role —
+                // the state is carried by the data attributes instead.
+                data-selected={isSelected || undefined}
+                onClick={() => toggleMemberSelected(key)}
                 className={cn(
-                  "flex flex-col gap-3 rounded-lg border bg-card p-4",
+                  "flex cursor-pointer select-none flex-col gap-3 rounded-lg border bg-card p-4",
                   isOwn && "border-primary/60 bg-primary/5",
+                  // The themed selection tint wins over the own-card tint
+                  // when a card is both.
+                  isSelected && "border-primary/60 bg-table-row-selected",
                 )}
               >
                 <div className="flex items-start justify-between gap-2">
@@ -535,15 +564,19 @@ function OrganizationMembersList({
                     </AvatarFallback>
                   </Avatar>
                   {full ? (
-                    <MemberMenu
-                      memberId={full.member.id}
-                      userId={full.member.userId}
-                      role={full.member.role}
-                      isWorkspaceMember={
-                        workspaceMembers ? isWorkspaceMember : null
-                      }
-                      isOwn={isOwn}
-                    />
+                    // Opening the member menu is not a card click: it never
+                    // (de)selects the card.
+                    <div onClick={(event) => event.stopPropagation()}>
+                      <MemberMenu
+                        memberId={full.member.id}
+                        userId={full.member.userId}
+                        role={full.member.role}
+                        isWorkspaceMember={
+                          workspaceMembers ? isWorkspaceMember : null
+                        }
+                        isOwn={isOwn}
+                      />
+                    </div>
                   ) : null}
                 </div>
                 <div className="flex min-w-0 flex-col">

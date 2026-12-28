@@ -135,7 +135,7 @@ function renderList({
 async function findRowByName(name: string) {
   await screen.findByText(name);
 
-  return screen.getByText(name).closest("tr");
+  return screen.getByText(name).closest("tr")!;
 }
 
 afterEach(() => {
@@ -373,5 +373,66 @@ describe("SectionsList", () => {
       expect(restoreSection).toHaveBeenCalledWith(testSectionB.id);
     });
     expect(deleteSection).not.toHaveBeenCalled();
+  });
+
+  it("selects and deselects a row when the row is clicked", async () => {
+    renderList();
+
+    const activeRow = await findRowByName(testSectionA.name);
+    expect(activeRow).toHaveAttribute("aria-selected", "false");
+
+    fireEvent.click(activeRow);
+    expect(activeRow).toHaveAttribute("aria-selected", "true");
+    expect(activeRow).toHaveAttribute("data-state", "selected");
+
+    // Clicking again toggles the selection back off.
+    fireEvent.click(activeRow);
+    expect(activeRow).toHaveAttribute("aria-selected", "false");
+    expect(activeRow).not.toHaveAttribute("data-state");
+  });
+
+  it("keeps other rows' selections independent", async () => {
+    renderList();
+
+    const activeRow = await findRowByName(testSectionA.name);
+    const archivedRow = screen.getByText(testSectionB.name).closest("tr")!;
+
+    fireEvent.click(activeRow);
+    fireEvent.click(archivedRow);
+
+    expect(activeRow).toHaveAttribute("aria-selected", "true");
+    expect(archivedRow).toHaveAttribute("aria-selected", "true");
+
+    fireEvent.click(activeRow);
+
+    expect(activeRow).toHaveAttribute("aria-selected", "false");
+    expect(archivedRow).toHaveAttribute("aria-selected", "true");
+  });
+
+  it("does not toggle selection when the row menu opens", async () => {
+    renderList();
+
+    const activeRow = await findRowByName(testSectionA.name);
+
+    fireEvent.click(
+      within(activeRow).getByRole("button", { name: list.rowMenu.label })
+    );
+
+    expect(activeRow).toHaveAttribute("aria-selected", "false");
+
+    // Close the menu so it does not leak into the next case.
+    fireEvent.keyDown(await screen.findByRole("menu"), { key: "Escape" });
+  });
+
+  it("does not toggle selection when the drag handle is clicked", async () => {
+    renderList();
+
+    const activeRow = await findRowByName(testSectionA.name);
+
+    fireEvent.click(
+      within(activeRow).getByRole("button", { name: list.dragHandle })
+    );
+
+    expect(activeRow).toHaveAttribute("aria-selected", "false");
   });
 });

@@ -11,9 +11,11 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
   createColumnHelper,
+  rowSelectionFeature,
   tableFeatures,
   useTable,
 } from "@tanstack/react-table";
+import type { RowSelectionState } from "@tanstack/react-table";
 import { toast } from "sonner";
 
 import { useActiveWorkspace } from "@/app/[lang]/(panel)/services/active-workspace-context";
@@ -99,7 +101,7 @@ type WorkspaceFilterOption = {
   label: string;
 };
 
-const features = tableFeatures({});
+const features = tableFeatures({ rowSelectionFeature });
 const helper = createColumnHelper<typeof features, WorkspaceMemberTableRow>();
 const EMPTY_ROWS: WorkspaceMemberTableRow[] = [];
 const LOADING_ROW_COUNT = 5;
@@ -350,6 +352,9 @@ function WorkspaceMembersTable({
   const [roleFilter, setRoleFilter] = React.useState<
     (typeof WORKSPACE_MEMBER_ROLES)[number] | "all"
   >("all");
+  // TanStack row selection, keyed by the stable row (membership) id so
+  // selections survive refetches and workspace-filter switches.
+  const [rowSelection, setRowSelection] = React.useState<RowSelectionState>({});
 
   const roleFilterValues = ["all", ...WORKSPACE_MEMBER_ROLES] as const;
   const getRoleFilterLabel = (
@@ -557,6 +562,13 @@ function WorkspaceMembersTable({
     features,
     columns: tableColumns,
     data: visibleRows,
+    // Stable identity, not the default index, so React keys rows by the
+    // membership id and any row-model churn keeps row components stable.
+    getRowId: (row) => row.entry.member.id,
+    // Click-to-select rows, owned as controlled state so selections survive
+    // refetches (rows keyed by the stable `getRowId`).
+    state: { rowSelection },
+    onRowSelectionChange: setRowSelection,
   });
 
   if (workspaces !== null && workspaces.length === 0) {
@@ -717,20 +729,42 @@ function WorkspaceMembersTable({
                 </TableCell>
               </TableRow>
             ) : (
-              table.getRowModel().rows.map((row) => (
-                <TableRow key={row.id} className="divide-x">
-                  {row.getAllCells().map((cell) => (
-                    <TableCell
-                      key={cell.id}
-                      className={
-                        cell.column.id === "actions" ? "text-center" : undefined
-                      }
-                    >
-                      <table.FlexRender cell={cell} />
-                    </TableCell>
-                  ))}
-                </TableRow>
-              ))
+              table.getRowModel().rows.map((row) => {
+                const isSelected = row.getIsSelected();
+
+                return (
+                  <TableRow
+                    key={row.id}
+                    className={cn(
+                      "divide-x",
+                      // Overrides the primitive's neutral
+                      // `data-[state=selected]:bg-muted` with the themed
+                      // selection tint (same `data-state` variant, so `cn`'s
+                      // tailwind-merge keeps the later one).
+                      isSelected && "data-[state=selected]:bg-table-row-selected",
+                    )}
+                    data-state={isSelected ? "selected" : undefined}
+                    aria-selected={isSelected}
+                    onClick={(event) => row.getToggleSelectedHandler()(event)}
+                  >
+                    {row.getAllCells().map((cell) => (
+                      <TableCell
+                        key={cell.id}
+                        className={
+                          cell.column.id === "actions" ? "text-center" : undefined
+                        }
+                        onClick={
+                          cell.column.id === "actions"
+                            ? (event) => event.stopPropagation()
+                            : undefined
+                        }
+                      >
+                        <table.FlexRender cell={cell} />
+                      </TableCell>
+                    ))}
+                  </TableRow>
+                );
+              })
             )}
           </TableBody>
         </Table>

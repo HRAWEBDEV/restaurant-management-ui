@@ -836,4 +836,121 @@ describe("OrganizationMembersList", () => {
       }),
     ).not.toBeInTheDocument();
   });
+
+  it("selects and deselects a member card when the card is clicked", async () => {
+    vi.mocked(getOrganizationMembers).mockResolvedValue({
+      members: [fullMember],
+    });
+
+    const { container } = render(
+      <Providers>
+        <OrganizationMembersList />
+      </Providers>,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText("علی رضایی")).toBeInTheDocument();
+    });
+
+    const card = screen
+      .getByText("علی رضایی")
+      .closest("[role='listitem']") as HTMLElement;
+    expect(card).not.toHaveAttribute("data-state");
+    expect(card).not.toHaveAttribute("data-selected");
+
+    fireEvent.click(card);
+    expect(card).toHaveAttribute("data-state", "selected");
+    expect(card).toHaveAttribute("data-selected");
+
+    // Clicking again toggles the selection back off.
+    fireEvent.click(card);
+    expect(card).not.toHaveAttribute("data-state");
+    expect(card).not.toHaveAttribute("data-selected");
+    expect(container.querySelectorAll("[role='listitem']")).toHaveLength(1);
+  });
+
+  it("keeps other cards' selections independent", async () => {
+    const secondMember: GetOrganizationMembersResponse["members"][number] = {
+      ...fullMember,
+      member: {
+        ...fullMember.member,
+        id: "member-2",
+        userId: "user-2",
+      },
+      user: {
+        ...testUser,
+        id: "user-2",
+        firstName: "سارا",
+        lastName: "محمدی",
+        email: "sara@example.com",
+      },
+    };
+    vi.mocked(getOrganizationMembers).mockResolvedValue({
+      members: [fullMember, secondMember],
+    });
+
+    render(
+      <Providers>
+        <OrganizationMembersList />
+      </Providers>,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText("علی رضایی")).toBeInTheDocument();
+    });
+
+    const firstCard = screen
+      .getByText("علی رضایی")
+      .closest("[role='listitem']") as HTMLElement;
+    const secondCard = screen
+      .getByText("سارا محمدی")
+      .closest("[role='listitem']") as HTMLElement;
+
+    fireEvent.click(firstCard);
+    fireEvent.click(secondCard);
+
+    expect(firstCard).toHaveAttribute("data-state", "selected");
+    expect(firstCard).toHaveAttribute("data-selected");
+    expect(secondCard).toHaveAttribute("data-state", "selected");
+    expect(secondCard).toHaveAttribute("data-selected");
+
+    fireEvent.click(firstCard);
+
+    expect(firstCard).not.toHaveAttribute("data-state");
+    expect(firstCard).not.toHaveAttribute("data-selected");
+    expect(secondCard).toHaveAttribute("data-state", "selected");
+    expect(secondCard).toHaveAttribute("data-selected");
+  });
+
+  it("does not toggle selection when the member menu opens", async () => {
+    vi.mocked(getOrganizationMembers).mockResolvedValue({
+      members: [fullMember],
+    });
+
+    render(
+      <Providers>
+        <OrganizationMembersList />
+      </Providers>,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText("علی رضایی")).toBeInTheDocument();
+    });
+
+    const card = screen
+      .getByText("علی رضایی")
+      .closest("[role='listitem']") as HTMLElement;
+
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: sharedFa.organization.members.menu.label,
+      }),
+    );
+
+    expect(card).not.toHaveAttribute("data-state");
+    expect(card).not.toHaveAttribute("data-selected");
+
+    // Close the menu so it does not leak into the next case.
+    fireEvent.keyDown(await screen.findByRole("menu"), { key: "Escape" });
+  });
 });
