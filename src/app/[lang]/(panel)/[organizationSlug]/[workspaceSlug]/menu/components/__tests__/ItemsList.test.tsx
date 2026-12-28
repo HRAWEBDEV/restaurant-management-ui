@@ -24,6 +24,12 @@ import { Toaster } from "@/components/ui/sonner";
 import { formatMinorUnitsNumber } from "@/lib/format-money";
 
 import menuFa from "@/internalization/dictionaries/menu/fa.json";
+import activityFa from "@/internalization/dictionaries/activity/fa.json";
+import metaFa from "@/internalization/dictionaries/meta/fa.json";
+import sharedFa from "@/internalization/dictionaries/shared/fa.json";
+import settingsFa from "@/internalization/dictionaries/settings/fa.json";
+import shortcutsFa from "@/internalization/dictionaries/shortcuts/fa.json";
+import { DictionaryProvider } from "@/services/DictionaryProvider";
 
 vi.mock("next/navigation", () => ({
   useRouter: vi.fn(),
@@ -212,22 +218,30 @@ function renderList({
 
   const view = render(
     <QueryClientProvider client={queryClient}>
-      <LocaleProvider locale="fa">
-        <DirectionProvider direction="rtl">
-          <ActiveWorkspaceContext.Provider
-            value={{
-              activeOrganization: null,
-              activeWorkspace: testWorkspace,
-              switchToWorkspace: vi.fn(),
-            }}
-          >
-            <PermissionsContext.Provider value={permissionStubs}>
-              <ItemsList dictionary={dictionary} searchDebounceMs={0} />
-              <Toaster />
-            </PermissionsContext.Provider>
-          </ActiveWorkspaceContext.Provider>
-        </DirectionProvider>
-      </LocaleProvider>
+      <DictionaryProvider
+        activity={activityFa}
+        meta={metaFa}
+        shared={sharedFa}
+        settings={settingsFa}
+        shortcuts={shortcutsFa}
+      >
+        <LocaleProvider locale="fa">
+          <DirectionProvider direction="rtl">
+            <ActiveWorkspaceContext.Provider
+              value={{
+                activeOrganization: null,
+                activeWorkspace: testWorkspace,
+                switchToWorkspace: vi.fn(),
+              }}
+            >
+              <PermissionsContext.Provider value={permissionStubs}>
+                <ItemsList dictionary={dictionary} searchDebounceMs={0} />
+                <Toaster />
+              </PermissionsContext.Provider>
+            </ActiveWorkspaceContext.Provider>
+          </DirectionProvider>
+        </LocaleProvider>
+      </DictionaryProvider>
     </QueryClientProvider>
   );
 

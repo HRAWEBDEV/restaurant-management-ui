@@ -114,13 +114,19 @@ const DOMAIN_EVENT_INVALIDATIONS: readonly DomainEventInvalidation[] = [
   },
   {
     patterns: ["catalog.station.*"],
-    handler: invalidateQueryKeys(CATALOG_STATIONS_PATH),
+    handler: combineEventHandlers(
+      invalidateQueryKeys(CATALOG_STATIONS_PATH),
+      // The station dialog's history feed (per-entity activity queries).
+      invalidateEntityActivity("kitchen_station"),
+    ),
   },
   {
     patterns: ["catalog.item.*"],
     handler: combineEventHandlers(
       invalidateQueryKeys(CATALOG_ITEMS_PATH),
       invalidateQueriesMatching(isItemScopedQuery),
+      // The item dialog / item editor's history feed.
+      invalidateEntityActivity("menu_item"),
     ),
   },
   {
@@ -128,6 +134,8 @@ const DOMAIN_EVENT_INVALIDATIONS: readonly DomainEventInvalidation[] = [
     handler: combineEventHandlers(
       invalidateQueryKeys(CATALOG_ITEMS_PATH),
       invalidateQueriesMatching(isItemScopedQuery),
+      // The variant dialog's history feed.
+      invalidateEntityActivity("item_variant"),
     ),
   },
   {
@@ -135,6 +143,8 @@ const DOMAIN_EVENT_INVALIDATIONS: readonly DomainEventInvalidation[] = [
     handler: combineEventHandlers(
       invalidateQueryKeys(CATALOG_ITEMS_PATH),
       invalidateQueriesMatching(isItemScopedQuery),
+      // The availability panel's per-window history feed.
+      invalidateEntityActivity("availability_window"),
     ),
   },
   {
@@ -142,25 +152,43 @@ const DOMAIN_EVENT_INVALIDATIONS: readonly DomainEventInvalidation[] = [
     handler: combineEventHandlers(
       invalidateQueryKeys(CATALOG_MODIFIER_GROUPS_PATH),
       invalidateQueriesMatching(isItemScopedQuery),
+      // The modifier-group dialog's history feed.
+      invalidateEntityActivity("modifier_group"),
     ),
   },
   {
     patterns: ["catalog.modifier.*"],
-    handler: invalidateQueriesMatching(isModifierGroupScopedQuery),
+    handler: combineEventHandlers(
+      invalidateQueriesMatching(isModifierGroupScopedQuery),
+      // The modifier dialog's history feed.
+      invalidateEntityActivity("modifier"),
+    ),
   },
   {
     patterns: ["floor.section.*"],
-    handler: invalidateQueryKeys(FLOOR_SECTIONS_PATH),
+    handler: combineEventHandlers(
+      invalidateQueryKeys(FLOOR_SECTIONS_PATH),
+      // The section dialog's history feed.
+      invalidateEntityActivity("floor_section"),
+    ),
   },
   {
     patterns: ["floor.table.*"],
-    handler: invalidateQueryKeys(FLOOR_TABLES_PATH),
+    handler: combineEventHandlers(
+      invalidateQueryKeys(FLOOR_TABLES_PATH),
+      // The table dialog's history feed.
+      invalidateEntityActivity("floor_table"),
+    ),
   },
   // Seating flips the reserved table to seated and the engine emits its own
   // floor.table.* event for that, so reservations only invalidate their list.
   {
     patterns: ["floor.reservation.*"],
-    handler: invalidateQueryKeys(RESERVATIONS_PATH),
+    handler: combineEventHandlers(
+      invalidateQueryKeys(RESERVATIONS_PATH),
+      // The reservation dialog's and list row menu's history feed.
+      invalidateEntityActivity("reservation"),
+    ),
   },
   {
     patterns: ["inventory.ingredient.*"],
@@ -169,6 +197,8 @@ const DOMAIN_EVENT_INVALIDATIONS: readonly DomainEventInvalidation[] = [
       // Stock rows embed their ingredient (name/unit), so ingredient
       // mutations reach the stock list too.
       invalidateQueryKeys(INVENTORY_STOCK_PATH),
+      // The ingredient dialog's and list row menu's history feed.
+      invalidateEntityActivity("ingredient"),
     ),
   },
   {
@@ -177,8 +207,15 @@ const DOMAIN_EVENT_INVALIDATIONS: readonly DomainEventInvalidation[] = [
   },
   {
     patterns: ["inventory.supplier.*"],
-    handler: invalidateQueryKeys(INVENTORY_SUPPLIERS_PATH),
+    handler: combineEventHandlers(
+      invalidateQueryKeys(INVENTORY_SUPPLIERS_PATH),
+      // The supplier dialog's and list row menu's history feed.
+      invalidateEntityActivity("supplier"),
+    ),
   },
+  // Unit conversions write their audit rows without domain events (config),
+  // so their history feed has nothing to subscribe to — the feed refetches
+  // when the dialog opens.
 ];
 
 export type { DomainEventInvalidation };

@@ -47,7 +47,8 @@
       "cancel": "لغو رزرو",
       "noShow": "عدم حضور",
       "seat": "نشاندن مهمان",
-      "delete": "حذف رزرو"
+      "delete": "حذف رزرو",
+      "history": "تاریخچه"
     }
   },
   "form": {
@@ -149,6 +150,18 @@
       "forbidden": "برای این عمل دسترسی ندارید.",
       "invalid": "اطلاعات ارسالی معتبر نیست.",
       "generic": "عملیات ناموفق بود؛ دوباره تلاش کنید."
+    }
+  },
+  "history": {
+    "entityLabel": "رزرو",
+    "fields": {
+      "guestName": "مهمان",
+      "guestPhone": "تلفن",
+      "partySize": "تعداد افراد",
+      "scheduledFor": "زمان",
+      "status": "وضعیت",
+      "tableId": "میز",
+      "notes": "یادداشت"
     }
   }
 }

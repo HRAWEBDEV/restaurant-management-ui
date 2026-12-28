@@ -41,10 +41,22 @@ vi.mock("../../services/catalog-category-service", async (importOriginal) => {
   };
 });
 
+vi.mock("@/services/activity-service", async (importOriginal) => {
+  const actual =
+    await importOriginal<typeof import("@/services/activity-service")>();
+
+  return {
+    ...actual,
+    getActivity: vi.fn(),
+  };
+});
+
 import {
   getCategories,
   archiveCategory,
 } from "../../services/catalog-category-service";
+import { getActivity } from "@/services/activity-service";
+import { formatTemplate } from "@/lib/format-template";
 import type {
   GetCategoriesResponse,
   GetCategoriesErrorStatus,
@@ -459,5 +471,48 @@ describe("CategoriesList", () => {
     );
 
     expect(activeRow).toHaveAttribute("aria-selected", "false");
+  });
+
+  it("opens the category history from the row menu", async () => {
+    vi.mocked(getActivity).mockResolvedValue({ activity: [] });
+
+    renderList();
+
+    await screen.findByText(testCategoryA.name);
+    const activeRow = screen.getByText(testCategoryA.name).closest("tr")!;
+
+    fireEvent.click(
+      within(activeRow).getByRole("button", { name: list.rowMenu.label })
+    );
+    fireEvent.click(await screen.findByRole("menuitem", { name: activityFa.open }));
+
+    // The stacked history dialog titles with the entity noun and queries the
+    // category's own feed.
+    expect(
+      await screen.findByRole("dialog", {
+        name: formatTemplate(activityFa.title, {
+          entity: dictionary.history.entityLabel,
+        }),
+      })
+    ).toBeInTheDocument();
+    expect(getActivity).toHaveBeenCalledWith(
+      expect.objectContaining({
+        entityType: "catalog_category",
+        entityId: testCategoryA.id,
+      })
+    );
+  });
+
+  it("renders no row actions when the role holds no grants", async () => {
+    renderList({ workspaceRole: "member" });
+
+    await screen.findByText(testCategoryA.name);
+    const activeRow = screen.getByText(testCategoryA.name).closest("tr")!;
+
+    // The permissions stub gives `member` no workspace grants, so the whole
+    // menu is gone.
+    expect(
+      within(activeRow).queryByRole("button", { name: list.rowMenu.label })
+    ).not.toBeInTheDocument();
   });
 });

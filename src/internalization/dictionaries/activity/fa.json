@@ -21,6 +21,19 @@
     "archived": "«{actor}» {entity} را بایگانی کرد",
     "deleted": "«{actor}» {entity} را حذف کرد",
     "restored": "«{actor}» {entity} را بازیابی کرد",
-    "left": "«{actor}» {entity} را ترک کرد"
+    "left": "«{actor}» {entity} را ترک کرد",
+    "sold_out": "«{actor}» {entity} را ناموجود کرد",
+    "restocked": "«{actor}» {entity} را موجود کرد",
+    "attached": "«{actor}» {entity} را متصل کرد",
+    "detached": "«{actor}» اتصال {entity} را قطع کرد",
+    "nested": "«{actor}» {entity} را تودرتو کرد",
+    "unnested": "«{actor}» تودرتویی {entity} را برطرف کرد",
+    "seated": "«{actor}» {entity} را نشاند",
+    "state_changed": "وضعیت {entity} توسط «{actor}» تغییر کرد",
+    "merged": "«{actor}» {entity} را ادغام کرد",
+    "split": "«{actor}» {entity} را جدا کرد",
+    "confirmed": "«{actor}» {entity} را تأیید کرد",
+    "cancelled": "«{actor}» {entity} را لغو کرد",
+    "no_show": "«{actor}» {entity} را غایب ثبت کرد"
   }
 }

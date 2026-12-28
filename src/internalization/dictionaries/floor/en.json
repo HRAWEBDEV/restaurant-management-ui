@@ -39,7 +39,8 @@
         "label": "Section actions",
         "edit": "Edit",
         "archive": "Archive",
-        "restore": "Restore"
+        "restore": "Restore",
+        "history": "History"
       }
     },
     "form": {
@@ -86,6 +87,14 @@
       "description": "Archived sections no longer appear on the dining view; you can restore them from the row menu at any time.",
       "cancel": "Cancel",
       "confirm": "Archive"
+    },
+    "history": {
+      "entityLabel": "section",
+      "fields": {
+        "name": "Name",
+        "position": "Position",
+        "isActive": "Active"
+      }
     }
   },
   "tables": {
@@ -142,7 +151,8 @@
         "label": "Table actions",
         "edit": "Edit",
         "archive": "Archive",
-        "restore": "Restore"
+        "restore": "Restore",
+        "history": "History"
       }
     },
     "form": {
@@ -194,6 +204,19 @@
       "description": "Only free, unmerged tables can be archived. Archived tables no longer appear on the dining view; you can restore them at any time.",
       "cancel": "Cancel",
       "confirm": "Archive"
+    },
+    "history": {
+      "entityLabel": "table",
+      "fields": {
+        "name": "Name",
+        "seatCount": "Seats",
+        "sectionId": "Section",
+        "posX": "Column",
+        "posY": "Row",
+        "state": "State",
+        "mergedIntoId": "Merged into",
+        "isActive": "Active"
+      }
     }
   }
 }

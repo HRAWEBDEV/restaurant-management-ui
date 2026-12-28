@@ -1,14 +1,11 @@
 "use client";
 
 import { useState } from "react";
-import { HistoryIcon } from "lucide-react";
 
 import { usePermissions } from "@/app/[lang]/(panel)/services/permissions-context";
-import { useDictionary } from "@/services/dictionary-context";
 import { ActivityDialog } from "@/components/activity-dialog";
-import { Button } from "@/components/ui/button";
+import { ActivityHistoryButton } from "@/components/activity-history-button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
 import type { CatalogCategory } from "../schemas/catalog-category-schema";
 import { CategoryForm } from "./CategoryForm";
@@ -35,7 +32,6 @@ function CategoryDialog({
   dictionary,
 }: CategoryDialogProps) {
   const { canWorkspace } = usePermissions();
-  const { activity: activityDictionary } = useDictionary();
   const [isHistoryOpen, setIsHistoryOpen] = useState(false);
 
   const canViewActivity = category !== null && canWorkspace("activity:read");
@@ -54,21 +50,7 @@ function CategoryDialog({
           onSuccess={() => onOpenChange(false)}
           footerLeading={
             canViewActivity ? (
-              <Tooltip>
-                <TooltipTrigger
-                  render={
-                    <Button
-                      variant="ghost"
-                      size="icon-sm"
-                      aria-label={activityDictionary.open}
-                      onClick={() => setIsHistoryOpen(true)}
-                    />
-                  }
-                >
-                  <HistoryIcon />
-                </TooltipTrigger>
-                <TooltipContent>{activityDictionary.open}</TooltipContent>
-              </Tooltip>
+              <ActivityHistoryButton onClick={() => setIsHistoryOpen(true)} />
             ) : undefined
           }
         />

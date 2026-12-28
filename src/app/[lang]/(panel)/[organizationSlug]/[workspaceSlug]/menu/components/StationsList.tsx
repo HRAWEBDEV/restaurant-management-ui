@@ -23,6 +23,7 @@ import type {
 import {
   EllipsisVerticalIcon,
   GripVerticalIcon,
+  HistoryIcon,
   Loader2Icon,
   PencilIcon,
   PlusIcon,
@@ -36,6 +37,7 @@ import type { Dictionary as MenuDictionary } from "@/internalization/dictionarie
 import { usePermissions } from "@/app/[lang]/(panel)/services/permissions-context";
 import { useDateFns } from "@/hooks/use-date-fns";
 import { cn } from "@/lib/utils";
+import { ActivityDialog } from "@/components/activity-dialog";
 import { LinearLoading } from "@/components/linear-loading";
 import { formatTemplate } from "@/lib/format-template";
 import {
@@ -121,9 +123,11 @@ type StationsTableMeta = {
   list: MenuDictionary["stations"]["list"];
   canUpdate: boolean;
   canDelete: boolean;
+  canViewActivity: boolean;
   isDragEnabled: boolean;
   onEdit: (station: CatalogStation) => void;
   onDelete: (station: CatalogStation) => void;
+  onHistory: (station: CatalogStation) => void;
 };
 
 const features = tableFeatures({
@@ -180,8 +184,10 @@ const tableColumns = helper.columns([
           list={meta.list}
           canUpdate={meta.canUpdate}
           canDelete={meta.canDelete}
+          canViewActivity={meta.canViewActivity}
           onEdit={meta.onEdit}
           onDelete={meta.onDelete}
+          onHistory={meta.onHistory}
         />
       );
     },
@@ -211,20 +217,24 @@ function StationActionsCell({
   list,
   canUpdate,
   canDelete,
+  canViewActivity,
   onEdit,
   onDelete,
+  onHistory,
 }: {
   station: CatalogStation;
   list: MenuDictionary["stations"]["list"];
   canUpdate: boolean;
   canDelete: boolean;
+  canViewActivity: boolean;
   onEdit: (station: CatalogStation) => void;
   onDelete: (station: CatalogStation) => void;
+  onHistory: (station: CatalogStation) => void;
 }) {
   const direction = useDirection();
   const menuAlign = direction === "rtl" ? "start" : "end";
 
-  if (!canUpdate && !canDelete) return null;
+  if (!canUpdate && !canDelete && !canViewActivity) return null;
 
   return (
     <DropdownMenu>
@@ -240,6 +250,12 @@ function StationActionsCell({
         <EllipsisVerticalIcon />
       </DropdownMenuTrigger>
       <DropdownMenuContent align={menuAlign} className="w-40">
+        {canViewActivity ? (
+          <DropdownMenuItem className="min-h-9" onClick={() => onHistory(station)}>
+            <HistoryIcon />
+            {list.rowMenu.history}
+          </DropdownMenuItem>
+        ) : null}
         {canUpdate ? (
           <DropdownMenuItem className="min-h-9" onClick={() => onEdit(station)}>
             <PencilIcon />
@@ -382,6 +398,7 @@ function StationsList({ dictionary, className, ...props }: StationsListProps) {
   const [isCreateOpen, setIsCreateOpen] = React.useState(false);
   const [editStation, setEditStation] = React.useState<CatalogStation | null>(null);
   const [deleteTarget, setDeleteTarget] = React.useState<CatalogStation | null>(null);
+  const [historyTarget, setHistoryTarget] = React.useState<CatalogStation | null>(null);
   // TanStack row selection, keyed by the stable row (station) id.
   const [rowSelection, setRowSelection] = React.useState<RowSelectionState>({});
 
@@ -402,6 +419,7 @@ function StationsList({ dictionary, className, ...props }: StationsListProps) {
   const canCreate = canWorkspace("catalog:station:create");
   const canUpdate = canWorkspace("catalog:station:update");
   const canDelete = canWorkspace("catalog:station:delete");
+  const canViewActivity = canWorkspace("activity:read");
 
   const firstErrorStatus = isError ? getStationsErrorStatus(error) : null;
 
@@ -548,9 +566,11 @@ function StationsList({ dictionary, className, ...props }: StationsListProps) {
       list,
       canUpdate,
       canDelete,
+      canViewActivity,
       isDragEnabled,
       onEdit: setEditStation,
       onDelete: setDeleteTarget,
+      onHistory: setHistoryTarget,
     },
   });
 
@@ -784,6 +804,18 @@ function StationsList({ dictionary, className, ...props }: StationsListProps) {
         station={editStation}
         dictionary={dictionary}
       />
+      {historyTarget ? (
+        <ActivityDialog
+          open={historyTarget !== null}
+          onOpenChange={(open) => {
+            if (!open) setHistoryTarget(null);
+          }}
+          entityType="kitchen_station"
+          entityId={historyTarget.id}
+          entityLabel={dictionary.history.entityLabel}
+          fieldLabels={dictionary.history.fields}
+        />
+      ) : null}
       <AlertDialog
         open={deleteTarget !== null}
         onOpenChange={(open) => {

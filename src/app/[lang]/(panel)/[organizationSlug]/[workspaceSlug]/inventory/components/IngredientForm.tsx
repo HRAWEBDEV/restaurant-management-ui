@@ -61,6 +61,11 @@ type IngredientFormProps = {
   workspaceMinorUnits: number;
   onSuccess?: () => void;
   /**
+   * Rendered at the inline start of the footer, before the submit button —
+   * the host dialog's secondary affordance (e.g. the history button).
+   */
+  footerLeading?: React.ReactNode;
+  /**
    * When hosted in the create/edit dialog the form fills the dialog height:
    * the fields scroll and the submit button stays pinned in a sticky footer.
    */
@@ -104,6 +109,7 @@ function IngredientForm({
   workspaceCurrency,
   workspaceMinorUnits,
   onSuccess,
+  footerLeading,
   className,
   ...props
 }: IngredientFormProps) {
@@ -394,6 +400,7 @@ function IngredientForm({
         ) : null}
       </FieldGroup>
       <DialogFooter className="shrink-0 border-t p-2">
+        {footerLeading ? <div className="me-auto">{footerLeading}</div> : null}
         <Button
           type="submit"
           className="sm:min-w-32"

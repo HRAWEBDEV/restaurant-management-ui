@@ -53,7 +53,8 @@
         "label": "عملیات آیتم",
         "edit": "ویرایش",
         "archive": "بایگانی",
-        "restore": "بازگردانی"
+        "restore": "بازگردانی",
+        "history": "تاریخچه"
       }
     },
     "form": {
@@ -256,7 +257,8 @@
         },
         "rowMenu": {
           "label": "عملیات بازه",
-          "delete": "حذف"
+          "delete": "حذف",
+          "history": "تاریخچه"
         },
         "deleteDialog": {
           "title": "حذف بازه دسترسی",
@@ -351,6 +353,39 @@
           "generic": "عملیات ناموفق بود؛ دوباره تلاش کنید."
         }
       }
+    },
+    "history": {
+      "entityLabel": "آیتم منو",
+      "fields": {
+        "name": "نام",
+        "description": "توضیحات",
+        "image": "تصویر",
+        "basePrice": "قیمت پایه",
+        "categoryId": "دسته‌بندی",
+        "taxClassId": "کلاس مالیاتی",
+        "stationId": "ایستگاه",
+        "isActive": "فعال",
+        "isSoldOut": "ناموجود",
+        "soldOutUntil": "ناموجود تا"
+      }
+    },
+    "variantHistory": {
+      "entityLabel": "ورینت",
+      "fields": {
+        "name": "نام",
+        "priceDelta": "اختلاف قیمت",
+        "isDefault": "پیش‌فرض"
+      }
+    },
+    "availabilityWindowHistory": {
+      "entityLabel": "بازه دسترسی",
+      "fields": {
+        "daysOfWeek": "روزهای هفته",
+        "startTime": "ساعت شروع",
+        "endTime": "ساعت پایان",
+        "effectiveFrom": "از تاریخ",
+        "effectiveUntil": "تا تاریخ"
+      }
     }
   },
   "categories": {
@@ -393,7 +428,8 @@
         "label": "عملیات دسته‌بندی",
         "edit": "ویرایش",
         "archive": "بایگانی",
-        "restore": "بازگردانی"
+        "restore": "بازگردانی",
+        "history": "تاریخچه"
       }
     },
     "form": {
@@ -479,7 +515,8 @@
       "rowMenu": {
         "label": "عملیات ایستگاه",
         "edit": "ویرایش",
-        "delete": "حذف"
+        "delete": "حذف",
+        "history": "تاریخچه"
       }
     },
     "form": {
@@ -519,6 +556,12 @@
         "notFound": "ایستگاه یافت نشد.",
         "forbidden": "برای این عملیات دسترسی ندارید.",
         "generic": "عملیات ناموفق بود؛ دوباره تلاش کنید."
+      }
+    },
+    "history": {
+      "entityLabel": "ایستگاه آشپزخانه",
+      "fields": {
+        "name": "نام"
       }
     }
   },
@@ -568,7 +611,8 @@
         "edit": "ویرایش",
         "manage": "مدیریت افزودنی‌ها",
         "archive": "بایگانی",
-        "restore": "بازگردانی"
+        "restore": "بازگردانی",
+        "history": "تاریخچه"
       }
     },
     "form": {
@@ -695,6 +739,23 @@
       "description": "افزودنی بایگانی‌شده دیگر در منوی ثبت سفارش انتخاب نمی‌شود، اما سفارش‌های پیشین به آن ارجاع می‌دهند.",
       "confirm": "بایگانی",
       "cancel": "انصراف"
+    },
+    "history": {
+      "entityLabel": "گروه افزودنی",
+      "fields": {
+        "name": "نام",
+        "minSelects": "حداقل انتخاب",
+        "maxSelects": "حداکثر انتخاب",
+        "isActive": "فعال"
+      }
+    },
+    "modifierHistory": {
+      "entityLabel": "افزودنی",
+      "fields": {
+        "name": "نام",
+        "priceDelta": "اختلاف قیمت",
+        "isActive": "فعال"
+      }
     }
   }
 }

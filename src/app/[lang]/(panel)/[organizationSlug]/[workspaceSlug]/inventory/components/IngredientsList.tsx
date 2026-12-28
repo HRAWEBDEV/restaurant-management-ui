@@ -15,6 +15,7 @@ import {
 import type { ReactTable, Row, RowSelectionState } from "@tanstack/react-table";
 import {
   EllipsisVerticalIcon,
+  HistoryIcon,
   Loader2Icon,
   PencilIcon,
   PlusIcon,
@@ -29,6 +30,7 @@ import { useLocale } from "@/internalization/locale-context";
 import { usePermissions } from "@/app/[lang]/(panel)/services/permissions-context";
 import { useActiveWorkspace } from "@/app/[lang]/(panel)/services/active-workspace-context";
 import { cn } from "@/lib/utils";
+import { ActivityDialog } from "@/components/activity-dialog";
 import { LinearLoading } from "@/components/linear-loading";
 import { formatMinorUnitsNumber } from "@/lib/format-money";
 import { formatTemplate } from "@/lib/format-template";
@@ -124,8 +126,10 @@ type IngredientsTableMeta = {
   supplierNames: Map<string, string>;
   canUpdate: boolean;
   canDelete: boolean;
+  canViewActivity: boolean;
   onEdit: (ingredient: InventoryIngredient) => void;
   onDelete: (ingredient: InventoryIngredient) => void;
+  onHistory: (ingredient: InventoryIngredient) => void;
 };
 
 const features = tableFeatures({
@@ -209,8 +213,10 @@ const tableColumns = helper.columns([
           list={meta.list}
           canUpdate={meta.canUpdate}
           canDelete={meta.canDelete}
+          canViewActivity={meta.canViewActivity}
           onEdit={meta.onEdit}
           onDelete={meta.onDelete}
+          onHistory={meta.onHistory}
         />
       );
     },
@@ -297,20 +303,24 @@ function IngredientActionsCell({
   list,
   canUpdate,
   canDelete,
+  canViewActivity,
   onEdit,
   onDelete,
+  onHistory,
 }: {
   ingredient: InventoryIngredient;
   list: InventoryDictionary["ingredients"]["list"];
   canUpdate: boolean;
   canDelete: boolean;
+  canViewActivity: boolean;
   onEdit: (ingredient: InventoryIngredient) => void;
   onDelete: (ingredient: InventoryIngredient) => void;
+  onHistory: (ingredient: InventoryIngredient) => void;
 }) {
   const direction = useDirection();
   const menuAlign = direction === "rtl" ? "start" : "end";
 
-  if (!canUpdate && !canDelete) return null;
+  if (!canUpdate && !canDelete && !canViewActivity) return null;
 
   return (
     <DropdownMenu>
@@ -326,6 +336,15 @@ function IngredientActionsCell({
         <EllipsisVerticalIcon />
       </DropdownMenuTrigger>
       <DropdownMenuContent align={menuAlign} className="w-40">
+        {canViewActivity ? (
+          <DropdownMenuItem
+            className="min-h-9"
+            onClick={() => onHistory(ingredient)}
+          >
+            <HistoryIcon />
+            {list.rowMenu.history}
+          </DropdownMenuItem>
+        ) : null}
         {canUpdate ? (
           <DropdownMenuItem
             className="min-h-9"
@@ -370,6 +389,8 @@ function IngredientsList({
     React.useState<InventoryIngredient | null>(null);
   const [deleteTarget, setDeleteTarget] =
     React.useState<InventoryIngredient | null>(null);
+  const [historyTarget, setHistoryTarget] =
+    React.useState<InventoryIngredient | null>(null);
   // TanStack row selection, keyed by the stable row (ingredient) id.
   const [rowSelection, setRowSelection] = React.useState<RowSelectionState>({});
 
@@ -408,6 +429,7 @@ function IngredientsList({
   const canCreate = canWorkspace("inventory:ingredient:create");
   const canUpdate = canWorkspace("inventory:ingredient:update");
   const canDelete = canWorkspace("inventory:ingredient:delete");
+  const canViewActivity = canWorkspace("activity:read");
 
   const firstErrorStatus = isError ? getIngredientsErrorStatus(error) : null;
 
@@ -484,8 +506,10 @@ function IngredientsList({
       supplierNames,
       canUpdate,
       canDelete,
+      canViewActivity,
       onEdit: setEditIngredient,
       onDelete: setDeleteTarget,
+      onHistory: setHistoryTarget,
     },
   });
 
@@ -713,6 +737,18 @@ function IngredientsList({
         workspaceCurrency={currency}
         workspaceMinorUnits={minorUnits}
       />
+      {historyTarget ? (
+        <ActivityDialog
+          open={historyTarget !== null}
+          onOpenChange={(open) => {
+            if (!open) setHistoryTarget(null);
+          }}
+          entityType="ingredient"
+          entityId={historyTarget.id}
+          entityLabel={dictionary.history.entityLabel}
+          fieldLabels={dictionary.history.fields}
+        />
+      ) : null}
       <AlertDialog
         open={deleteTarget !== null}
         onOpenChange={(open) => {

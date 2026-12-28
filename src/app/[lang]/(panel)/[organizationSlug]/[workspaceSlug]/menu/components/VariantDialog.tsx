@@ -1,8 +1,12 @@
 "use client";
 
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { useState } from "react";
 
 import type { Dictionary as MenuDictionary } from "@/internalization/dictionaries/menu/dictionary";
+import { usePermissions } from "@/app/[lang]/(panel)/services/permissions-context";
+import { ActivityDialog } from "@/components/activity-dialog";
+import { ActivityHistoryButton } from "@/components/activity-history-button";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 
 import type { ItemVariant } from "../schemas/catalog-item-schema";
 import { VariantForm } from "./VariantForm";
@@ -22,7 +26,9 @@ type VariantDialogProps = {
 
 /**
  * Create/edit variant dialog. Hosts the form and closes itself after a
- * successful submit.
+ * successful submit. In edit mode a history button stacks the variant's
+ * activity dialog on top of the form — the create mode has no id yet, so
+ * there is no history.
  */
 function VariantDialog({
   open,
@@ -33,7 +39,11 @@ function VariantDialog({
   workspaceMinorUnits,
   dictionary,
 }: VariantDialogProps) {
+  const { canWorkspace } = usePermissions();
+  const [isHistoryOpen, setIsHistoryOpen] = useState(false);
   const formDictionary = dictionary.editor.variantForm;
+
+  const canViewActivity = variant !== null && canWorkspace("activity:read");
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -52,8 +62,23 @@ function VariantDialog({
           minorUnits={workspaceMinorUnits}
           dictionary={dictionary}
           onSuccess={() => onOpenChange(false)}
+          footerLeading={
+            canViewActivity ? (
+              <ActivityHistoryButton onClick={() => setIsHistoryOpen(true)} />
+            ) : undefined
+          }
         />
       </DialogContent>
+      {variant ? (
+        <ActivityDialog
+          open={isHistoryOpen}
+          onOpenChange={setIsHistoryOpen}
+          entityType="item_variant"
+          entityId={variant.id}
+          entityLabel={dictionary.variantHistory.entityLabel}
+          fieldLabels={dictionary.variantHistory.fields}
+        />
+      ) : null}
     </Dialog>
   );
 }

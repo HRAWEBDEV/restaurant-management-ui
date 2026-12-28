@@ -15,6 +15,7 @@ import {
 import type { ReactTable, Row, RowSelectionState } from "@tanstack/react-table";
 import {
   EllipsisVerticalIcon,
+  HistoryIcon,
   Loader2Icon,
   PencilIcon,
   PlusIcon,
@@ -27,6 +28,7 @@ import { toast } from "sonner";
 import type { Dictionary as InventoryDictionary } from "@/internalization/dictionaries/inventory/dictionary";
 import { usePermissions } from "@/app/[lang]/(panel)/services/permissions-context";
 import { cn } from "@/lib/utils";
+import { ActivityDialog } from "@/components/activity-dialog";
 import { LinearLoading } from "@/components/linear-loading";
 import { formatTemplate } from "@/lib/format-template";
 import {
@@ -106,9 +108,11 @@ const CENTERED_COLUMN_IDS = new Set(["actions"]);
 type SuppliersTableMeta = {
   list: InventoryDictionary["suppliers"]["list"];
   canUpdate: boolean;
+  canViewActivity: boolean;
   onEdit: (supplier: InventorySupplier) => void;
   onDeactivate: (supplier: InventorySupplier) => void;
   onReactivate: (supplier: InventorySupplier) => void;
+  onHistory: (supplier: InventorySupplier) => void;
 };
 
 const features = tableFeatures({
@@ -182,9 +186,11 @@ const tableColumns = helper.columns([
           supplier={row.original}
           list={meta.list}
           canUpdate={meta.canUpdate}
+          canViewActivity={meta.canViewActivity}
           onEdit={meta.onEdit}
           onDeactivate={meta.onDeactivate}
           onReactivate={meta.onReactivate}
+          onHistory={meta.onHistory}
         />
       );
     },
@@ -245,21 +251,25 @@ function SupplierActionsCell({
   supplier,
   list,
   canUpdate,
+  canViewActivity,
   onEdit,
   onDeactivate,
   onReactivate,
+  onHistory,
 }: {
   supplier: InventorySupplier;
   list: InventoryDictionary["suppliers"]["list"];
   canUpdate: boolean;
+  canViewActivity: boolean;
   onEdit: (supplier: InventorySupplier) => void;
   onDeactivate: (supplier: InventorySupplier) => void;
   onReactivate: (supplier: InventorySupplier) => void;
+  onHistory: (supplier: InventorySupplier) => void;
 }) {
   const direction = useDirection();
   const menuAlign = direction === "rtl" ? "start" : "end";
 
-  if (!canUpdate) return null;
+  if (!canUpdate && !canViewActivity) return null;
 
   return (
     <DropdownMenu>
@@ -275,31 +285,44 @@ function SupplierActionsCell({
         <EllipsisVerticalIcon />
       </DropdownMenuTrigger>
       <DropdownMenuContent align={menuAlign} className="w-40">
-        <DropdownMenuItem
-          className="min-h-9"
-          onClick={() => onEdit(supplier)}
-        >
-          <PencilIcon />
-          {list.rowMenu.edit}
-        </DropdownMenuItem>
-        {supplier.isActive ? (
+        {canViewActivity ? (
           <DropdownMenuItem
             className="min-h-9"
-            variant="destructive"
-            onClick={() => onDeactivate(supplier)}
+            onClick={() => onHistory(supplier)}
           >
-            <Trash2Icon />
-            {list.rowMenu.deactivate}
+            <HistoryIcon />
+            {list.rowMenu.history}
           </DropdownMenuItem>
-        ) : (
+        ) : null}
+        {canUpdate ? (
           <DropdownMenuItem
             className="min-h-9"
-            onClick={() => onReactivate(supplier)}
+            onClick={() => onEdit(supplier)}
           >
-            <RefreshCwIcon />
-            {list.rowMenu.reactivate}
+            <PencilIcon />
+            {list.rowMenu.edit}
           </DropdownMenuItem>
-        )}
+        ) : null}
+        {canUpdate ? (
+          supplier.isActive ? (
+            <DropdownMenuItem
+              className="min-h-9"
+              variant="destructive"
+              onClick={() => onDeactivate(supplier)}
+            >
+              <Trash2Icon />
+              {list.rowMenu.deactivate}
+            </DropdownMenuItem>
+          ) : (
+            <DropdownMenuItem
+              className="min-h-9"
+              onClick={() => onReactivate(supplier)}
+            >
+              <RefreshCwIcon />
+              {list.rowMenu.reactivate}
+            </DropdownMenuItem>
+          )
+        ) : null}
       </DropdownMenuContent>
     </DropdownMenu>
   );
@@ -321,6 +344,8 @@ function SuppliersList({
     React.useState<InventorySupplier | null>(null);
   const [deactivateTarget, setDeactivateTarget] =
     React.useState<InventorySupplier | null>(null);
+  const [historyTarget, setHistoryTarget] =
+    React.useState<InventorySupplier | null>(null);
   // TanStack row selection, keyed by the stable row (supplier) id.
   const [rowSelection, setRowSelection] = React.useState<RowSelectionState>({});
 
@@ -340,6 +365,7 @@ function SuppliersList({
 
   const canCreate = canWorkspace("inventory:supplier:create");
   const canUpdate = canWorkspace("inventory:supplier:update");
+  const canViewActivity = canWorkspace("activity:read");
 
   const firstErrorStatus = isError ? getSuppliersErrorStatus(error) : null;
 
@@ -427,8 +453,10 @@ function SuppliersList({
     meta: {
       list,
       canUpdate,
+      canViewActivity,
       onEdit: setEditSupplier,
       onDeactivate: setDeactivateTarget,
+      onHistory: setHistoryTarget,
       onReactivate: (supplier) =>
         toggleActiveMutation.mutate({
           supplierId: supplier.id,
@@ -659,6 +687,18 @@ function SuppliersList({
         supplier={editSupplier}
         dictionary={dictionary}
       />
+      {historyTarget ? (
+        <ActivityDialog
+          open={historyTarget !== null}
+          onOpenChange={(open) => {
+            if (!open) setHistoryTarget(null);
+          }}
+          entityType="supplier"
+          entityId={historyTarget.id}
+          entityLabel={dictionary.history.entityLabel}
+          fieldLabels={dictionary.history.fields}
+        />
+      ) : null}
       <AlertDialog
         open={deactivateTarget !== null}
         onOpenChange={(open) => {

@@ -14,6 +14,12 @@ import type { PanelWorkspace } from "@/app/[lang]/(panel)/workspaces/services/wo
 import { createPermissionsContextValue } from "@/test/permissions";
 
 import menuFa from "@/internalization/dictionaries/menu/fa.json";
+import activityFa from "@/internalization/dictionaries/activity/fa.json";
+import metaFa from "@/internalization/dictionaries/meta/fa.json";
+import sharedFa from "@/internalization/dictionaries/shared/fa.json";
+import settingsFa from "@/internalization/dictionaries/settings/fa.json";
+import shortcutsFa from "@/internalization/dictionaries/shortcuts/fa.json";
+import { DictionaryProvider } from "@/services/DictionaryProvider";
 
 vi.mock("../../services/catalog-item-service", async (importOriginal) => {
   const actual =
@@ -114,29 +120,37 @@ function renderEditorDialog({
 
   const view = render(
     <QueryClientProvider client={queryClient}>
-      <LocaleProvider locale="fa">
-        <DirectionProvider direction="rtl">
-          <ActiveWorkspaceContext.Provider
-            value={{
-              activeOrganization: null,
-              activeWorkspace: testWorkspace,
-              switchToWorkspace: vi.fn(),
-            }}
-          >
-            <PermissionsContext.Provider
-              value={createPermissionsContextValue({ workspaceRole: "admin" })}
+      <DictionaryProvider
+        activity={activityFa}
+        meta={metaFa}
+        shared={sharedFa}
+        settings={settingsFa}
+        shortcuts={shortcutsFa}
+      >
+        <LocaleProvider locale="fa">
+          <DirectionProvider direction="rtl">
+            <ActiveWorkspaceContext.Provider
+              value={{
+                activeOrganization: null,
+                activeWorkspace: testWorkspace,
+                switchToWorkspace: vi.fn(),
+              }}
             >
-              <ItemEditorDialog
-                open
-                onOpenChange={vi.fn()}
-                itemId={ITEM_ID}
-                tab={tab}
-                dictionary={dictionary}
-              />
-            </PermissionsContext.Provider>
-          </ActiveWorkspaceContext.Provider>
-        </DirectionProvider>
-      </LocaleProvider>
+              <PermissionsContext.Provider
+                value={createPermissionsContextValue({ workspaceRole: "admin" })}
+              >
+                <ItemEditorDialog
+                  open
+                  onOpenChange={vi.fn()}
+                  itemId={ITEM_ID}
+                  tab={tab}
+                  dictionary={dictionary}
+                />
+              </PermissionsContext.Provider>
+            </ActiveWorkspaceContext.Provider>
+          </DirectionProvider>
+        </LocaleProvider>
+      </DictionaryProvider>
     </QueryClientProvider>
   );
 

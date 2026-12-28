@@ -4,6 +4,9 @@ import * as React from "react";
 import { useQuery } from "@tanstack/react-query";
 
 import type { Dictionary as MenuDictionary } from "@/internalization/dictionaries/menu/dictionary";
+import { usePermissions } from "@/app/[lang]/(panel)/services/permissions-context";
+import { ActivityDialog } from "@/components/activity-dialog";
+import { ActivityHistoryButton } from "@/components/activity-history-button";
 import {
   Dialog,
   DialogContent,
@@ -31,7 +34,8 @@ type ItemEditorDialogProps = {
 /**
  * Full-management dialog for a menu item. The item query shares the
  * editor's cache key, so the title resolves from the same request the
- * editor body makes — no extra fetch.
+ * editor body makes — no extra fetch. The header carries the item's
+ * history button, stacking the activity dialog on top of the editor.
  */
 function ItemEditorDialog({
   open,
@@ -41,6 +45,8 @@ function ItemEditorDialog({
   dictionary,
 }: ItemEditorDialogProps) {
   const editor = dictionary.editor;
+  const { canWorkspace } = usePermissions();
+  const [isHistoryOpen, setIsHistoryOpen] = React.useState(false);
 
   const { data, isSuccess } = useQuery({
     queryKey: [CATALOG_ITEMS_PATH, itemId],
@@ -49,6 +55,7 @@ function ItemEditorDialog({
   });
 
   const itemName = data?.item?.name ?? null;
+  const canViewActivity = itemId !== null && canWorkspace("activity:read");
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -56,10 +63,13 @@ function ItemEditorDialog({
           sets `sm:max-w-md`, which tailwind-merge cannot dedupe against a
           `w-*` override. */}
       <DialogContent className="flex min-h-[min(32rem,80dvh)] max-h-[min(90dvh,48rem)] w-full sm:max-w-[min(42rem,100%)] flex-col gap-0 overflow-hidden p-0">
-        <DialogHeader className="shrink-0 border-b px-6 py-4">
-          <DialogTitle>
+        <DialogHeader className="flex-row items-center gap-2 border-b px-6 py-4">
+          <DialogTitle className="me-auto">
             {itemName ?? (isSuccess ? editor.notFound : editor.loading)}
           </DialogTitle>
+          {canViewActivity ? (
+            <ActivityHistoryButton onClick={() => setIsHistoryOpen(true)} />
+          ) : null}
         </DialogHeader>
         {itemId ? (
           <div className="flex min-h-0 flex-1 flex-col p-4">
@@ -71,6 +81,16 @@ function ItemEditorDialog({
           </div>
         ) : null}
       </DialogContent>
+      {itemId ? (
+        <ActivityDialog
+          open={isHistoryOpen}
+          onOpenChange={setIsHistoryOpen}
+          entityType="menu_item"
+          entityId={itemId}
+          entityLabel={dictionary.history.entityLabel}
+          fieldLabels={dictionary.history.fields}
+        />
+      ) : null}
     </Dialog>
   );
 }

@@ -53,7 +53,8 @@
         "label": "Item actions",
         "edit": "Edit",
         "archive": "Archive",
-        "restore": "Restore"
+        "restore": "Restore",
+        "history": "History"
       }
     },
     "form": {
@@ -256,7 +257,8 @@
         },
         "rowMenu": {
           "label": "Window actions",
-          "delete": "Delete"
+          "delete": "Delete",
+          "history": "History"
         },
         "deleteDialog": {
           "title": "Delete availability window",
@@ -351,6 +353,39 @@
           "generic": "The action failed; please try again."
         }
       }
+    },
+    "history": {
+      "entityLabel": "menu item",
+      "fields": {
+        "name": "Name",
+        "description": "Description",
+        "image": "Image",
+        "basePrice": "Base price",
+        "categoryId": "Category",
+        "taxClassId": "Tax class",
+        "stationId": "Station",
+        "isActive": "Active",
+        "isSoldOut": "Sold out",
+        "soldOutUntil": "Sold out until"
+      }
+    },
+    "variantHistory": {
+      "entityLabel": "variant",
+      "fields": {
+        "name": "Name",
+        "priceDelta": "Price delta",
+        "isDefault": "Default"
+      }
+    },
+    "availabilityWindowHistory": {
+      "entityLabel": "availability window",
+      "fields": {
+        "daysOfWeek": "Days of week",
+        "startTime": "Start time",
+        "endTime": "End time",
+        "effectiveFrom": "Effective from",
+        "effectiveUntil": "Effective until"
+      }
     }
   },
   "categories": {
@@ -393,7 +428,8 @@
         "label": "Category actions",
         "edit": "Edit",
         "archive": "Archive",
-        "restore": "Restore"
+        "restore": "Restore",
+        "history": "History"
       }
     },
     "form": {
@@ -479,7 +515,8 @@
       "rowMenu": {
         "label": "Station actions",
         "edit": "Edit",
-        "delete": "Delete"
+        "delete": "Delete",
+        "history": "History"
       }
     },
     "form": {
@@ -519,6 +556,12 @@
         "notFound": "Station not found.",
         "forbidden": "You do not have access to this action.",
         "generic": "The operation failed; please try again."
+      }
+    },
+    "history": {
+      "entityLabel": "kitchen station",
+      "fields": {
+        "name": "Name"
       }
     }
   },
@@ -568,7 +611,8 @@
         "edit": "Edit",
         "manage": "Manage modifiers",
         "archive": "Archive",
-        "restore": "Restore"
+        "restore": "Restore",
+        "history": "History"
       }
     },
     "form": {
@@ -695,6 +739,23 @@
       "description": "An archived modifier is no longer selectable on the order entry menu, but past orders still reference it.",
       "confirm": "Archive",
       "cancel": "Cancel"
+    },
+    "history": {
+      "entityLabel": "modifier group",
+      "fields": {
+        "name": "Name",
+        "minSelects": "Min selects",
+        "maxSelects": "Max selects",
+        "isActive": "Active"
+      }
+    },
+    "modifierHistory": {
+      "entityLabel": "modifier",
+      "fields": {
+        "name": "Name",
+        "priceDelta": "Price delta",
+        "isActive": "Active"
+      }
     }
   }
 }

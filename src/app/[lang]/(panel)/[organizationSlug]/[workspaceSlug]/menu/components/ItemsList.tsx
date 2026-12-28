@@ -32,6 +32,7 @@ import {
   ChevronsRightIcon,
   CircleSlashIcon,
   EllipsisVerticalIcon,
+  HistoryIcon,
   ImageIcon,
   LayersIcon,
   Loader2Icon,
@@ -52,6 +53,7 @@ import { useDateFns } from "@/hooks/use-date-fns";
 import { formatMinorUnitsNumber } from "@/lib/format-money";
 import { getStaticAssetUrl } from "@/lib/static-url";
 import { cn } from "@/lib/utils";
+import { ActivityDialog } from "@/components/activity-dialog";
 import { LinearLoading } from "@/components/linear-loading";
 import { formatTemplate } from "@/lib/format-template";
 import {
@@ -166,10 +168,12 @@ type ItemsTableMeta = {
   categoryNames: Map<string, string>;
   canUpdate: boolean;
   canDelete: boolean;
+  canViewActivity: boolean;
   onEdit: (item: MenuItem) => void;
   onOpenEditor: (item: MenuItem, tab: ItemEditorTab) => void;
   onArchive: (item: MenuItem) => void;
   onRestore: (item: MenuItem) => void;
+  onHistory: (item: MenuItem) => void;
 };
 
 const features = tableFeatures({
@@ -262,10 +266,12 @@ const tableColumns = helper.columns([
           editorTabs={meta.editorTabs}
           canUpdate={meta.canUpdate}
           canDelete={meta.canDelete}
+          canViewActivity={meta.canViewActivity}
           onEdit={meta.onEdit}
           onOpenEditor={meta.onOpenEditor}
           onArchive={meta.onArchive}
           onRestore={meta.onRestore}
+          onHistory={meta.onHistory}
         />
       );
     },
@@ -404,25 +410,29 @@ function ItemActionsCell({
   editorTabs,
   canUpdate,
   canDelete,
+  canViewActivity,
   onEdit,
   onOpenEditor,
   onArchive,
   onRestore,
+  onHistory,
 }: {
   item: MenuItem;
   list: MenuDictionary["items"]["list"];
   editorTabs: MenuDictionary["items"]["editor"]["tabs"];
   canUpdate: boolean;
   canDelete: boolean;
+  canViewActivity: boolean;
   onEdit: (item: MenuItem) => void;
   onOpenEditor: (item: MenuItem, tab: ItemEditorTab) => void;
   onArchive: (item: MenuItem) => void;
   onRestore: (item: MenuItem) => void;
+  onHistory: (item: MenuItem) => void;
 }) {
   const direction = useDirection();
   const menuAlign = direction === "rtl" ? "start" : "end";
 
-  if (!canUpdate && !canDelete) return null;
+  if (!canUpdate && !canDelete && !canViewActivity) return null;
 
   return (
     <DropdownMenu>
@@ -438,6 +448,12 @@ function ItemActionsCell({
         <EllipsisVerticalIcon />
       </DropdownMenuTrigger>
       <DropdownMenuContent align={menuAlign} className="w-40">
+        {canViewActivity ? (
+          <DropdownMenuItem className="min-h-9" onClick={() => onHistory(item)}>
+            <HistoryIcon />
+            {list.rowMenu.history}
+          </DropdownMenuItem>
+        ) : null}
         {canUpdate ? (
           <DropdownMenuItem className="min-h-9" onClick={() => onEdit(item)}>
             <PencilIcon />
@@ -514,6 +530,7 @@ function ItemsList({
     tab: ItemEditorTab;
   } | null>(null);
   const [archiveItemId, setArchiveItemId] = React.useState<string | null>(null);
+  const [historyItemId, setHistoryItemId] = React.useState<string | null>(null);
   // TanStack row selection, keyed by the stable row (item) id.
   const [rowSelection, setRowSelection] = React.useState<RowSelectionState>({});
 
@@ -582,6 +599,7 @@ function ItemsList({
   const canCreate = canWorkspace("catalog:item:create");
   const canUpdate = canWorkspace("catalog:item:update");
   const canDelete = canWorkspace("catalog:item:delete");
+  const canViewActivity = canWorkspace("activity:read");
 
   const firstErrorStatus = isError ? getMenuItemsErrorStatus(error) : null;
 
@@ -592,6 +610,10 @@ function ItemsList({
   const archiveItem = React.useMemo(
     () => items?.find((item) => item.id === archiveItemId) ?? null,
     [items, archiveItemId],
+  );
+  const historyItem = React.useMemo(
+    () => items?.find((item) => item.id === historyItemId) ?? null,
+    [items, historyItemId],
   );
 
   const categoryNames = React.useMemo(() => {
@@ -680,11 +702,13 @@ function ItemsList({
       categoryNames,
       canUpdate,
       canDelete,
+      canViewActivity,
       onEdit: (target) => setEditItemId(target.id),
       onOpenEditor: (target, tab) =>
         setEditorTarget({ itemId: target.id, tab }),
       onArchive: (target) => setArchiveItemId(target.id),
       onRestore: (target) => restoreMutation.mutate(target.id),
+      onHistory: (target) => setHistoryItemId(target.id),
     },
   });
 
@@ -1140,6 +1164,20 @@ function ItemsList({
         tab={editorTarget?.tab ?? "variants"}
         dictionary={dictionary}
       />
+      {/* The history target is resolved against the fresh query data, same
+          as the edit/archive targets above. */}
+      {historyItem ? (
+        <ActivityDialog
+          open={historyItem !== null}
+          onOpenChange={(open) => {
+            if (!open) setHistoryItemId(null);
+          }}
+          entityType="menu_item"
+          entityId={historyItem.id}
+          entityLabel={dictionary.history.entityLabel}
+          fieldLabels={dictionary.history.fields}
+        />
+      ) : null}
       <AlertDialog
         open={archiveItem !== null}
         onOpenChange={(open) => {

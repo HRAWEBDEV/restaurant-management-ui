@@ -17,6 +17,7 @@ import {
   ArmchairIcon,
   CheckIcon,
   EllipsisVerticalIcon,
+  HistoryIcon,
   Loader2Icon,
   PencilIcon,
   PlusIcon,
@@ -37,6 +38,7 @@ import {
 } from "@/app/[lang]/(panel)/[organizationSlug]/[workspaceSlug]/floor/services/floor-service";
 import { useDateFns } from "@/hooks/use-date-fns";
 import { cn } from "@/lib/utils";
+import { ActivityDialog } from "@/components/activity-dialog";
 import { LinearLoading } from "@/components/linear-loading";
 import { formatTemplate } from "@/lib/format-template";
 import { ColumnsManager } from "@/components/columns-manager";
@@ -164,10 +166,12 @@ type ReservationsTableMeta = {
   tablesById: Map<string, FloorTable>;
   canUpdate: boolean;
   canDelete: boolean;
+  canViewActivity: boolean;
   onEdit: (reservation: Reservation) => void;
   onSeat: (reservation: Reservation) => void;
   onTransition: (reservation: Reservation, status: TransitionStatus) => void;
   onDelete: (reservation: Reservation) => void;
+  onHistory: (reservation: Reservation) => void;
 };
 
 const features = tableFeatures({
@@ -257,10 +261,12 @@ const tableColumns = helper.columns([
           list={meta.list}
           canUpdate={meta.canUpdate}
           canDelete={meta.canDelete}
+          canViewActivity={meta.canViewActivity}
           onEdit={meta.onEdit}
           onSeat={meta.onSeat}
           onTransition={meta.onTransition}
           onDelete={meta.onDelete}
+          onHistory={meta.onHistory}
         />
       );
     },
@@ -400,26 +406,30 @@ function ReservationActionsCell({
   list,
   canUpdate,
   canDelete,
+  canViewActivity,
   onEdit,
   onSeat,
   onTransition,
   onDelete,
+  onHistory,
 }: {
   reservation: Reservation;
   list: ReservationsDictionary["list"];
   canUpdate: boolean;
   canDelete: boolean;
+  canViewActivity: boolean;
   onEdit: (reservation: Reservation) => void;
   onSeat: (reservation: Reservation) => void;
   onTransition: (reservation: Reservation, status: TransitionStatus) => void;
   onDelete: (reservation: Reservation) => void;
+  onHistory: (reservation: Reservation) => void;
 }) {
   const direction = useDirection();
   const menuAlign = direction === "rtl" ? "start" : "end";
   const isTerminal = TERMINAL_STATUSES.has(reservation.status);
   const canAct = canUpdate && !isTerminal;
 
-  if (!canAct && !canDelete) return null;
+  if (!canAct && !canDelete && !canViewActivity) return null;
 
   return (
     <DropdownMenu>
@@ -435,6 +445,15 @@ function ReservationActionsCell({
         <EllipsisVerticalIcon />
       </DropdownMenuTrigger>
       <DropdownMenuContent align={menuAlign} className="w-44">
+        {canViewActivity ? (
+          <DropdownMenuItem
+            className="min-h-9"
+            onClick={() => onHistory(reservation)}
+          >
+            <HistoryIcon />
+            {list.rowMenu.history}
+          </DropdownMenuItem>
+        ) : null}
         {canAct ? (
           <>
             <DropdownMenuItem
@@ -562,6 +581,9 @@ function ReservationsList({ dictionary, className, ...props }: ReservationsListP
   const [deleteTarget, setDeleteTarget] = React.useState<Reservation | null>(
     null
   );
+  const [historyTarget, setHistoryTarget] = React.useState<Reservation | null>(
+    null
+  );
 
   const reservationsQuery = useQuery({
     queryKey: [RESERVATIONS_PATH],
@@ -581,6 +603,7 @@ function ReservationsList({ dictionary, className, ...props }: ReservationsListP
   const canCreate = canWorkspace("floor:reservation:create");
   const canUpdate = canWorkspace("floor:reservation:update");
   const canDelete = canWorkspace("floor:reservation:delete");
+  const canViewActivity = canWorkspace("activity:read");
 
   const firstErrorStatus = reservationsQuery.isError
     ? getReservationsErrorStatus(reservationsQuery.error)
@@ -782,11 +805,13 @@ function ReservationsList({ dictionary, className, ...props }: ReservationsListP
       tablesById,
       canUpdate,
       canDelete,
+      canViewActivity,
       onEdit: setEditReservation,
       onSeat: setSeatReservation,
       onTransition: (target, status) =>
         transitionMutation.mutate({ reservation: target, status }),
       onDelete: setDeleteTarget,
+      onHistory: setHistoryTarget,
     },
   });
 
@@ -1057,6 +1082,18 @@ function ReservationsList({ dictionary, className, ...props }: ReservationsListP
           seatMutation.mutate({ reservation: seatReservation_, body })
         }
       />
+      {historyTarget ? (
+        <ActivityDialog
+          open={historyTarget !== null}
+          onOpenChange={(open) => {
+            if (!open) setHistoryTarget(null);
+          }}
+          entityType="reservation"
+          entityId={historyTarget.id}
+          entityLabel={dictionary.history.entityLabel}
+          fieldLabels={dictionary.history.fields}
+        />
+      ) : null}
       <AlertDialog
         open={deleteTarget !== null}
         onOpenChange={(open) => {

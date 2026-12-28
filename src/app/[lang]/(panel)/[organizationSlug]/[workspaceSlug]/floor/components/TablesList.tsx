@@ -18,6 +18,7 @@ import {
   ArchiveIcon,
   ArchiveRestoreIcon,
   EllipsisVerticalIcon,
+  HistoryIcon,
   Loader2Icon,
   PencilIcon,
   PlusIcon,
@@ -30,6 +31,7 @@ import type { Dictionary as FloorDictionary } from "@/internalization/dictionari
 import { usePermissions } from "@/app/[lang]/(panel)/services/permissions-context";
 import { useDateFns } from "@/hooks/use-date-fns";
 import { cn } from "@/lib/utils";
+import { ActivityDialog } from "@/components/activity-dialog";
 import { LinearLoading } from "@/components/linear-loading";
 import { formatTemplate } from "@/lib/format-template";
 import { ColumnsManager } from "@/components/columns-manager";
@@ -160,9 +162,11 @@ type TablesTableMeta = {
   canUpdate: boolean;
   canDelete: boolean;
   canRestore: boolean;
+  canViewActivity: boolean;
   onEdit: (table: FloorTable) => void;
   onArchive: (table: FloorTable) => void;
   onRestore: (table: FloorTable) => void;
+  onHistory: (table: FloorTable) => void;
 };
 
 const features = tableFeatures({
@@ -247,9 +251,11 @@ const tableColumns = helper.columns([
           canUpdate={meta.canUpdate}
           canDelete={meta.canDelete}
           canRestore={meta.canRestore}
+          canViewActivity={meta.canViewActivity}
           onEdit={meta.onEdit}
           onArchive={meta.onArchive}
           onRestore={meta.onRestore}
+          onHistory={meta.onHistory}
         />
       );
     },
@@ -361,23 +367,27 @@ function TableActionsCell({
   canUpdate,
   canDelete,
   canRestore,
+  canViewActivity,
   onEdit,
   onArchive,
   onRestore,
+  onHistory,
 }: {
   table: FloorTable;
   list: FloorDictionary["tables"]["list"];
   canUpdate: boolean;
   canDelete: boolean;
   canRestore: boolean;
+  canViewActivity: boolean;
   onEdit: (table: FloorTable) => void;
   onArchive: (table: FloorTable) => void;
   onRestore: (table: FloorTable) => void;
+  onHistory: (table: FloorTable) => void;
 }) {
   const direction = useDirection();
   const menuAlign = direction === "rtl" ? "start" : "end";
 
-  if (!canUpdate && !canDelete && !canRestore) return null;
+  if (!canUpdate && !canDelete && !canRestore && !canViewActivity) return null;
 
   return (
     <DropdownMenu>
@@ -393,6 +403,12 @@ function TableActionsCell({
         <EllipsisVerticalIcon />
       </DropdownMenuTrigger>
       <DropdownMenuContent align={menuAlign} className="w-40">
+        {canViewActivity ? (
+          <DropdownMenuItem className="min-h-9" onClick={() => onHistory(table)}>
+            <HistoryIcon />
+            {list.rowMenu.history}
+          </DropdownMenuItem>
+        ) : null}
         {canUpdate ? (
           <DropdownMenuItem className="min-h-9" onClick={() => onEdit(table)}>
             <PencilIcon />
@@ -507,6 +523,7 @@ function TablesList({ dictionary, className, ...props }: TablesListProps) {
   const [isCreateOpen, setIsCreateOpen] = React.useState(false);
   const [editTable, setEditTable] = React.useState<FloorTable | null>(null);
   const [archiveTarget, setArchiveTarget] = React.useState<FloorTable | null>(null);
+  const [historyTarget, setHistoryTarget] = React.useState<FloorTable | null>(null);
   // TanStack row selection, keyed by the stable row (table) id.
   const [rowSelection, setRowSelection] = React.useState<RowSelectionState>({});
 
@@ -541,6 +558,7 @@ function TablesList({ dictionary, className, ...props }: TablesListProps) {
   const canUpdate = canWorkspace("floor:table:update");
   const canDelete = canWorkspace("floor:table:delete");
   const canRestore = canWorkspace("floor:table:restore");
+  const canViewActivity = canWorkspace("activity:read");
 
   const firstErrorStatus = isTablesError
     ? getTablesErrorStatus(tablesError)
@@ -701,9 +719,11 @@ function TablesList({ dictionary, className, ...props }: TablesListProps) {
     canUpdate,
     canDelete,
     canRestore,
+    canViewActivity,
     onEdit: setEditTable,
     onArchive: setArchiveTarget,
     onRestore: (target) => restoreMutation.mutate(target.id),
+    onHistory: setHistoryTarget,
   };
 
   const table = useTable({
@@ -1003,6 +1023,18 @@ function TablesList({ dictionary, className, ...props }: TablesListProps) {
         sections={sections ?? []}
         dictionary={dictionary}
       />
+      {historyTarget ? (
+        <ActivityDialog
+          open={historyTarget !== null}
+          onOpenChange={(open) => {
+            if (!open) setHistoryTarget(null);
+          }}
+          entityType="floor_table"
+          entityId={historyTarget.id}
+          entityLabel={dictionary.history.entityLabel}
+          fieldLabels={dictionary.history.fields}
+        />
+      ) : null}
       <AlertDialog
         open={archiveTarget !== null}
         onOpenChange={(open) => {

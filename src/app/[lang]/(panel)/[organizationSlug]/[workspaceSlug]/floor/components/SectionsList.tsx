@@ -22,6 +22,7 @@ import {
   ArchiveRestoreIcon,
   EllipsisVerticalIcon,
   GripVerticalIcon,
+  HistoryIcon,
   Loader2Icon,
   PencilIcon,
   PlusIcon,
@@ -34,6 +35,7 @@ import type { Dictionary as FloorDictionary } from "@/internalization/dictionari
 import { usePermissions } from "@/app/[lang]/(panel)/services/permissions-context";
 import { useDateFns } from "@/hooks/use-date-fns";
 import { cn } from "@/lib/utils";
+import { ActivityDialog } from "@/components/activity-dialog";
 import { LinearLoading } from "@/components/linear-loading";
 import { formatTemplate } from "@/lib/format-template";
 import { ColumnsManager } from "@/components/columns-manager";
@@ -133,10 +135,12 @@ type SectionsTableMeta = {
   canUpdate: boolean;
   canDelete: boolean;
   canRestore: boolean;
+  canViewActivity: boolean;
   isDragEnabled: boolean;
   onEdit: (section: FloorSection) => void;
   onArchive: (section: FloorSection) => void;
   onRestore: (section: FloorSection) => void;
+  onHistory: (section: FloorSection) => void;
 };
 
 const features = tableFeatures({
@@ -211,9 +215,11 @@ const tableColumns = helper.columns([
           canUpdate={meta.canUpdate}
           canDelete={meta.canDelete}
           canRestore={meta.canRestore}
+          canViewActivity={meta.canViewActivity}
           onEdit={meta.onEdit}
           onArchive={meta.onArchive}
           onRestore={meta.onRestore}
+          onHistory={meta.onHistory}
         />
       );
     },
@@ -273,23 +279,27 @@ function SectionActionsCell({
   canUpdate,
   canDelete,
   canRestore,
+  canViewActivity,
   onEdit,
   onArchive,
   onRestore,
+  onHistory,
 }: {
   section: FloorSection;
   list: FloorDictionary["sections"]["list"];
   canUpdate: boolean;
   canDelete: boolean;
   canRestore: boolean;
+  canViewActivity: boolean;
   onEdit: (section: FloorSection) => void;
   onArchive: (section: FloorSection) => void;
   onRestore: (section: FloorSection) => void;
+  onHistory: (section: FloorSection) => void;
 }) {
   const direction = useDirection();
   const menuAlign = direction === "rtl" ? "start" : "end";
 
-  if (!canUpdate && !canDelete && !canRestore) return null;
+  if (!canUpdate && !canDelete && !canRestore && !canViewActivity) return null;
 
   return (
     <DropdownMenu>
@@ -305,6 +315,15 @@ function SectionActionsCell({
         <EllipsisVerticalIcon />
       </DropdownMenuTrigger>
       <DropdownMenuContent align={menuAlign} className="w-40">
+        {canViewActivity ? (
+          <DropdownMenuItem
+            className="min-h-9"
+            onClick={() => onHistory(section)}
+          >
+            <HistoryIcon />
+            {list.rowMenu.history}
+          </DropdownMenuItem>
+        ) : null}
         {canUpdate ? (
           <DropdownMenuItem className="min-h-9" onClick={() => onEdit(section)}>
             <PencilIcon />
@@ -466,6 +485,7 @@ function SectionsList({ dictionary, className, ...props }: SectionsListProps) {
   const [isCreateOpen, setIsCreateOpen] = React.useState(false);
   const [editSection, setEditSection] = React.useState<FloorSection | null>(null);
   const [archiveTarget, setArchiveTarget] = React.useState<FloorSection | null>(null);
+  const [historyTarget, setHistoryTarget] = React.useState<FloorSection | null>(null);
   // TanStack row selection, keyed by the stable row (section) id.
   const [rowSelection, setRowSelection] = React.useState<RowSelectionState>({});
 
@@ -487,6 +507,7 @@ function SectionsList({ dictionary, className, ...props }: SectionsListProps) {
   const canUpdate = canWorkspace("floor:section:update");
   const canDelete = canWorkspace("floor:section:delete");
   const canRestore = canWorkspace("floor:section:restore");
+  const canViewActivity = canWorkspace("activity:read");
 
   const firstErrorStatus = isError ? getSectionsErrorStatus(error) : null;
 
@@ -688,10 +709,12 @@ function SectionsList({ dictionary, className, ...props }: SectionsListProps) {
       canUpdate,
       canDelete,
       canRestore,
+      canViewActivity,
       isDragEnabled,
       onEdit: setEditSection,
       onArchive: setArchiveTarget,
       onRestore: (target) => restoreMutation.mutate(target.id),
+      onHistory: setHistoryTarget,
     },
   });
 
@@ -952,6 +975,18 @@ function SectionsList({ dictionary, className, ...props }: SectionsListProps) {
         section={editSection}
         dictionary={dictionary}
       />
+      {historyTarget ? (
+        <ActivityDialog
+          open={historyTarget !== null}
+          onOpenChange={(open) => {
+            if (!open) setHistoryTarget(null);
+          }}
+          entityType="floor_section"
+          entityId={historyTarget.id}
+          entityLabel={dictionary.history.entityLabel}
+          fieldLabels={dictionary.history.fields}
+        />
+      ) : null}
       <AlertDialog
         open={archiveTarget !== null}
         onOpenChange={(open) => {

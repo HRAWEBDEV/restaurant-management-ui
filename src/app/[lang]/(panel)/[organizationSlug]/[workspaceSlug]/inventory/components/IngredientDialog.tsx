@@ -1,10 +1,15 @@
 "use client";
 
+import { useState } from "react";
+
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { ActivityDialog } from "@/components/activity-dialog";
+import { ActivityHistoryButton } from "@/components/activity-history-button";
 
 import type { InventoryIngredient } from "../schemas/inventory-ingredient-schema";
 import { IngredientForm } from "./IngredientForm";
 import type { Dictionary as InventoryDictionary } from "@/internalization/dictionaries/inventory/dictionary";
+import { usePermissions } from "@/app/[lang]/(panel)/services/permissions-context";
 
 type IngredientDialogProps = {
   open: boolean;
@@ -20,6 +25,8 @@ type IngredientDialogProps = {
 /**
  * Create/edit dialog. Hosts the form; closes after a successful submit unless
  * the form's "close after save" toggle is off in create mode (batch entry).
+ * In edit mode a history button stacks the ingredient's activity dialog on
+ * top of the form — the create mode has no id yet, so there is no history.
  */
 function IngredientDialog({
   open,
@@ -29,6 +36,11 @@ function IngredientDialog({
   workspaceCurrency,
   workspaceMinorUnits,
 }: IngredientDialogProps) {
+  const { canWorkspace } = usePermissions();
+  const [isHistoryOpen, setIsHistoryOpen] = useState(false);
+
+  const canViewActivity = ingredient !== null && canWorkspace("activity:read");
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="flex max-h-[min(90dvh,40rem)] w-[min(35rem,100%)] flex-col gap-0 overflow-hidden p-0">
@@ -45,8 +57,23 @@ function IngredientDialog({
           workspaceCurrency={workspaceCurrency}
           workspaceMinorUnits={workspaceMinorUnits}
           onSuccess={() => onOpenChange(false)}
+          footerLeading={
+            canViewActivity ? (
+              <ActivityHistoryButton onClick={() => setIsHistoryOpen(true)} />
+            ) : undefined
+          }
         />
       </DialogContent>
+      {ingredient ? (
+        <ActivityDialog
+          open={isHistoryOpen}
+          onOpenChange={setIsHistoryOpen}
+          entityType="ingredient"
+          entityId={ingredient.id}
+          entityLabel={dictionary.history.entityLabel}
+          fieldLabels={dictionary.history.fields}
+        />
+      ) : null}
     </Dialog>
   );
 }

@@ -4,6 +4,7 @@ import * as React from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   EllipsisVerticalIcon,
+  HistoryIcon,
   Loader2Icon,
   PlusIcon,
   Trash2Icon,
@@ -13,6 +14,7 @@ import { toast } from "sonner";
 import type { Dictionary as MenuDictionary } from "@/internalization/dictionaries/menu/dictionary";
 import { usePermissions } from "@/app/[lang]/(panel)/services/permissions-context";
 import { useDateFns } from "@/hooks/use-date-fns";
+import { ActivityDialog } from "@/components/activity-dialog";
 import { LinearLoading } from "@/components/linear-loading";
 import {
   AlertDialog,
@@ -105,11 +107,18 @@ function ItemAvailabilityPanel({
   const [isCreateOpen, setIsCreateOpen] = React.useState(false);
   const [deleteTarget, setDeleteTarget] =
     React.useState<AvailabilityWindow | null>(null);
+  const [historyTarget, setHistoryTarget] =
+    React.useState<AvailabilityWindow | null>(null);
 
   const windows = data?.windows ?? null;
 
   const canCreate = canWorkspace("catalog:availability:create");
   const canDelete = canWorkspace("catalog:availability:delete");
+  const canViewActivity = canWorkspace("activity:read");
+  // Windows are immutable (no update route), so the row menu's history
+  // item is the only window-level entry — creation and deletion are the
+  // whole lifecycle.
+  const canOpenRowMenu = canDelete || canViewActivity;
 
   const deleteMutation = useMutation({
     mutationFn: (windowId: string) =>
@@ -258,7 +267,7 @@ function ItemAvailabilityPanel({
                       )}
                     </TableCell>
                     <TableCell className="text-center">
-                      {canDelete ? (
+                      {canOpenRowMenu ? (
                         <DropdownMenu>
                           <DropdownMenuTrigger
                             render={
@@ -275,14 +284,25 @@ function ItemAvailabilityPanel({
                             align={menuAlign}
                             className="w-40"
                           >
-                            <DropdownMenuItem
-                              className="min-h-9"
-                              variant="destructive"
-                              onClick={() => setDeleteTarget(window)}
-                            >
-                              <Trash2Icon />
-                              {availability.rowMenu.delete}
-                            </DropdownMenuItem>
+                            {canViewActivity ? (
+                              <DropdownMenuItem
+                                className="min-h-9"
+                                onClick={() => setHistoryTarget(window)}
+                              >
+                                <HistoryIcon />
+                                {availability.rowMenu.history}
+                              </DropdownMenuItem>
+                            ) : null}
+                            {canDelete ? (
+                              <DropdownMenuItem
+                                className="min-h-9"
+                                variant="destructive"
+                                onClick={() => setDeleteTarget(window)}
+                              >
+                                <Trash2Icon />
+                                {availability.rowMenu.delete}
+                              </DropdownMenuItem>
+                            ) : null}
                           </DropdownMenuContent>
                         </DropdownMenu>
                       ) : null}
@@ -300,6 +320,18 @@ function ItemAvailabilityPanel({
         itemId={itemId}
         dictionary={dictionary}
       />
+      {historyTarget ? (
+        <ActivityDialog
+          open={historyTarget !== null}
+          onOpenChange={(open) => {
+            if (!open) setHistoryTarget(null);
+          }}
+          entityType="availability_window"
+          entityId={historyTarget.id}
+          entityLabel={dictionary.availabilityWindowHistory.entityLabel}
+          fieldLabels={dictionary.availabilityWindowHistory.fields}
+        />
+      ) : null}
       <AlertDialog
         open={deleteTarget !== null}
         onOpenChange={(open) => {

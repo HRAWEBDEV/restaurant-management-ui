@@ -15,6 +15,7 @@ import {
 import type { ReactTable, Row, RowSelectionState } from "@tanstack/react-table";
 import {
   EllipsisVerticalIcon,
+  HistoryIcon,
   Loader2Icon,
   PlusIcon,
   RefreshCwIcon,
@@ -27,6 +28,7 @@ import { toast } from "sonner";
 import type { Dictionary as InventoryDictionary } from "@/internalization/dictionaries/inventory/dictionary";
 import { usePermissions } from "@/app/[lang]/(panel)/services/permissions-context";
 import { cn } from "@/lib/utils";
+import { ActivityDialog } from "@/components/activity-dialog";
 import { LinearLoading } from "@/components/linear-loading";
 import { formatTemplate } from "@/lib/format-template";
 import {
@@ -108,7 +110,9 @@ const CENTERED_COLUMN_IDS = new Set(["actions"]);
 type ConversionsTableMeta = {
   list: InventoryDictionary["conversions"]["list"];
   canDelete: boolean;
+  canViewActivity: boolean;
   onDelete: (conversion: InventoryConversion) => void;
+  onHistory: (conversion: InventoryConversion) => void;
 };
 
 const features = tableFeatures({
@@ -161,7 +165,9 @@ const tableColumns = helper.columns([
           conversion={row.original}
           list={meta.list}
           canDelete={meta.canDelete}
+          canViewActivity={meta.canViewActivity}
           onDelete={meta.onDelete}
+          onHistory={meta.onHistory}
         />
       );
     },
@@ -204,17 +210,21 @@ function ConversionActionsCell({
   conversion,
   list,
   canDelete,
+  canViewActivity,
   onDelete,
+  onHistory,
 }: {
   conversion: InventoryConversion;
   list: InventoryDictionary["conversions"]["list"];
   canDelete: boolean;
+  canViewActivity: boolean;
   onDelete: (conversion: InventoryConversion) => void;
+  onHistory: (conversion: InventoryConversion) => void;
 }) {
   const direction = useDirection();
   const menuAlign = direction === "rtl" ? "start" : "end";
 
-  if (!canDelete) return null;
+  if (!canDelete && !canViewActivity) return null;
 
   return (
     <DropdownMenu>
@@ -230,14 +240,25 @@ function ConversionActionsCell({
         <EllipsisVerticalIcon />
       </DropdownMenuTrigger>
       <DropdownMenuContent align={menuAlign} className="w-40">
-        <DropdownMenuItem
-          className="min-h-9"
-          variant="destructive"
-          onClick={() => onDelete(conversion)}
-        >
-          <Trash2Icon />
-          {list.rowMenu.delete}
-        </DropdownMenuItem>
+        {canViewActivity ? (
+          <DropdownMenuItem
+            className="min-h-9"
+            onClick={() => onHistory(conversion)}
+          >
+            <HistoryIcon />
+            {list.rowMenu.history}
+          </DropdownMenuItem>
+        ) : null}
+        {canDelete ? (
+          <DropdownMenuItem
+            className="min-h-9"
+            variant="destructive"
+            onClick={() => onDelete(conversion)}
+          >
+            <Trash2Icon />
+            {list.rowMenu.delete}
+          </DropdownMenuItem>
+        ) : null}
       </DropdownMenuContent>
     </DropdownMenu>
   );
@@ -256,6 +277,8 @@ function ConversionsList({
   const [searchQuery, setSearchQuery] = React.useState("");
   const [isCreateOpen, setIsCreateOpen] = React.useState(false);
   const [deleteTarget, setDeleteTarget] =
+    React.useState<InventoryConversion | null>(null);
+  const [historyTarget, setHistoryTarget] =
     React.useState<InventoryConversion | null>(null);
   // TanStack row selection, keyed by the stable row (conversion) id.
   const [rowSelection, setRowSelection] = React.useState<RowSelectionState>({});
@@ -277,6 +300,7 @@ function ConversionsList({
   // Conversions are ingredient-domain config: create, delete and the system
   // seed all ride `inventory:ingredient:update`.
   const canManage = canWorkspace("inventory:ingredient:update");
+  const canViewActivity = canWorkspace("activity:read");
 
   const firstErrorStatus = isError ? getConversionsErrorStatus(error) : null;
 
@@ -375,7 +399,9 @@ function ConversionsList({
     meta: {
       list,
       canDelete: canManage,
+      canViewActivity,
       onDelete: setDeleteTarget,
+      onHistory: setHistoryTarget,
     },
   });
 
@@ -608,6 +634,18 @@ function ConversionsList({
         onOpenChange={setIsCreateOpen}
         dictionary={dictionary}
       />
+      {historyTarget ? (
+        <ActivityDialog
+          open={historyTarget !== null}
+          onOpenChange={(open) => {
+            if (!open) setHistoryTarget(null);
+          }}
+          entityType="unit_conversion"
+          entityId={historyTarget.id}
+          entityLabel={dictionary.history.entityLabel}
+          fieldLabels={dictionary.history.fields}
+        />
+      ) : null}
       <AlertDialog
         open={deleteTarget !== null}
         onOpenChange={(open) => {

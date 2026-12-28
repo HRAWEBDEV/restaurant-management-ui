@@ -18,6 +18,7 @@ import {
   ArchiveIcon,
   ArchiveRestoreIcon,
   EllipsisVerticalIcon,
+  HistoryIcon,
   Loader2Icon,
   PencilIcon,
   PlusIcon,
@@ -32,6 +33,7 @@ import { useLocale } from "@/internalization/locale-context";
 import { usePermissions } from "@/app/[lang]/(panel)/services/permissions-context";
 import { useDateFns } from "@/hooks/use-date-fns";
 import { cn } from "@/lib/utils";
+import { ActivityDialog } from "@/components/activity-dialog";
 import { LinearLoading } from "@/components/linear-loading";
 import { formatTemplate } from "@/lib/format-template";
 import {
@@ -129,10 +131,12 @@ type ModifierGroupsTableMeta = {
   localeTag: string;
   canUpdate: boolean;
   canDelete: boolean;
+  canViewActivity: boolean;
   onEdit: (group: CatalogModifierGroup) => void;
   onManage: (group: CatalogModifierGroup) => void;
   onArchive: (group: CatalogModifierGroup) => void;
   onRestore: (group: CatalogModifierGroup) => void;
+  onHistory: (group: CatalogModifierGroup) => void;
 };
 
 const features = tableFeatures({
@@ -203,10 +207,12 @@ const tableColumns = helper.columns([
           list={meta.list}
           canUpdate={meta.canUpdate}
           canDelete={meta.canDelete}
+          canViewActivity={meta.canViewActivity}
           onEdit={meta.onEdit}
           onManage={meta.onManage}
           onArchive={meta.onArchive}
           onRestore={meta.onRestore}
+          onHistory={meta.onHistory}
         />
       );
     },
@@ -295,24 +301,28 @@ function GroupActionsCell({
   list,
   canUpdate,
   canDelete,
+  canViewActivity,
   onEdit,
   onManage,
   onArchive,
   onRestore,
+  onHistory,
 }: {
   group: CatalogModifierGroup;
   list: MenuDictionary["modifierGroups"]["list"];
   canUpdate: boolean;
   canDelete: boolean;
+  canViewActivity: boolean;
   onEdit: (group: CatalogModifierGroup) => void;
   onManage: (group: CatalogModifierGroup) => void;
   onArchive: (group: CatalogModifierGroup) => void;
   onRestore: (group: CatalogModifierGroup) => void;
+  onHistory: (group: CatalogModifierGroup) => void;
 }) {
   const direction = useDirection();
   const menuAlign = direction === "rtl" ? "start" : "end";
 
-  if (!canUpdate && !canDelete) return null;
+  if (!canUpdate && !canDelete && !canViewActivity) return null;
 
   return (
     <DropdownMenu>
@@ -328,6 +338,12 @@ function GroupActionsCell({
         <EllipsisVerticalIcon />
       </DropdownMenuTrigger>
       <DropdownMenuContent align={menuAlign} className="w-40">
+        {canViewActivity ? (
+          <DropdownMenuItem className="min-h-9" onClick={() => onHistory(group)}>
+            <HistoryIcon />
+            {list.rowMenu.history}
+          </DropdownMenuItem>
+        ) : null}
         {canUpdate ? (
           <DropdownMenuItem className="min-h-9" onClick={() => onEdit(group)}>
             <PencilIcon />
@@ -447,6 +463,8 @@ function ModifierGroupsList({
     React.useState<CatalogModifierGroup | null>(null);
   const [archiveTarget, setArchiveTarget] =
     React.useState<CatalogModifierGroup | null>(null);
+  const [historyTarget, setHistoryTarget] =
+    React.useState<CatalogModifierGroup | null>(null);
   // TanStack row selection, keyed by the stable row (group) id.
   const [rowSelection, setRowSelection] = React.useState<RowSelectionState>({});
 
@@ -467,6 +485,7 @@ function ModifierGroupsList({
   const canCreate = canWorkspace("catalog:modifier:create");
   const canUpdate = canWorkspace("catalog:modifier:update");
   const canDelete = canWorkspace("catalog:modifier:delete");
+  const canViewActivity = canWorkspace("activity:read");
 
   const firstErrorStatus = isError ? getModifierGroupsErrorStatus(error) : null;
 
@@ -591,10 +610,12 @@ function ModifierGroupsList({
       localeTag,
       canUpdate,
       canDelete,
+      canViewActivity,
       onEdit: setEditGroup,
       onManage: setManageGroup,
       onArchive: setArchiveTarget,
       onRestore: (target) => restoreMutation.mutate(target.id),
+      onHistory: setHistoryTarget,
     },
   });
 
@@ -859,6 +880,18 @@ function ModifierGroupsList({
           canCreate={canCreate}
           canUpdate={canUpdate}
           canDelete={canDelete}
+        />
+      ) : null}
+      {historyTarget ? (
+        <ActivityDialog
+          open={historyTarget !== null}
+          onOpenChange={(open) => {
+            if (!open) setHistoryTarget(null);
+          }}
+          entityType="modifier_group"
+          entityId={historyTarget.id}
+          entityLabel={dictionary.history.entityLabel}
+          fieldLabels={dictionary.history.fields}
         />
       ) : null}
       <AlertDialog

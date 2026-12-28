@@ -47,7 +47,8 @@
       "cancel": "Cancel reservation",
       "noShow": "No-show",
       "seat": "Seat guest",
-      "delete": "Delete reservation"
+      "delete": "Delete reservation",
+      "history": "History"
     }
   },
   "form": {
@@ -149,6 +150,18 @@
       "forbidden": "You do not have permission for this action.",
       "invalid": "The submitted data is invalid.",
       "generic": "The operation failed; try again."
+    }
+  },
+  "history": {
+    "entityLabel": "reservation",
+    "fields": {
+      "guestName": "Guest",
+      "guestPhone": "Phone",
+      "partySize": "Party size",
+      "scheduledFor": "Scheduled for",
+      "status": "Status",
+      "tableId": "Table",
+      "notes": "Notes"
     }
   }
 }

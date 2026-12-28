@@ -21,6 +21,19 @@
     "archived": "{actor} archived the {entity}",
     "deleted": "{actor} deleted the {entity}",
     "restored": "{actor} restored the {entity}",
-    "left": "{actor} left the {entity}"
+    "left": "{actor} left the {entity}",
+    "sold_out": "{actor} sold out the {entity}",
+    "restocked": "{actor} restocked the {entity}",
+    "attached": "{actor} attached the {entity}",
+    "detached": "{actor} detached the {entity}",
+    "nested": "{actor} nested the {entity}",
+    "unnested": "{actor} unnested the {entity}",
+    "seated": "{actor} seated the {entity}",
+    "state_changed": "{actor} changed the state of the {entity}",
+    "merged": "{actor} merged the {entity}",
+    "split": "{actor} split the {entity}",
+    "confirmed": "{actor} confirmed the {entity}",
+    "cancelled": "{actor} cancelled the {entity}",
+    "no_show": "{actor} marked the {entity} as no-show"
   }
 }

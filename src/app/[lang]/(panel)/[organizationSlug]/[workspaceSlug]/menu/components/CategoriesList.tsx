@@ -25,6 +25,7 @@ import {
   ArchiveRestoreIcon,
   EllipsisVerticalIcon,
   GripVerticalIcon,
+  HistoryIcon,
   Loader2Icon,
   PencilIcon,
   PlusIcon,
@@ -37,6 +38,7 @@ import type { Dictionary as MenuDictionary } from "@/internalization/dictionarie
 import { usePermissions } from "@/app/[lang]/(panel)/services/permissions-context";
 import { useDateFns } from "@/hooks/use-date-fns";
 import { cn } from "@/lib/utils";
+import { ActivityDialog } from "@/components/activity-dialog";
 import { LinearLoading } from "@/components/linear-loading";
 import { formatTemplate } from "@/lib/format-template";
 import {
@@ -138,10 +140,12 @@ type CategoriesTableMeta = {
   list: MenuDictionary["categories"]["list"];
   canUpdate: boolean;
   canDelete: boolean;
+  canViewActivity: boolean;
   isDragEnabled: boolean;
   onEdit: (category: CatalogCategory) => void;
   onArchive: (category: CatalogCategory) => void;
   onRestore: (category: CatalogCategory) => void;
+  onHistory: (category: CatalogCategory) => void;
 };
 
 const features = tableFeatures({
@@ -209,9 +213,11 @@ const tableColumns = helper.columns([
           list={meta.list}
           canUpdate={meta.canUpdate}
           canDelete={meta.canDelete}
+          canViewActivity={meta.canViewActivity}
           onEdit={meta.onEdit}
           onArchive={meta.onArchive}
           onRestore={meta.onRestore}
+          onHistory={meta.onHistory}
         />
       );
     },
@@ -269,22 +275,26 @@ function CategoryActionsCell({
   list,
   canUpdate,
   canDelete,
+  canViewActivity,
   onEdit,
   onArchive,
   onRestore,
+  onHistory,
 }: {
   category: CatalogCategory;
   list: MenuDictionary["categories"]["list"];
   canUpdate: boolean;
   canDelete: boolean;
+  canViewActivity: boolean;
   onEdit: (category: CatalogCategory) => void;
   onArchive: (category: CatalogCategory) => void;
   onRestore: (category: CatalogCategory) => void;
+  onHistory: (category: CatalogCategory) => void;
 }) {
   const direction = useDirection();
   const menuAlign = direction === "rtl" ? "start" : "end";
 
-  if (!canUpdate && !canDelete) return null;
+  if (!canUpdate && !canDelete && !canViewActivity) return null;
 
   return (
     <DropdownMenu>
@@ -300,6 +310,15 @@ function CategoryActionsCell({
         <EllipsisVerticalIcon />
       </DropdownMenuTrigger>
       <DropdownMenuContent align={menuAlign} className="w-40">
+        {canViewActivity ? (
+          <DropdownMenuItem
+            className="min-h-9"
+            onClick={() => onHistory(category)}
+          >
+            <HistoryIcon />
+            {list.rowMenu.history}
+          </DropdownMenuItem>
+        ) : null}
         {canUpdate ? (
           <DropdownMenuItem className="min-h-9" onClick={() => onEdit(category)}>
             <PencilIcon />
@@ -462,6 +481,7 @@ function CategoriesList({ dictionary, className, ...props }: CategoriesListProps
   const [isCreateOpen, setIsCreateOpen] = React.useState(false);
   const [editCategory, setEditCategory] = React.useState<CatalogCategory | null>(null);
   const [archiveTarget, setArchiveTarget] = React.useState<CatalogCategory | null>(null);
+  const [historyTarget, setHistoryTarget] = React.useState<CatalogCategory | null>(null);
   // TanStack row selection, keyed by the stable row (category) id.
   const [rowSelection, setRowSelection] = React.useState<RowSelectionState>({});
 
@@ -482,6 +502,7 @@ function CategoriesList({ dictionary, className, ...props }: CategoriesListProps
   const canCreate = canWorkspace("catalog:category:create");
   const canUpdate = canWorkspace("catalog:category:update");
   const canDelete = canWorkspace("catalog:category:delete");
+  const canViewActivity = canWorkspace("activity:read");
 
   const firstErrorStatus = isError ? getCategoriesErrorStatus(error) : null;
 
@@ -670,10 +691,12 @@ function CategoriesList({ dictionary, className, ...props }: CategoriesListProps
       list,
       canUpdate,
       canDelete,
+      canViewActivity,
       isDragEnabled,
       onEdit: setEditCategory,
       onArchive: setArchiveTarget,
       onRestore: (target) => restoreMutation.mutate(target.id),
+      onHistory: setHistoryTarget,
     },
   });
 
@@ -934,6 +957,18 @@ function CategoriesList({ dictionary, className, ...props }: CategoriesListProps
         category={editCategory}
         dictionary={dictionary}
       />
+      {historyTarget ? (
+        <ActivityDialog
+          open={historyTarget !== null}
+          onOpenChange={(open) => {
+            if (!open) setHistoryTarget(null);
+          }}
+          entityType="catalog_category"
+          entityId={historyTarget.id}
+          entityLabel={dictionary.history.entityLabel}
+          fieldLabels={dictionary.history.fields}
+        />
+      ) : null}
       <AlertDialog
         open={archiveTarget !== null}
         onOpenChange={(open) => {

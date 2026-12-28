@@ -46,6 +46,11 @@ type ModifierFormProps = {
   minorUnits: number;
   dictionary: MenuDictionary["modifierGroups"];
   onSuccess?: () => void;
+  /**
+   * Rendered at the inline start of the footer, before the submit button —
+   * the host dialog's secondary affordance (e.g. the history button).
+   */
+  footerLeading?: React.ReactNode;
 } & React.ComponentProps<"form">;
 
 /** The price-delta input is a major-unit decimal string. */
@@ -67,6 +72,7 @@ function ModifierForm({
   minorUnits,
   dictionary,
   onSuccess,
+  footerLeading,
   className,
   ...props
 }: ModifierFormProps) {
@@ -212,6 +218,7 @@ function ModifierForm({
         </Field>
       </FieldGroup>
       <DialogFooter className="shrink-0 border-t p-2">
+        {footerLeading ? <div className="me-auto">{footerLeading}</div> : null}
         <Button
           type="submit"
           className="sm:min-w-32"
