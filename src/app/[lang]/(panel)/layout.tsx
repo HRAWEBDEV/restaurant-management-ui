@@ -16,6 +16,7 @@ import { OrganizationProvider } from "./organizations/services/OrganizationProvi
 import { getNavItems } from "./utils/nav-items";
 import { ActiveWorkspaceProvider } from "./services/ActiveWorkspaceProvider";
 import { PermissionsProvider } from "./services/PermissionsProvider";
+import { EventStreamProvider } from "./services/event-stream/EventStreamProvider";
 import { BookmarksProvider } from "./services/BookmarksProvider";
 import { UserProvider } from "./services/UserProvider";
 import { HistoryProvider } from "./services/HistoryProvider";
@@ -47,62 +48,64 @@ export default async function PanelLayout({
             <HistoryProvider>
               <ActiveWorkspaceProvider>
                 <PermissionsProvider>
-                  <BookmarksProvider>
-                    <SettingsProvider>
-                      <SidebarProvider className="h-svh overflow-hidden">
-                        <GlobalShortcuts />
-                        <AppSidebar
-                          labels={{
-                            workspace: {
-                              label: dictionary.sidebar.workspace.label,
-                              add: dictionary.sidebar.workspace.add,
-                            },
-                            user: dictionary.sidebar.user,
-                            search: dictionary.sidebar.search,
-                            status: dictionary.sidebar.status,
-                          }}
-                          icon={<UtensilsCrossedIcon className="size-4" />}
-                          navItems={getNavItems(dictionary.sidebar.main)}
-                        />
-                        <SidebarInset className="min-h-0 overflow-hidden">
-                          <header
-                            data-slot="panel-header"
-                            className="flex h-14 shrink-0 items-center gap-2 border-b transition-[width,height] ease-linear group-has-data-[collapsible=icon]/sidebar-wrapper:h-12"
-                          >
-                            <div className="flex items-center gap-2 px-4">
-                              <SidebarTrigger
-                                size="icon-lg"
-                                className="-ms-1 rounded-full [&_svg]:size-5"
+                  <EventStreamProvider>
+                    <BookmarksProvider>
+                      <SettingsProvider>
+                        <SidebarProvider className="h-svh overflow-hidden">
+                          <GlobalShortcuts />
+                          <AppSidebar
+                            labels={{
+                              workspace: {
+                                label: dictionary.sidebar.workspace.label,
+                                add: dictionary.sidebar.workspace.add,
+                              },
+                              user: dictionary.sidebar.user,
+                              search: dictionary.sidebar.search,
+                              status: dictionary.sidebar.status,
+                            }}
+                            icon={<UtensilsCrossedIcon className="size-4" />}
+                            navItems={getNavItems(dictionary.sidebar.main)}
+                          />
+                          <SidebarInset className="min-h-0 overflow-hidden">
+                            <header
+                              data-slot="panel-header"
+                              className="flex h-14 shrink-0 items-center gap-2 border-b transition-[width,height] ease-linear group-has-data-[collapsible=icon]/sidebar-wrapper:h-12"
+                            >
+                              <div className="flex items-center gap-2 px-4">
+                                <SidebarTrigger
+                                  size="icon-lg"
+                                  className="-ms-1 rounded-full [&_svg]:size-5"
+                                />
+                                <HeaderBackButton
+                                  label={dictionary.header.back}
+                                />
+                                <Separator
+                                  orientation="vertical"
+                                  className="me-2 data-vertical:h-4 data-vertical:self-auto"
+                                />
+                                <PanelBreadcrumb
+                                  items={getNavItems(dictionary.sidebar.main)}
+                                  rootLabel={dictionary.header.root}
+                                />
+                              </div>
+                              <HeaderTools
+                                labels={{
+                                  locale: dictionary.header.tools.locale,
+                                  theme: dictionary.header.tools.theme,
+                                }}
                               />
-                              <HeaderBackButton
-                                label={dictionary.header.back}
-                              />
-                              <Separator
-                                orientation="vertical"
-                                className="me-2 data-vertical:h-4 data-vertical:self-auto"
-                              />
-                              <PanelBreadcrumb
-                                items={getNavItems(dictionary.sidebar.main)}
-                                rootLabel={dictionary.header.root}
-                              />
-                            </div>
-                            <HeaderTools
-                              labels={{
-                                locale: dictionary.header.tools.locale,
-                                theme: dictionary.header.tools.theme,
-                              }}
-                            />
-                          </header>
-                          <main
-                            data-slot="panel-content"
-                            className="flex min-h-0 flex-1 flex-col overflow-y-auto"
-                          >
-                            {children}
-                          </main>
-                        </SidebarInset>
-                      </SidebarProvider>
-                    </SettingsProvider>
-                  </BookmarksProvider>
+                            </header>
+                            <main
+                              data-slot="panel-content"
+                              className="flex min-h-0 flex-1 flex-col overflow-y-auto"
+                            >
+                              {children}
+                            </main>
+                          </SidebarInset>
+                        </SidebarProvider>
+                      </SettingsProvider>
+                    </BookmarksProvider>
+                  </EventStreamProvider>
                 </PermissionsProvider>
               </ActiveWorkspaceProvider>
             </HistoryProvider>
