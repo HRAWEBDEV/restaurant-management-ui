@@ -206,6 +206,70 @@ describe("IngredientForm", () => {
     expect(updateIngredient).not.toHaveBeenCalled();
   });
 
+  it("closes after save when the close-after-save switch is on (default)", async () => {
+    const { onSuccess } = renderIngredientForm();
+
+    expect(
+      screen.getByRole("switch", {
+        name: dictionary.form.closeAfterSave.label,
+      })
+    ).toBeChecked();
+
+    fillName("شکر");
+    fillCost("25000");
+    submit("create");
+
+    await waitFor(() => {
+      expect(onSuccess).toHaveBeenCalled();
+    });
+  });
+
+  it("keeps the form open with cleared name and cost and refocuses the name when close-after-save is off", async () => {
+    const { onSuccess } = renderIngredientForm();
+
+    const switchInput = screen.getByRole("switch", {
+      name: dictionary.form.closeAfterSave.label,
+    });
+    expect(switchInput).toBeChecked();
+    fireEvent.click(switchInput);
+
+    fillName("شکر");
+    fillCost("25000");
+    submit("create");
+
+    await waitFor(() => {
+      expect(createIngredient).toHaveBeenCalledWith({
+        name: "شکر",
+        baseUnit: "gram",
+        costPerBaseUnit: 25000,
+        supplierId: null,
+      });
+    });
+
+    // Batch entry: the dialog stays open (no onSuccess), the name and cost
+    // clear for the next ingredient while the base unit and supplier stay.
+    expect(onSuccess).not.toHaveBeenCalled();
+
+    const nameField = screen.getByLabelText(dictionary.form.name.label);
+    await waitFor(() => {
+      expect(nameField).toHaveFocus();
+    });
+    expect(nameField).toHaveValue("");
+    expect(
+      screen.getByLabelText(dictionary.form.cost.label) as HTMLInputElement
+    ).toHaveValue("");
+  });
+
+  it("does not render the close-after-save switch in edit mode", () => {
+    renderIngredientForm({ ingredient: testIngredient });
+
+    expect(
+      screen.queryByRole("switch", {
+        name: dictionary.form.closeAfterSave.label,
+      })
+    ).not.toBeInTheDocument();
+  });
+
   it("updates the given ingredient in edit mode", async () => {
     renderIngredientForm({ ingredient: testIngredient });
 

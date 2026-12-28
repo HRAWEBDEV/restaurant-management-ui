@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Controller, useForm } from "react-hook-form";
@@ -31,6 +31,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Spinner } from "@/components/ui/spinner";
+import { Switch } from "@/components/ui/switch";
 
 import {
   createIngredientFormSchema,
@@ -121,6 +122,10 @@ function IngredientForm({
     resetOptions: { keepDirtyValues: true },
   });
 
+  // Create mode only: when off, a successful save clears the name and cost
+  // and refocuses the name field so ingredients can be entered back to back.
+  const [closeAfterSave, setCloseAfterSave] = useState(true);
+
   // Reference list for the supplier select. The full supplier CRUD surface
   // lands with its own page; this read shares the suppliers cache key.
   const suppliersQuery = useQuery({
@@ -162,6 +167,29 @@ function IngredientForm({
       toast.success(
         isCreateMode ? dictionary.toasts.created : dictionary.toasts.updated
       );
+
+      // "Close after save" off in create mode: keep the dialog open for the
+      // next ingredient — clear name and cost, keep the base unit and
+      // supplier, focus the name.
+      if (isCreateMode && !closeAfterSave) {
+        form.reset(
+          {
+            name: "",
+            cost: "",
+            baseUnit: form.getValues("baseUnit"),
+            supplierId: form.getValues("supplierId"),
+          },
+          // keepFieldsRef preserves the field registrations (setFocus reads
+          // them) and keepDefaultValues makes the cleared state the new
+          // pristine baseline, so the submit button re-disables until the
+          // next ingredient is typed.
+          { keepFieldsRef: true, keepDefaultValues: true, keepDirty: false, keepDirtyValues: false }
+        );
+        form.setFocus("name", { shouldSelect: true });
+
+        return;
+      }
+
       onSuccess?.();
     },
     onError: (error, variables) => {
@@ -347,6 +375,23 @@ function IngredientForm({
             )}
           />
         </Field>
+        {isCreateMode ? (
+          <Field>
+            <div className="flex items-center justify-between gap-2">
+              <FieldLabel htmlFor="ingredient-close-after-save">
+                {dictionary.form.closeAfterSave.label}
+              </FieldLabel>
+              <Switch
+                id="ingredient-close-after-save"
+                checked={closeAfterSave}
+                onCheckedChange={(checked) => setCloseAfterSave(checked)}
+              />
+            </div>
+            <p className="text-xs text-muted-foreground">
+              {dictionary.form.closeAfterSave.description}
+            </p>
+          </Field>
+        ) : null}
       </FieldGroup>
       <DialogFooter className="shrink-0 border-t p-2">
         <Button

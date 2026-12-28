@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Controller, useForm } from "react-hook-form";
@@ -19,6 +19,7 @@ import {
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
+import { Switch } from "@/components/ui/switch";
 
 import {
   createConversionFormSchema,
@@ -62,6 +63,11 @@ function ConversionForm({
     defaultValues: { fromUnit: "", toUnit: "", factor: "" },
   });
 
+  // The form only ever creates; when off, a successful save clears the units
+  // and factor and refocuses the from-unit field so conversions can be
+  // declared back to back.
+  const [closeAfterSave, setCloseAfterSave] = useState(true);
+
   const mutation = useMutation({
     mutationFn: (values: ConversionFormValues) =>
       createConversion({
@@ -80,6 +86,23 @@ function ConversionForm({
       queryClient.invalidateQueries({ queryKey: [INVENTORY_CONVERSIONS_PATH] });
 
       toast.success(dictionary.toasts.created);
+
+      // "Close after save" off: keep the dialog open for the next
+      // conversion — clear the units and factor, focus the from-unit.
+      if (!closeAfterSave) {
+        form.reset(
+          { fromUnit: "", toUnit: "", factor: "" },
+          // keepFieldsRef preserves the field registrations (setFocus reads
+          // them) and keepDefaultValues makes the cleared state the new
+          // pristine baseline, so the submit button re-disables until the
+          // next conversion is typed.
+          { keepFieldsRef: true, keepDefaultValues: true, keepDirty: false, keepDirtyValues: false }
+        );
+        form.setFocus("fromUnit", { shouldSelect: true });
+
+        return;
+      }
+
       onSuccess?.();
     },
     onError: (error) => {
@@ -191,6 +214,21 @@ function ConversionForm({
           ) : (
             <FieldDescription>{dictionary.form.factor.hint}</FieldDescription>
           )}
+        </Field>
+        <Field>
+          <div className="flex items-center justify-between gap-2">
+            <FieldLabel htmlFor="conversion-close-after-save">
+              {dictionary.form.closeAfterSave.label}
+            </FieldLabel>
+            <Switch
+              id="conversion-close-after-save"
+              checked={closeAfterSave}
+              onCheckedChange={(checked) => setCloseAfterSave(checked)}
+            />
+          </div>
+          <p className="text-xs text-muted-foreground">
+            {dictionary.form.closeAfterSave.description}
+          </p>
         </Field>
       </FieldGroup>
       <DialogFooter className="shrink-0 border-t p-2">

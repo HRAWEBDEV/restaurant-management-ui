@@ -151,6 +151,91 @@ describe("SupplierForm", () => {
     expect(updateSupplier).not.toHaveBeenCalled();
   });
 
+  it("closes after save when the close-after-save switch is on (default)", async () => {
+    const { onSuccess } = renderSupplierForm();
+
+    expect(
+      screen.getByRole("switch", {
+        name: dictionary.form.closeAfterSave.label,
+      })
+    ).toBeChecked();
+
+    fireEvent.change(screen.getByLabelText(dictionary.form.name.label), {
+      target: { value: "خواربار شمال" },
+    });
+    fireEvent.click(
+      screen.getByRole("button", { name: dictionary.form.submitLabel.create })
+    );
+
+    await waitFor(() => {
+      expect(onSuccess).toHaveBeenCalled();
+    });
+  });
+
+  it("keeps the form open with cleared fields and refocuses the name when close-after-save is off", async () => {
+    const { onSuccess } = renderSupplierForm();
+
+    const switchInput = screen.getByRole("switch", {
+      name: dictionary.form.closeAfterSave.label,
+    });
+    expect(switchInput).toBeChecked();
+    fireEvent.click(switchInput);
+
+    fireEvent.change(screen.getByLabelText(dictionary.form.name.label), {
+      target: { value: "خواربار شمال" },
+    });
+    fireEvent.change(screen.getByLabelText(dictionary.form.email.label), {
+      target: { value: "north@example.com" },
+    });
+    fireEvent.change(screen.getByLabelText(dictionary.form.phone.label), {
+      target: { value: "02198765432" },
+    });
+    fireEvent.change(screen.getByLabelText(dictionary.form.notes.label), {
+      target: { value: "تحویل شنبه‌ها" },
+    });
+    fireEvent.click(
+      screen.getByRole("button", { name: dictionary.form.submitLabel.create })
+    );
+
+    await waitFor(() => {
+      expect(createSupplier).toHaveBeenCalledWith({
+        name: "خواربار شمال",
+        email: "north@example.com",
+        phone: "02198765432",
+        notes: "تحویل شنبه‌ها",
+      });
+    });
+
+    // Batch entry: the dialog stays open (no onSuccess), the name and
+    // contact details clear for the next supplier.
+    expect(onSuccess).not.toHaveBeenCalled();
+
+    const nameField = screen.getByLabelText(dictionary.form.name.label);
+    await waitFor(() => {
+      expect(nameField).toHaveFocus();
+    });
+    expect(nameField).toHaveValue("");
+    expect(
+      screen.getByLabelText(dictionary.form.email.label)
+    ).toHaveValue("");
+    expect(
+      screen.getByLabelText(dictionary.form.phone.label)
+    ).toHaveValue("");
+    expect(
+      screen.getByLabelText(dictionary.form.notes.label)
+    ).toHaveValue("");
+  });
+
+  it("does not render the close-after-save switch in edit mode", () => {
+    renderSupplierForm({ supplier: testSupplier });
+
+    expect(
+      screen.queryByRole("switch", {
+        name: dictionary.form.closeAfterSave.label,
+      })
+    ).not.toBeInTheDocument();
+  });
+
   it("updates the given supplier in edit mode", async () => {
     renderSupplierForm({ supplier: testSupplier });
 

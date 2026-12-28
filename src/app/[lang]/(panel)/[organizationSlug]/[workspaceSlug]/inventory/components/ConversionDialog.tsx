@@ -13,7 +13,9 @@ type ConversionDialogProps = {
 
 /**
  * Create dialog. Conversions are declare-once rows — there is no edit;
- * the list's row menu covers delete (and a re-declare).
+ * the list's row menu covers delete (and a re-declare). Closes after a
+ * successful submit unless the form's "close after save" toggle is off
+ * (batch entry).
  */
 function ConversionDialog({
   open,

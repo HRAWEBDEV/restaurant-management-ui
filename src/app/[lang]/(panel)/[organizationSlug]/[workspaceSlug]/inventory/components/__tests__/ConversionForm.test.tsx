@@ -146,6 +146,80 @@ describe("ConversionForm", () => {
     });
   });
 
+  it("closes after save when the close-after-save switch is on (default)", async () => {
+    const { onSuccess } = renderConversionForm();
+
+    expect(
+      screen.getByRole("switch", {
+        name: dictionary.form.closeAfterSave.label,
+      })
+    ).toBeChecked();
+
+    fireEvent.change(screen.getByLabelText(dictionary.form.fromUnit.label), {
+      target: { value: "کیلوگرم" },
+    });
+    fireEvent.change(screen.getByLabelText(dictionary.form.toUnit.label), {
+      target: { value: "گرم" },
+    });
+    fireEvent.change(screen.getByLabelText(dictionary.form.factor.label), {
+      target: { value: "1000" },
+    });
+    fireEvent.click(
+      screen.getByRole("button", { name: dictionary.form.submitLabel.create })
+    );
+
+    await waitFor(() => {
+      expect(onSuccess).toHaveBeenCalled();
+    });
+  });
+
+  it("keeps the form open with cleared fields and refocuses the from-unit when close-after-save is off", async () => {
+    const { onSuccess } = renderConversionForm();
+
+    const switchInput = screen.getByRole("switch", {
+      name: dictionary.form.closeAfterSave.label,
+    });
+    expect(switchInput).toBeChecked();
+    fireEvent.click(switchInput);
+
+    fireEvent.change(screen.getByLabelText(dictionary.form.fromUnit.label), {
+      target: { value: "کیلوگرم" },
+    });
+    fireEvent.change(screen.getByLabelText(dictionary.form.toUnit.label), {
+      target: { value: "گرم" },
+    });
+    fireEvent.change(screen.getByLabelText(dictionary.form.factor.label), {
+      target: { value: "1000" },
+    });
+    fireEvent.click(
+      screen.getByRole("button", { name: dictionary.form.submitLabel.create })
+    );
+
+    await waitFor(() => {
+      expect(createConversion).toHaveBeenCalledWith({
+        fromUnit: "کیلوگرم",
+        toUnit: "گرم",
+        factor: 1000,
+      });
+    });
+
+    // Batch entry: the dialog stays open (no onSuccess), the units and
+    // factor clear for the next conversion.
+    expect(onSuccess).not.toHaveBeenCalled();
+
+    const fromUnitField = screen.getByLabelText(dictionary.form.fromUnit.label);
+    await waitFor(() => {
+      expect(fromUnitField).toHaveFocus();
+    });
+    expect(fromUnitField).toHaveValue("");
+    expect(
+      screen.getByLabelText(dictionary.form.toUnit.label)
+    ).toHaveValue("");
+    expect(
+      screen.getByLabelText(dictionary.form.factor.label)
+    ).toHaveValue("");
+  });
+
   it("shows the duplicate-pair toast on a 409 response", async () => {
     renderConversionForm({ errorStatus: 409 });
 

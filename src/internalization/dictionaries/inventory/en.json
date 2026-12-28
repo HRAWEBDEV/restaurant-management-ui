@@ -54,6 +54,10 @@
         "label": "Supplier",
         "none": "No supplier"
       },
+      "closeAfterSave": {
+        "label": "Close after save",
+        "description": "Turn off to create several ingredients in a row; the name and cost clear after each save."
+      },
       "submitLabel": {
         "create": "Confirm",
         "edit": "Save"
@@ -132,6 +136,10 @@
       "factor": {
         "label": "Factor",
         "hint": "1 from-unit = factor to-unit; the conversion holds in this direction only — the inverse is never assumed."
+      },
+      "closeAfterSave": {
+        "label": "Close after save",
+        "description": "Turn off to declare several conversions in a row; the units and factor clear after each save."
       },
       "submitLabel": {
         "create": "Confirm"
@@ -219,6 +227,10 @@
       "notes": {
         "label": "Notes",
         "placeholder": "Optional notes"
+      },
+      "closeAfterSave": {
+        "label": "Close after save",
+        "description": "Turn off to create several suppliers in a row; the contact details clear after each save."
       },
       "submitLabel": {
         "create": "Confirm",
