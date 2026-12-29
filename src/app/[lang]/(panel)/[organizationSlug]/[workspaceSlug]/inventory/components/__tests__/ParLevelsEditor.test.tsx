@@ -305,7 +305,7 @@ describe("ParLevelsEditor", () => {
 
     const dialog = await screen.findByRole("alertdialog");
     expect(
-      within(dialog).getByText(/1 سطح پارِ مقداردار حذف می‌شود/)
+      within(dialog).getByText(/1 سطح استانداردِ مقداردار حذف می‌شود/)
     ).toBeInTheDocument();
 
     fireEvent.click(
@@ -371,6 +371,140 @@ describe("ParLevelsEditor", () => {
     expect(
       within(rowA).getByLabelText(
         dictionary.history.open.replace("{entity}", "آرد گندم")
+      )
+    ).toBeInTheDocument();
+  });
+
+  it("renders resize handles only on the resizable columns", async () => {
+    renderEditor();
+
+    await findRowByName("آرد گندم");
+
+    // name, unit, onHand, parQuantity and reorderThreshold are resizable;
+    // the fixed-width history column is not.
+    const separators = screen.getAllByRole("separator");
+
+    expect(separators).toHaveLength(5);
+    expect(
+      screen.queryByRole("separator", {
+        name: dictionary.resizeColumn.replace(
+          "{column}",
+          dictionary.columns.history
+        ),
+      })
+    ).toBeNull();
+  });
+
+  it("resizes a column with the keyboard and resets it on double click", async () => {
+    renderEditor();
+
+    await findRowByName("آرد گندم");
+
+    const handle = screen.getByRole("separator", {
+      name: dictionary.resizeColumn.replace(
+        "{column}",
+        dictionary.columns.name
+      ),
+    });
+
+    // The fa locale is RTL: the inline-end handle edge is the left border,
+    // so ArrowLeft widens and ArrowRight shrinks.
+    expect(handle).toHaveAttribute("aria-valuenow", "220");
+
+    fireEvent.keyDown(handle, { key: "ArrowLeft" });
+    expect(handle).toHaveAttribute("aria-valuenow", "244");
+
+    fireEvent.keyDown(handle, { key: "ArrowRight" });
+    expect(handle).toHaveAttribute("aria-valuenow", "220");
+
+    fireEvent.keyDown(handle, { key: "ArrowLeft" });
+    fireEvent.doubleClick(handle);
+    expect(handle).toHaveAttribute("aria-valuenow", "220");
+  });
+
+  it("pins history to the end and offers no pin control on it", async () => {
+    renderEditor();
+
+    const rowA = await findRowByName("آرد گندم");
+
+    const historyHead = screen
+      .getByText(dictionary.columns.history)
+      .closest("th")!;
+
+    // The end region holds only history, so its logical end offset is 0.
+    expect(historyHead.classList.contains("sticky")).toBe(true);
+    expect(historyHead.getAttribute("style")).toContain(
+      "inset-inline-end: 0px"
+    );
+
+    const historyCell = rowA.querySelector("td:last-child")!;
+    expect(historyCell.classList.contains("sticky")).toBe(true);
+    expect(historyCell.getAttribute("style")).toContain(
+      "inset-inline-end: 0px"
+    );
+
+    // Exactly the five data columns offer the pin control.
+    expect(
+      screen.getAllByRole("button", { name: /سنجاق کردن ستون/ })
+    ).toHaveLength(5);
+    expect(
+      screen.queryByRole("button", {
+        name: dictionary.pinColumn.replace(
+          "{column}",
+          dictionary.columns.history
+        ),
+      })
+    ).toBeNull();
+  });
+
+  it("pins a column to the start and unpins it again", async () => {
+    renderEditor();
+
+    await findRowByName("آرد گندم");
+
+    const headerRow = screen
+      .getByText(dictionary.columns.name)
+      .closest("tr")!;
+
+    // Initial order: name, ...
+    expect(
+      within(headerRow.children[0] as HTMLElement).getByText(
+        dictionary.columns.name
+      )
+    ).toBeInTheDocument();
+
+    const pinLabel = dictionary.pinColumn.replace(
+      "{column}",
+      dictionary.columns.unit
+    );
+    fireEvent.click(screen.getByRole("button", { name: pinLabel }));
+    fireEvent.click(await screen.findByText(dictionary.pinToStart));
+
+    // Unit now leads the header (pin-ordered) and its head sticks at the
+    // region start.
+    const unitHead = screen
+      .getByText(dictionary.columns.unit)
+      .closest("th")!;
+    expect(headerRow.children[0]).toBe(unitHead);
+    expect(unitHead.classList.contains("sticky")).toBe(true);
+    expect(unitHead.getAttribute("style")).toContain(
+      "inset-inline-start: 0px"
+    );
+
+    // Row cells follow the same pin-ordered model.
+    const row = screen.getByText("آرد گندم").closest("tr")!;
+    expect(
+      within(row.children[0] as HTMLElement).getByText(dictionary.units.gram)
+    ).toBeInTheDocument();
+
+    // The pin menu now offers the unpin action.
+    fireEvent.click(screen.getByRole("button", { name: pinLabel }));
+    fireEvent.click(await screen.findByText(dictionary.unpin));
+
+    // Unpinning restores the natural order, where name leads again.
+    expect(
+      within(headerRow.children[0] as HTMLElement).getByText(
+        dictionary.columns.name
       )
     ).toBeInTheDocument();
   });

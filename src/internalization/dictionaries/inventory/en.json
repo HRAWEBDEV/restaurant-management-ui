@@ -400,7 +400,13 @@
   "parLevels": {
     "title": "Par levels",
     "loading": "Loading par levels",
-    "description": "Par quantity is what the shelf should hold after a full restock, and the reorder threshold is the level at or below which the ingredient appears in the below-par report. Saving replaces the whole configuration, and cleared levels are deleted.",
+    "columnsManager": {
+      "label": "Manage columns"
+    },
+    "pinColumn": "Pin column {column}",
+    "pinToStart": "Pin to start",
+    "pinToEnd": "Pin to end",
+    "unpin": "Unpin",
     "units": {
       "gram": "g",
       "ml": "ml",
@@ -415,6 +421,7 @@
       "history": "History"
     },
     "reload": "Reload",
+    "resizeColumn": "Resize column {column}",
     "search": {
       "label": "Search ingredient"
     },

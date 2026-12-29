@@ -3,6 +3,16 @@
 import * as React from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
+  columnPinningFeature,
+  columnResizingFeature,
+  columnSizingFeature,
+  columnVisibilityFeature,
+  createColumnHelper,
+  tableFeatures,
+  useTable,
+} from "@tanstack/react-table";
+import type { ReactTable, Row } from "@tanstack/react-table";
+import {
   HistoryIcon,
   Loader2Icon,
   RefreshCwIcon,
@@ -19,6 +29,9 @@ import { cn } from "@/lib/utils";
 import { LinearLoading } from "@/components/linear-loading";
 import { formatTemplate } from "@/lib/format-template";
 import { ActivityDialog } from "@/components/activity-dialog";
+import { ColumnResizeHandle } from "@/components/column-resize-handle";
+import { ColumnPinMenu } from "@/components/column-pin-menu";
+import { ColumnsManager } from "@/components/columns-manager";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -32,6 +45,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { useDirection } from "@/components/ui/direction";
 import {
   InputGroup,
   InputGroupAddon,
@@ -71,6 +85,21 @@ type ParLevelsEditorProps = {
 
 const LOADING_ROW_COUNT = 5;
 
+/** Fixed width of the history column, which is not resizable. */
+const HISTORY_COLUMN_WIDTH = 80;
+
+/** Columns whose head label and cells render centered content. */
+const CENTERED_COLUMN_IDS = new Set(["unit", "onHand", "history"]);
+
+/** Columns that the columns manager can hide. */
+const COLUMN_MANAGER_IDS = [
+  "name",
+  "unit",
+  "onHand",
+  "parQuantity",
+  "reorderThreshold",
+] as const;
+
 /**
  * Fractional base-unit quantities (grams of flour) stay readable.
  */
@@ -95,6 +124,225 @@ function parseQuantityInput(value: string): number | null {
   return Number.isFinite(parsed) && parsed >= 0 ? parsed : null;
 }
 
+/** One renderable editor row: the stock projection plus the overlay state. */
+type ParLevelRowEntry = {
+  row: InventoryStockRow;
+  parQuantity: string;
+  reorderThreshold: string;
+  isDirty: boolean;
+  isPartial: boolean;
+  isInvalid: boolean;
+  isRemoved: boolean;
+  isErrorShown: boolean;
+};
+
+/**
+ * Per-render state handed to cell renderers through `table.options.meta`,
+ * so the column model itself can stay a `useMemo` over the feature flags.
+ */
+type ParLevelsTableMeta = {
+  dictionary: InventoryDictionary["parLevels"];
+  localeTag: string;
+  canUpdate: boolean;
+  isSaving: boolean;
+  onEdit: (
+    rowId: string,
+    field: keyof ParLevelInputValues,
+    value: string
+  ) => void;
+  onHistory: (rowId: string) => void;
+};
+
+const features = tableFeatures({
+  // Registered for `row.getVisibleCells()` / `table.getVisibleLeafColumns()`.
+  columnVisibilityFeature,
+  columnSizingFeature,
+  columnResizingFeature,
+  columnPinningFeature,
+  tableMeta: {} as ParLevelsTableMeta,
+});
+const helper = createColumnHelper<typeof features, ParLevelRowEntry>();
+
+/**
+ * Column model driving widths and the resize interaction. The history
+ * column only exists while the viewer holds `activity:read`, so the model
+ * is built per flag.
+ */
+function buildTableColumns(canViewActivity: boolean) {
+  return helper.columns([
+    helper.display({
+      id: "name",
+      size: 220,
+      minSize: 140,
+      cell: ({ row, table }) => (
+        <ParLevelNameCell
+          entry={row.original}
+          archivedLabel={table.options.meta!.dictionary.archived}
+        />
+      ),
+    }),
+    helper.display({
+      id: "unit",
+      size: 110,
+      minSize: 90,
+      cell: ({ row, table }) => (
+        <span className="block truncate text-muted-foreground">
+          {table.options.meta!.dictionary.units[row.original.row.baseUnit]}
+        </span>
+      ),
+    }),
+    helper.display({
+      id: "onHand",
+      size: 150,
+      minSize: 110,
+      cell: ({ row, table }) => (
+        <span className="block truncate whitespace-nowrap tabular-nums">
+          {formatQuantity(row.original.row.onHand, table.options.meta!.localeTag)}
+        </span>
+      ),
+    }),
+    helper.display({
+      id: "parQuantity",
+      size: 190,
+      minSize: 150,
+      cell: ({ row, table }) => (
+        <ParLevelQuantityCell
+          entry={row.original}
+          meta={table.options.meta!}
+          field="parQuantity"
+        />
+      ),
+    }),
+    helper.display({
+      id: "reorderThreshold",
+      size: 190,
+      minSize: 150,
+      cell: ({ row, table }) => (
+        <ParLevelQuantityCell
+          entry={row.original}
+          meta={table.options.meta!}
+          field="reorderThreshold"
+        />
+      ),
+    }),
+    ...(canViewActivity
+      ? [
+          helper.display({
+            id: "history",
+            enableResizing: false,
+            // Always pinned to the end region; no pin control is offered.
+            enablePinning: false,
+            size: HISTORY_COLUMN_WIDTH,
+            minSize: HISTORY_COLUMN_WIDTH,
+            cell: ({ row, table }) => (
+              <ParLevelHistoryCell
+                entry={row.original}
+                meta={table.options.meta!}
+              />
+            ),
+          }),
+        ]
+      : []),
+  ]);
+}
+
+function ParLevelNameCell({
+  entry,
+  archivedLabel,
+}: {
+  entry: ParLevelRowEntry;
+  archivedLabel: string;
+}) {
+  return (
+    <>
+      <span
+        className={cn(
+          "block truncate font-medium",
+          !entry.row.isActive && "text-muted-foreground",
+        )}
+      >
+        {entry.row.name}
+      </span>
+      {!entry.row.isActive ? (
+        <Badge variant="outline" className="mt-1">
+          {archivedLabel}
+        </Badge>
+      ) : null}
+    </>
+  );
+}
+
+function ParLevelQuantityCell({
+  entry,
+  meta,
+  field,
+}: {
+  entry: ParLevelRowEntry;
+  meta: ParLevelsTableMeta;
+  field: keyof ParLevelInputValues;
+}) {
+  const { dictionary, canUpdate, isSaving, onEdit } = meta;
+  const value = entry[field];
+  const isValid = parseQuantityInput(value) !== null;
+  // A partial row flags both inputs; an invalid one flags only the input
+  // that fails to parse as a non-negative number.
+  const showError =
+    entry.isErrorShown &&
+    (entry.isPartial || (entry.isInvalid && !isValid));
+
+  return (
+    <>
+      <Input
+        type="text"
+        inputMode="decimal"
+        className="tabular-nums"
+        aria-label={`${dictionary.columns[field]} — ${entry.row.name}`}
+        disabled={!canUpdate || isSaving}
+        value={value}
+        onChange={(event) => onEdit(entry.row.id, field, event.target.value)}
+      />
+      {showError ? (
+        <p className="mt-1 text-xs text-destructive">
+          {entry.isInvalid
+            ? dictionary.rowError.invalidQuantity
+            : dictionary.rowError.bothRequired}
+        </p>
+      ) : null}
+    </>
+  );
+}
+
+function ParLevelHistoryCell({
+  entry,
+  meta,
+}: {
+  entry: ParLevelRowEntry;
+  meta: ParLevelsTableMeta;
+}) {
+  const { dictionary, onHistory } = meta;
+  const label = formatTemplate(dictionary.history.open, {
+    entity: entry.row.name,
+  });
+
+  return (
+    <Tooltip>
+      <TooltipTrigger
+        render={
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            aria-label={label}
+            onClick={() => onHistory(entry.row.id)}
+          />
+        }
+      >
+        <HistoryIcon />
+      </TooltipTrigger>
+      <TooltipContent>{label}</TooltipContent>
+    </Tooltip>
+  );
+}
+
 /**
  * The par-level editor. Rows come from the shared stock projection (the
  * same `[INVENTORY_STOCK_PATH, "all"]` cache entry the stock page reads —
@@ -112,6 +360,7 @@ function ParLevelsEditor({
   const queryClient = useQueryClient();
   const { canWorkspace } = usePermissions();
   const { tag: localeTag } = useLocale();
+  const direction = useDirection();
   const [searchQuery, setSearchQuery] = React.useState("");
   // Sparse overlay of in-progress inputs, keyed by the ingredient id.
   const [edits, setEdits] = React.useState<
@@ -214,9 +463,11 @@ function ParLevelsEditor({
           isPartial,
           isInvalid,
           isRemoved,
+          isErrorShown:
+            rowErrors.has(row.id) && (isPartial || isInvalid),
         };
       }),
-    [visibleStock, effectiveValue, baseline],
+    [visibleStock, effectiveValue, baseline, rowErrors],
   );
 
   const dirtyCount = rows.filter((entry) => entry.isDirty).length;
@@ -325,6 +576,39 @@ function ParLevelsEditor({
     saveMutation.mutate();
   };
 
+  const headerLabels: Record<string, string> = { ...dictionary.columns };
+  const tableColumns = React.useMemo(
+    () => buildTableColumns(canViewActivity),
+    [canViewActivity]
+  );
+
+  const table = useTable({
+    features,
+    columns: tableColumns,
+    data: rows,
+    getRowId: (entry) => entry.row.id,
+    // The history column always lives in the end region (like the other
+    // lists' actions column); the viewer without `activity:read` has no
+    // history column to pin.
+    initialState: canViewActivity
+      ? { columnPinning: { start: [], end: ["history"] } }
+      : undefined,
+    // `onChange` commits widths while dragging for a live preview; the
+    // direction inverts the drag delta at the source for RTL layouts.
+    columnResizeMode: "onChange",
+    columnResizeDirection: direction,
+    meta: {
+      dictionary,
+      localeTag,
+      canUpdate,
+      isSaving: saveMutation.isPending,
+      onEdit: setEdit,
+      onHistory: setHistoryTargetId,
+    },
+  });
+
+  const columnCount = table.getVisibleLeafColumns().length;
+
   return (
     <div
       className={cn("flex min-h-0 flex-1 flex-col gap-4", className)}
@@ -338,9 +622,6 @@ function ParLevelsEditor({
           </Badge>
         ) : null}
       </div>
-      <p className="max-w-2xl text-sm text-muted-foreground">
-        {dictionary.description}
-      </p>
       <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-md border [&>[data-slot=table-container]]:min-h-0 [&>[data-slot=table-container]]:flex-1">
         <div className="flex flex-wrap items-center gap-2 border-b px-3 py-2">
           <div className="me-auto flex items-center gap-1">
@@ -360,6 +641,17 @@ function ParLevelsEditor({
               </TooltipTrigger>
               <TooltipContent>{dictionary.reload}</TooltipContent>
             </Tooltip>
+            <ColumnsManager
+              label={dictionary.columnsManager.label}
+              menuAlign={direction === "rtl" ? "start" : "end"}
+              columns={COLUMN_MANAGER_IDS.map((id) => ({
+                id,
+                label: headerLabels[id],
+                isVisible: table.getColumn(id)?.getIsVisible() ?? false,
+                onToggle: (visible) =>
+                  table.getColumn(id)?.toggleVisibility(visible),
+              }))}
+            />
           </div>
           <InputGroup className="w-full sm:w-64">
             <InputGroupInput
@@ -380,56 +672,114 @@ function ParLevelsEditor({
         {isLoading || isFetching ? (
           <LinearLoading label={dictionary.loading} />
         ) : null}
-        <Table className="table-fixed">
+        <Table
+          className="table-fixed"
+          style={{ width: `max(100%, ${table.getTotalSize()}px)` }}
+        >
           <colgroup>
-            <col style={{ width: "34%" }} />
-            <col style={{ width: "12%" }} />
-            <col style={{ width: "16%" }} />
-            <col style={{ width: "19%" }} />
-            <col style={{ width: "19%" }} />
-            {canViewActivity ? (
-              <col style={{ width: "56px" }} />
-            ) : null}
+            {table.getHeaderGroups()[0]?.headers.map((header) => (
+              <col key={header.id} style={{ width: header.column.getSize() }} />
+            ))}
           </colgroup>
           <TableHeader className="sticky top-0 z-(--table-header-z-index)">
             <TableRow className="divide-x">
-              <TableHead className="bg-table-header text-start">
-                {dictionary.columns.name}
-              </TableHead>
-              <TableHead className="bg-table-header text-center">
-                {dictionary.columns.unit}
-              </TableHead>
-              <TableHead className="bg-table-header text-center">
-                {dictionary.columns.onHand}
-              </TableHead>
-              <TableHead className="bg-table-header text-start">
-                {dictionary.columns.parQuantity}
-              </TableHead>
-              <TableHead className="bg-table-header text-start">
-                {dictionary.columns.reorderThreshold}
-              </TableHead>
-              {canViewActivity ? (
-                <TableHead className="bg-table-header text-center">
-                  {dictionary.columns.history}
-                </TableHead>
-              ) : null}
+              {table.getHeaderGroups()[0]?.headers.map((header) => {
+                const column = header.column;
+                const pinned = column.getIsPinned();
+                const isCentered = CENTERED_COLUMN_IDS.has(column.id);
+
+                return (
+                  <TableHead
+                    key={header.id}
+                    className={cn(
+                      "bg-table-header",
+                      isCentered ? "text-center" : "text-start",
+                      // Pinned heads stick horizontally inside the sticky
+                      // thead; unpinned heads only anchor the resize handle.
+                      pinned ? "sticky z-10" : "relative",
+                    )}
+                    style={
+                      pinned === "start"
+                        ? { insetInlineStart: column.getStart("start") }
+                        : pinned === "end"
+                          ? { insetInlineEnd: column.getAfter("end") }
+                          : undefined
+                    }
+                  >
+                    <div
+                      className={cn(
+                        "flex min-w-0 items-center gap-1",
+                        // Centered heads center their label; the pin menu
+                        // anchors to the inline end independently (below).
+                        column.getCanPin() && !isCentered
+                          ? "justify-between"
+                          : "justify-center",
+                      )}
+                    >
+                      <span>{headerLabels[column.id]}</span>
+                      {column.getCanPin() ? (
+                        <div
+                          className={cn(
+                            isCentered &&
+                              // Clears the inline-end resize handle strip.
+                              "absolute inset-y-0 end-0 flex items-center pe-2.5",
+                          )}
+                        >
+                          <ColumnPinMenu
+                            label={formatTemplate(dictionary.pinColumn, {
+                              column: headerLabels[column.id],
+                            })}
+                            menuAlign={direction === "rtl" ? "start" : "end"}
+                            isPinned={column.getIsPinned()}
+                            onPin={(position) => column.pin(position)}
+                            pinToStartLabel={dictionary.pinToStart}
+                            pinToEndLabel={dictionary.pinToEnd}
+                            unpinLabel={dictionary.unpin}
+                          />
+                        </div>
+                      ) : null}
+                    </div>
+                    {column.getCanResize() ? (
+                      <ColumnResizeHandle
+                        label={formatTemplate(dictionary.resizeColumn, {
+                          column: headerLabels[column.id],
+                        })}
+                        direction={direction}
+                        width={column.getSize()}
+                        minWidth={column.columnDef.minSize ?? 0}
+                        isResizing={column.getIsResizing()}
+                        onStartResize={header.getResizeHandler()}
+                        onResizeByStep={(step) =>
+                          table.setColumnSizing((sizing) => ({
+                            ...sizing,
+                            [column.id]: Math.max(
+                              column.columnDef.minSize ?? 0,
+                              (sizing[column.id] ??
+                                column.columnDef.size ??
+                                0) + step,
+                            ),
+                          }))
+                        }
+                        onReset={() => column.resetSize()}
+                      />
+                    ) : null}
+                  </TableHead>
+                );
+              })}
             </TableRow>
           </TableHeader>
           <TableBody>
             {isLoading ? (
               Array.from({ length: LOADING_ROW_COUNT }, (_, index) => (
                 <TableRow key={`loading-${index}`} className="divide-x">
-                  <TableCell colSpan={canViewActivity ? 6 : 5}>
+                  <TableCell colSpan={columnCount}>
                     <div className="h-4 w-1/2 rounded-sm bg-muted" />
                   </TableCell>
                 </TableRow>
               ))
             ) : isError ? (
               <TableRow>
-                <TableCell
-                  colSpan={canViewActivity ? 6 : 5}
-                  className="h-24 text-center"
-                >
+                <TableCell colSpan={columnCount} className="h-24 text-center">
                   <span className="text-sm text-muted-foreground">
                     {getStockErrorStatus(error) !== null
                       ? dictionary.toasts.errors.forbidden
@@ -439,32 +789,15 @@ function ParLevelsEditor({
               </TableRow>
             ) : visibleStock.length === 0 ? (
               <TableRow>
-                <TableCell
-                  colSpan={canViewActivity ? 6 : 5}
-                  className="h-24 text-center"
-                >
+                <TableCell colSpan={columnCount} className="h-24 text-center">
                   <span className="text-sm text-muted-foreground">
                     {isFilterActive ? dictionary.emptyFiltered : dictionary.empty}
                   </span>
                 </TableCell>
               </TableRow>
             ) : (
-              rows.map((entry) => (
-                <ParLevelRow
-                  key={entry.row.id}
-                  entry={entry}
-                  dictionary={dictionary}
-                  localeTag={localeTag}
-                  canUpdate={canUpdate}
-                  canViewActivity={canViewActivity}
-                  isErrorShown={
-                    rowErrors.has(entry.row.id) &&
-                    (entry.isPartial || entry.isInvalid)
-                  }
-                  isSaving={saveMutation.isPending}
-                  onEdit={setEdit}
-                  onHistory={() => setHistoryTargetId(entry.row.id)}
-                />
+              table.getRowModel().rows.map((row) => (
+                <ParLevelRow key={row.id} row={row} table={table} />
               ))
             )}
           </TableBody>
@@ -488,6 +821,7 @@ function ParLevelsEditor({
             <Button
               variant="outline"
               size="sm"
+              className="w-32"
               disabled={dirtyCount === 0 || saveMutation.isPending}
               onClick={discard}
             >
@@ -495,6 +829,7 @@ function ParLevelsEditor({
             </Button>
             <Button
               size="sm"
+              className="w-32"
               disabled={dirtyCount === 0 || saveMutation.isPending}
               onClick={requestSave}
             >
@@ -555,144 +890,44 @@ function ParLevelsEditor({
   );
 }
 
-type ParLevelRowEntry = {
-  row: InventoryStockRow;
-  parQuantity: string;
-  reorderThreshold: string;
-  isDirty: boolean;
-  isPartial: boolean;
-  isInvalid: boolean;
-  isRemoved: boolean;
-};
-
-type ParLevelRowProps = {
-  entry: ParLevelRowEntry;
-  dictionary: InventoryDictionary["parLevels"];
-  localeTag: string;
-  canUpdate: boolean;
-  canViewActivity: boolean;
-  isErrorShown: boolean;
-  isSaving: boolean;
-  onEdit: (
-    rowId: string,
-    field: keyof ParLevelInputValues,
-    value: string
-  ) => void;
-  onHistory: () => void;
-};
-
 /**
  * Plain row renderer: the editor rows are name-ordered by the engine — no
  * drag ordering, no row selection.
  */
 function ParLevelRow({
-  entry,
-  dictionary,
-  localeTag,
-  canUpdate,
-  canViewActivity,
-  isErrorShown,
-  isSaving,
-  onEdit,
-  onHistory,
-}: ParLevelRowProps) {
-  const rowError = isErrorShown
-    ? entry.isInvalid
-      ? dictionary.rowError.invalidQuantity
-      : entry.isPartial
-        ? dictionary.rowError.bothRequired
-        : null
-    : null;
-  const isParQuantityValid = parseQuantityInput(entry.parQuantity) !== null;
-  const isThresholdValid =
-    parseQuantityInput(entry.reorderThreshold) !== null;
-
+  row,
+  table,
+}: {
+  row: Row<typeof features, ParLevelRowEntry>;
+  table: ReactTable<typeof features, ParLevelRowEntry>;
+}) {
   return (
     <TableRow className="divide-x bg-background">
-      <TableCell>
-        <span
-          className={cn(
-            "block truncate font-medium",
-            !entry.row.isActive && "text-muted-foreground",
-          )}
-        >
-          {entry.row.name}
-        </span>
-        {!entry.row.isActive ? (
-          <Badge variant="outline" className="mt-1">
-            {dictionary.archived}
-          </Badge>
-        ) : null}
-      </TableCell>
-      <TableCell className="text-center text-muted-foreground">
-        {dictionary.units[entry.row.baseUnit]}
-      </TableCell>
-      <TableCell className="text-center">
-        <span className="block truncate whitespace-nowrap tabular-nums">
-          {formatQuantity(entry.row.onHand, localeTag)}
-        </span>
-      </TableCell>
-      <TableCell>
-        <Input
-          type="text"
-          inputMode="decimal"
-          className="tabular-nums"
-          aria-label={`${dictionary.columns.parQuantity} — ${entry.row.name}`}
-          disabled={!canUpdate || isSaving}
-          value={entry.parQuantity}
-          onChange={(event) =>
-            onEdit(entry.row.id, "parQuantity", event.target.value)
-          }
-        />
-        {/* A partial row flags both inputs; an invalid one flags only the
-            input that fails to parse as a non-negative number. */}
-        {rowError &&
-        (entry.isPartial || (entry.isInvalid && !isParQuantityValid)) ? (
-          <p className="mt-1 text-xs text-destructive">{rowError}</p>
-        ) : null}
-      </TableCell>
-      <TableCell>
-        <Input
-          type="text"
-          inputMode="decimal"
-          className="tabular-nums"
-          aria-label={`${dictionary.columns.reorderThreshold} — ${entry.row.name}`}
-          disabled={!canUpdate || isSaving}
-          value={entry.reorderThreshold}
-          onChange={(event) =>
-            onEdit(entry.row.id, "reorderThreshold", event.target.value)
-          }
-        />
-        {rowError &&
-        (entry.isPartial || (entry.isInvalid && !isThresholdValid)) ? (
-          <p className="mt-1 text-xs text-destructive">{rowError}</p>
-        ) : null}
-      </TableCell>
-      {canViewActivity ? (
-        <TableCell className="text-center">
-          <Tooltip>
-            <TooltipTrigger
-              render={
-                <Button
-                  variant="ghost"
-                  size="icon-sm"
-                  aria-label={formatTemplate(dictionary.history.open, {
-                    entity: entry.row.name,
-                  })}
-                  onClick={onHistory}
-                />
-              }
-            >
-              <HistoryIcon />
-            </TooltipTrigger>
-            <TooltipContent>
-              {formatTemplate(dictionary.history.open, {
-                entity: entry.row.name,
-              })}
-            </TooltipContent>
-          </Tooltip>
-        </TableCell>
-      ) : null}
+      {row.getVisibleCells().map((cell) => {
+        const pinned = cell.column.getIsPinned();
+
+        return (
+          <TableCell
+            key={cell.id}
+            className={cn(
+              // Solid, row-inherited background so the sticky pinned cells
+              // mask content scrolling beneath.
+              "bg-inherit",
+              CENTERED_COLUMN_IDS.has(cell.column.id) && "text-center",
+              pinned && "sticky",
+            )}
+            style={
+              pinned === "start"
+                ? { insetInlineStart: cell.column.getStart("start") }
+                : pinned === "end"
+                  ? { insetInlineEnd: cell.column.getAfter("end") }
+                  : undefined
+            }
+          >
+            <table.FlexRender cell={cell} />
+          </TableCell>
+        );
+      })}
     </TableRow>
   );
 }
