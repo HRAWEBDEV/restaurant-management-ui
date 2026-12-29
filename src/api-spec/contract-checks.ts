@@ -197,6 +197,14 @@ import type {
 import type {
   replaceParLevelsBodySchema,
 } from "@/app/[lang]/(panel)/[organizationSlug]/[workspaceSlug]/inventory/schemas/inventory-par-level-schema";
+import type {
+  createRecipeBodySchema,
+  updateRecipeBodySchema,
+} from "@/app/[lang]/(panel)/[organizationSlug]/[workspaceSlug]/inventory/schemas/inventory-recipe-schema";
+import type {
+  recipeResponseSchema,
+  recipesResponseSchema,
+} from "@/app/[lang]/(panel)/[organizationSlug]/[workspaceSlug]/inventory/services/inventory-recipe-service";
 import type { activityResponseSchema } from "@/services/activity-service";
 
 type Extends<A, B> = A extends B ? true : false;
@@ -903,6 +911,33 @@ type InventoryParLevelChecks = {
   ];
 };
 
+type InventoryRecipeChecks = {
+  getRecipes: [
+    Assert<Extends<z.infer<typeof recipesResponseSchema>, ApiJsonResponse<"getRecipes">>>,
+    Assert<Extends<ApiJsonResponse<"getRecipes">, z.infer<typeof recipesResponseSchema>>>,
+  ];
+  getRecipeResponse: [
+    Assert<Extends<z.infer<typeof recipeResponseSchema>, ApiJsonResponse<"getRecipe">>>,
+    Assert<Extends<ApiJsonResponse<"getRecipe">, z.infer<typeof recipeResponseSchema>>>,
+  ];
+  createRecipeResponse: [
+    Assert<Extends<z.infer<typeof recipeResponseSchema>, ApiJsonResponse<"createRecipe", 201>>>,
+    Assert<Extends<ApiJsonResponse<"createRecipe", 201>, z.infer<typeof recipeResponseSchema>>>,
+  ];
+  updateRecipeResponse: [
+    Assert<Extends<z.infer<typeof recipeResponseSchema>, ApiJsonResponse<"updateRecipe">>>,
+    Assert<Extends<ApiJsonResponse<"updateRecipe">, z.infer<typeof recipeResponseSchema>>>,
+  ];
+  createRecipeBody: [
+    Assert<Extends<z.infer<typeof createRecipeBodySchema>, ApiRequestBody<"createRecipe">>>,
+    Assert<Extends<ApiRequestBody<"createRecipe">, z.infer<typeof createRecipeBodySchema>>>,
+  ];
+  updateRecipeBody: [
+    Assert<Extends<z.infer<typeof updateRecipeBodySchema>, ApiRequestBody<"updateRecipe">>>,
+    Assert<Extends<ApiRequestBody<"updateRecipe">, z.infer<typeof updateRecipeBodySchema>>>,
+  ];
+};
+
 export type ContractChecks = [
   WorkspaceChecks,
   PermissionsChecks,
@@ -924,5 +959,6 @@ export type ContractChecks = [
   InventoryStockChecks,
   InventoryMovementChecks,
   InventoryParLevelChecks,
+  InventoryRecipeChecks,
   ActivityChecks,
 ];

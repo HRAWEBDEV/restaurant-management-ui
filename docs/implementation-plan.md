@@ -374,7 +374,7 @@ Dependency-driven: POS needs menu; orders need floor seats; kitchen needs orders
 | **2 — Floor** ✅ | Dining view, tables rack, reservations (§3.1–3.3) | Orders require seated tables; reservations independent |
 | **3 — Orders** ❌ | POS (§3.4) + orders list/detail (§3.5) + public status (§3.7) | Core revenue flow |
 | **4 — Kitchen** ❌ | KDS (§3.6) + station management polish | Consumes fired courses from Phase 3 |
-| **5 — Inventory** ⏳ in progress | All inventory pages (§3.9) — built: `ingredients`, `unit-conversions`, `stock`, `suppliers`, `waste-adjustments`, `par-levels`; remaining: `purchase-orders`, `recipes`, `modifier-links`, `counts` | Depletion already wired engine-side; standalone read/write domain (engine Phase 2 — built) |
+| **5 — Inventory** ⏳ in progress | All inventory pages (§3.9) — built: `ingredients`, `recipes`, `unit-conversions`, `stock`, `suppliers`, `waste-adjustments`, `par-levels`; remaining: `purchase-orders`, `modifier-links`, `counts` | Depletion already wired engine-side; standalone read/write domain (engine Phase 2 — built) |
 | **6 — Workspace settings depth** ❌ | Workspace general/members/webhooks/activity/permissions (§3.10) + org extras (§3.12) | Admin surface; webhooks benefit from live ops knowledge |
 | **7 — Account** ❌ | Profile/security/sessions/invitations inbox (§3.11) | Independent; slot in whenever |
 | **8 — Dashboard** ❌ | Workspace home (§3.0) | Aggregates everything; do last |

@@ -37,6 +37,7 @@
       "menuStations": "ایستگاه‌های آشپزخانه",
       "inventory": "انبار",
       "inventoryIngredients": "مواد اولیه",
+  "inventoryRecipes": "دستور پخت‌ها",
       "inventoryStock": "موجودی",
       "inventoryWasteAdjustments": "ضایعات و تعدیل",
       "inventoryParLevels": "سطوح استاندارد موجودی",

@@ -16,6 +16,7 @@ import {
 } from "../../[organizationSlug]/[workspaceSlug]/floor/services/floor-service";
 import { RESERVATIONS_PATH } from "../../[organizationSlug]/[workspaceSlug]/reservations/services/reservation-service";
 import { INVENTORY_INGREDIENTS_PATH } from "../../[organizationSlug]/[workspaceSlug]/inventory/services/inventory-ingredient-service";
+import { INVENTORY_RECIPES_PATH } from "../../[organizationSlug]/[workspaceSlug]/inventory/services/inventory-recipe-service";
 import { INVENTORY_STOCK_PATH } from "../../[organizationSlug]/[workspaceSlug]/inventory/services/inventory-stock-service";
 import { INVENTORY_SUPPLIERS_PATH } from "../../[organizationSlug]/[workspaceSlug]/inventory/services/inventory-supplier-service";
 import {
@@ -95,9 +96,9 @@ const isModifierGroupScopedQuery = hasQueryKeyRootPrefix(
 /**
  * The phase-one consumer of the event stream: maps committed domain events
  * onto react-query cache invalidations. Events without a UI surface yet
- * (`order.*`, `kitchen.*`, purchase orders, stock counts, recipes,
- * modifier depletion links) are deliberately absent — extend this registry
- * when their pages land.
+ * (`order.*`, `kitchen.*`, purchase orders, stock counts, modifier
+ * depletion links) are deliberately absent — extend this registry when
+ * their pages land.
  */
 const DOMAIN_EVENT_INVALIDATIONS: readonly DomainEventInvalidation[] = [
   {
@@ -199,6 +200,17 @@ const DOMAIN_EVENT_INVALIDATIONS: readonly DomainEventInvalidation[] = [
       invalidateQueryKeys(INVENTORY_STOCK_PATH),
       // The ingredient dialog's and list row menu's history feed.
       invalidateEntityActivity("ingredient"),
+    ),
+  },
+  // A revision keys its event on the new version row, so the detail-scope
+  // queries ([getRecipe]/...) also need the prefix sweep below.
+  {
+    patterns: ["inventory.recipe.*"],
+    handler: combineEventHandlers(
+      invalidateQueryKeys(INVENTORY_RECIPES_PATH),
+      invalidateQueriesMatching(hasQueryKeyRootPrefix(`${INVENTORY_RECIPES_PATH}/`)),
+      // The recipe dialog's and list row menu's history feed.
+      invalidateEntityActivity("recipe"),
     ),
   },
   {

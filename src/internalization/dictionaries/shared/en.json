@@ -37,6 +37,7 @@
       "menuStations": "Kitchen stations",
       "inventory": "Inventory",
       "inventoryIngredients": "Ingredients",
+  "inventoryRecipes": "Recipes",
       "inventoryStock": "Stock",
       "inventoryWasteAdjustments": "Waste & adjustments",
       "inventoryParLevels": "Par levels",

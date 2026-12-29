@@ -460,5 +460,111 @@
         "generic": "The action failed; try again."
       }
     }
+  },
+  "recipes": {
+    "title": "Recipes",
+    "loading": "Loading recipes",
+    "create": "New recipe",
+    "list": {
+      "columns": {
+        "menuItem": "Menu item",
+        "version": "Version",
+        "yieldQty": "Yield",
+        "updatedAt": "Last revised",
+        "actions": "Actions"
+      },
+      "columnsManager": {
+        "label": "Manage columns"
+      },
+      "reload": "Reload",
+      "resizeColumn": "Resize column {column}",
+      "pinColumn": "Pin column {column}",
+      "pinToStart": "Pin to start",
+      "pinToEnd": "Pin to end",
+      "unpin": "Unpin",
+      "search": {
+        "label": "Search recipes",
+        "notFound": "No items found"
+      },
+      "empty": "No recipes have been created yet.",
+      "emptyFiltered": "No recipes found with these filters.",
+      "variantScopeAll": "All variants",
+      "variantScopeSpecific": "For a specific variant",
+      "currentVersionsOnly": "Only each item's current version is listed; previous versions stay in the history.",
+      "archivedItemLabel": "archived",
+      "archivedIngredientLabel": "archived",
+      "rowMenu": {
+        "label": "Recipe actions",
+        "revise": "Revise",
+        "history": "History"
+      }
+    },
+    "form": {
+      "createTitle": "New recipe",
+      "reviseTitle": "Revise recipe",
+      "menuItem": {
+        "label": "Menu item"
+      },
+      "variant": {
+        "label": "Variant",
+        "all": "All variants"
+      },
+      "yield": {
+        "label": "Yield per batch",
+        "hint": "One batch of this recipe produces this many portions."
+      },
+      "ingredients": {
+        "label": "Ingredients",
+        "add": "Add ingredient",
+        "line": {
+          "ingredient": "Ingredient",
+          "quantity": "Quantity",
+          "unit": "Unit",
+          "wastePercent": "Prep loss (%)",
+          "remove": "Remove line"
+        }
+      },
+      "revisionHint": "Saving inserts a new version of this recipe; previous versions stay untouched for historical costing.",
+      "closeAfterSave": {
+        "label": "Close after save",
+        "description": "Turn off to create several recipes back to back; the item and the lines clear after each save."
+      },
+      "unitHint": "The unit must have a declared conversion to the ingredient's base unit in Unit conversions.",
+      "submitLabel": {
+        "create": "Confirm",
+        "edit": "Save new version"
+      },
+      "messages": {
+        "menuItemRequired": "Picking a menu item is required.",
+        "yieldRequired": "Yield is required.",
+        "yieldPositive": "Yield must be greater than zero.",
+        "atLeastOneLine": "At least one ingredient is required.",
+        "lineIngredientRequired": "Picking an ingredient is required.",
+        "lineQuantityRequired": "Quantity is required.",
+        "lineQuantityPositive": "Quantity must be greater than zero.",
+        "lineUnitRequired": "Unit is required.",
+        "lineUnitTooLong": "Unit is at most 50 characters.",
+        "lineWastePercentInvalid": "Prep loss must be a number between 0 and 100."
+      }
+    },
+    "toasts": {
+      "created": "Recipe created.",
+      "revised": "Recipe revised to version {version}.",
+      "errors": {
+        "notFound": "The recipe or one of its references was not found.",
+        "forbidden": "You do not have access to this action.",
+        "conflict": "Each ingredient may appear on one line only, and every line unit must have a declared conversion to the ingredient's base unit.",
+        "generic": "The action failed; try again."
+      }
+    },
+    "history": {
+      "entityLabel": "recipe",
+      "fields": {
+        "variantId": "Variant",
+        "version": "Version",
+        "yieldQty": "Yield",
+        "isCurrent": "Current version"
+      }
+    }
   }
 }

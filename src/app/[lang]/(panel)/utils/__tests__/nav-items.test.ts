@@ -15,6 +15,7 @@ const labels = {
   menuStations: "ایستگاه‌های آشپزخانه",
   inventory: "انبار",
   inventoryIngredients: "مواد اولیه",
+  inventoryRecipes: "دستور پخت‌ها",
   inventoryStock: "موجودی",
   inventoryWasteAdjustments: "ضایعات و تعدیل",
   inventoryParLevels: "سطوح استاندارد موجودی",
@@ -97,6 +98,7 @@ describe("getNavItems", () => {
       permission: "inventory:read",
       items: [
         { title: "مواد اولیه", url: "inventory/ingredients" },
+        { title: "دستور پخت‌ها", url: "inventory/recipes" },
         { title: "موجودی", url: "inventory/stock" },
         { title: "ضایعات و تعدیل", url: "inventory/waste-adjustments" },
         { title: "سطوح استاندارد موجودی", url: "inventory/par-levels" },
