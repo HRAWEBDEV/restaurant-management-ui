@@ -11,6 +11,7 @@ import type { Dictionary as InventoryDictionary } from "@/internalization/dictio
 import { cn } from "@/lib/utils";
 import { formatTemplate } from "@/lib/format-template";
 import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
 import { DialogFooter } from "@/components/ui/dialog";
 import {
   Field,
@@ -455,7 +456,12 @@ function RecipeForm({
           </Field>
         </div>
         <Field>
-          <FieldLabel>{dictionary.form.ingredients.label}</FieldLabel>
+          <div className="flex items-center gap-2">
+            <FieldLabel>{dictionary.form.ingredients.label}</FieldLabel>
+            <Badge variant="secondary" className="tabular-nums">
+              {fields.length}
+            </Badge>
+          </div>
           <div className="flex flex-col gap-3">
             {fields.map((field, index) => {
               const lineError = errors.ingredients?.[index];
@@ -473,7 +479,7 @@ function RecipeForm({
                         render={
                           <Button
                             type="button"
-                            variant="ghost"
+                            variant="destructive"
                             size="icon-sm"
                             aria-label={dictionary.form.ingredients.line.remove}
                             disabled={mutation.isPending}
@@ -524,7 +530,7 @@ function RecipeForm({
                               aria-label={
                                 dictionary.form.ingredients.line.ingredient
                               }
-                              className="w-full"
+                              className="w-full bg-background"
                             >
                               <SelectValue />
                             </SelectTrigger>
@@ -582,7 +588,7 @@ function RecipeForm({
                               <SelectTrigger
                                 id={`recipe-line-${index}-unit`}
                                 aria-label={dictionary.form.ingredients.line.unit}
-                                className="w-full"
+                                className="w-full bg-background"
                               >
                                 <SelectValue />
                               </SelectTrigger>
@@ -620,7 +626,7 @@ function RecipeForm({
                             id={`recipe-line-${index}-quantity`}
                             type="text"
                             inputMode="decimal"
-                            className="tabular-nums"
+                            className="tabular-nums bg-background"
                             aria-invalid={lineError?.quantity !== undefined}
                             disabled={mutation.isPending}
                             {...lineField}
@@ -643,7 +649,7 @@ function RecipeForm({
                             id={`recipe-line-${index}-waste`}
                             type="text"
                             inputMode="numeric"
-                            className="tabular-nums"
+                            className="tabular-nums bg-background"
                             aria-invalid={lineError?.wastePercent !== undefined}
                             disabled={mutation.isPending}
                             {...lineField}
