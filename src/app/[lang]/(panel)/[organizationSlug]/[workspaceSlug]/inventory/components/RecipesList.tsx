@@ -457,9 +457,6 @@ function RecipesList({ dictionary, className, ...props }: RecipesListProps) {
         ) : null}
       </div>
       <div className="flex flex-wrap items-center gap-2">
-        <p className="text-sm text-muted-foreground">
-          {list.currentVersionsOnly}
-        </p>
         {canCreate ? (
           <Button
             size="sm"

@@ -490,7 +490,6 @@
       "emptyFiltered": "No recipes found with these filters.",
       "variantScopeAll": "All variants",
       "variantScopeSpecific": "For a specific variant",
-      "currentVersionsOnly": "Only each item's current version is listed; previous versions stay in the history.",
       "archivedItemLabel": "archived",
       "archivedIngredientLabel": "archived",
       "rowMenu": {
