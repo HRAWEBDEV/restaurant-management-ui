@@ -404,7 +404,7 @@ describe("RecipeForm", () => {
     expect(createRecipe).not.toHaveBeenCalled();
   });
 
-  it("revises the prefilled recipe and posts only the yield and the lines", async () => {
+  it("revises the prefilled recipe and posts the variant, yield and lines", async () => {
     const { onSuccess } = renderRecipeForm({ recipe: testRecipeDetail });
 
     await waitFor(() => {
@@ -413,7 +413,9 @@ describe("RecipeForm", () => {
       ).toHaveValue("4");
     });
 
-    // The scope is fixed in revise mode: the selects are disabled.
+    // The item is fixed in revise mode (the engine resolves it from the
+    // addressed row): the menu item select is disabled while the variant
+    // scope can move.
     expect(
       screen.getByLabelText(dictionary.form.menuItem.label)
     ).toBeDisabled();
@@ -424,6 +426,7 @@ describe("RecipeForm", () => {
     await waitFor(() => {
       expect(updateRecipe).toHaveBeenCalledWith(testRecipeDetail.id, {
         yieldQty: 6,
+        variantId: null,
         ingredients: [
           {
             ingredientId: testIngredient.id,

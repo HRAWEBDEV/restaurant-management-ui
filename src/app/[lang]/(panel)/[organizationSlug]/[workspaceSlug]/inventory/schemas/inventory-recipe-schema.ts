@@ -64,8 +64,8 @@ const createRecipeBodySchema = z.object({
 /**
  * The revision body: omitted fields clone the addressed version
  * (`ingredients` omitted clones its lines, `yieldQty` omitted keeps it),
- * the new row becomes the current one. The item/variant scope itself never
- * moves — the service resolves it from the addressed row.
+ * the new row becomes the current one. The item never moves — the service
+ * resolves it from the addressed row — while the variant scope can.
  */
 const updateRecipeBodySchema = z.object({
   yieldQty: z.number().positive().optional(),
@@ -157,7 +157,8 @@ function createRecipeFormSchema(messages: RecipeFormMessages) {
   });
 
   return z.object({
-    menuItemId: z.string().min(1, messages.menuItemRequired),    variantId: z.string(),
+    menuItemId: z.string().min(1, messages.menuItemRequired),
+    variantId: z.string(),
     yieldQty: z
       .string()
       .refine((value) => parseDecimalQuantity(value) !== null, {

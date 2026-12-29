@@ -69,8 +69,8 @@ type RecipeFormProps = {
   /**
    * The recipe version to revise, or `null` to create a new one. The
    * revision inserts the next version of the addressed scope — the form
-   * prefills the addressed version's values and never moves the item/
-   * variant scope.
+   * prefills the addressed version's values; the item is fixed (the engine
+   * resolves it from the addressed row) while the variant scope can move.
    */
   recipe: RecipeDetail | null;
   dictionary: InventoryDictionary["recipes"];
@@ -127,13 +127,14 @@ function toCreateBody(values: RecipeFormValues) {
 }
 
 /**
- * The revision body: the scope is fixed (the engine resolves it from the
- * addressed row), so only the yield and the lines are sent — both always
- * explicit, matching the addressed version the form prefilled.
+ * The revision body: the item is fixed (the engine resolves it from the
+ * addressed row), so the variant scope, the yield and the lines are sent —
+ * each always explicit, matching the addressed version the form prefilled.
  */
 function toUpdateBody(values: RecipeFormValues) {
   return {
     yieldQty: Number(values.yieldQty.trim()),
+    variantId: values.variantId === "" ? null : values.variantId,
     ingredients: values.ingredients.map(toLineBody),
   };
 }
@@ -368,7 +369,11 @@ function RecipeForm({
                   // item-wide recipe.
                   form.setValue("variantId", "");
                 }}
-                disabled={mutation.isPending || itemsQuery.isPending}
+                disabled={
+                  mutation.isPending ||
+                  itemsQuery.isPending ||
+                  isReviseMode
+                }
               >
                 <SelectTrigger
                   id="recipe-menu-item"
@@ -406,7 +411,6 @@ function RecipeForm({
                   onValueChange={(value) => field.onChange(value ?? "")}
                   disabled={
                     mutation.isPending ||
-                    isReviseMode ||
                     watchedMenuItemId === "" ||
                     variantsQuery.isPending
                   }
