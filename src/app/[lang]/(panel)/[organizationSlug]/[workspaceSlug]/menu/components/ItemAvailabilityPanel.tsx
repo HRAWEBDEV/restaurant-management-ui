@@ -284,15 +284,6 @@ function ItemAvailabilityPanel({
                             align={menuAlign}
                             className="w-40"
                           >
-                            {canViewActivity ? (
-                              <DropdownMenuItem
-                                className="min-h-9"
-                                onClick={() => setHistoryTarget(window)}
-                              >
-                                <HistoryIcon />
-                                {availability.rowMenu.history}
-                              </DropdownMenuItem>
-                            ) : null}
                             {canDelete ? (
                               <DropdownMenuItem
                                 className="min-h-9"
@@ -301,6 +292,15 @@ function ItemAvailabilityPanel({
                               >
                                 <Trash2Icon />
                                 {availability.rowMenu.delete}
+                              </DropdownMenuItem>
+                            ) : null}
+                            {canViewActivity ? (
+                              <DropdownMenuItem
+                                className="min-h-9"
+                                onClick={() => setHistoryTarget(window)}
+                              >
+                                <HistoryIcon />
+                                {availability.rowMenu.history}
                               </DropdownMenuItem>
                             ) : null}
                           </DropdownMenuContent>

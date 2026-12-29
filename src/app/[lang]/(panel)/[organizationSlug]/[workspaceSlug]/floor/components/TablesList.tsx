@@ -403,12 +403,6 @@ function TableActionsCell({
         <EllipsisVerticalIcon />
       </DropdownMenuTrigger>
       <DropdownMenuContent align={menuAlign} className="w-40">
-        {canViewActivity ? (
-          <DropdownMenuItem className="min-h-9" onClick={() => onHistory(table)}>
-            <HistoryIcon />
-            {list.rowMenu.history}
-          </DropdownMenuItem>
-        ) : null}
         {canUpdate ? (
           <DropdownMenuItem className="min-h-9" onClick={() => onEdit(table)}>
             <PencilIcon />
@@ -432,6 +426,12 @@ function TableActionsCell({
           >
             <ArchiveRestoreIcon />
             {list.rowMenu.restore}
+          </DropdownMenuItem>
+        ) : null}
+        {canViewActivity ? (
+          <DropdownMenuItem className="min-h-9" onClick={() => onHistory(table)}>
+            <HistoryIcon />
+            {list.rowMenu.history}
           </DropdownMenuItem>
         ) : null}
       </DropdownMenuContent>

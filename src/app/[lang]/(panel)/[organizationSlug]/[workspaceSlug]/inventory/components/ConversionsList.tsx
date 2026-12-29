@@ -240,15 +240,6 @@ function ConversionActionsCell({
         <EllipsisVerticalIcon />
       </DropdownMenuTrigger>
       <DropdownMenuContent align={menuAlign} className="w-40">
-        {canViewActivity ? (
-          <DropdownMenuItem
-            className="min-h-9"
-            onClick={() => onHistory(conversion)}
-          >
-            <HistoryIcon />
-            {list.rowMenu.history}
-          </DropdownMenuItem>
-        ) : null}
         {canDelete ? (
           <DropdownMenuItem
             className="min-h-9"
@@ -257,6 +248,15 @@ function ConversionActionsCell({
           >
             <Trash2Icon />
             {list.rowMenu.delete}
+          </DropdownMenuItem>
+        ) : null}
+        {canViewActivity ? (
+          <DropdownMenuItem
+            className="min-h-9"
+            onClick={() => onHistory(conversion)}
+          >
+            <HistoryIcon />
+            {list.rowMenu.history}
           </DropdownMenuItem>
         ) : null}
       </DropdownMenuContent>

@@ -285,15 +285,6 @@ function SupplierActionsCell({
         <EllipsisVerticalIcon />
       </DropdownMenuTrigger>
       <DropdownMenuContent align={menuAlign} className="w-40">
-        {canViewActivity ? (
-          <DropdownMenuItem
-            className="min-h-9"
-            onClick={() => onHistory(supplier)}
-          >
-            <HistoryIcon />
-            {list.rowMenu.history}
-          </DropdownMenuItem>
-        ) : null}
         {canUpdate ? (
           <DropdownMenuItem
             className="min-h-9"
@@ -322,6 +313,15 @@ function SupplierActionsCell({
               {list.rowMenu.reactivate}
             </DropdownMenuItem>
           )
+        ) : null}
+        {canViewActivity ? (
+          <DropdownMenuItem
+            className="min-h-9"
+            onClick={() => onHistory(supplier)}
+          >
+            <HistoryIcon />
+            {list.rowMenu.history}
+          </DropdownMenuItem>
         ) : null}
       </DropdownMenuContent>
     </DropdownMenu>

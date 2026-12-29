@@ -448,12 +448,6 @@ function ItemActionsCell({
         <EllipsisVerticalIcon />
       </DropdownMenuTrigger>
       <DropdownMenuContent align={menuAlign} className="w-40">
-        {canViewActivity ? (
-          <DropdownMenuItem className="min-h-9" onClick={() => onHistory(item)}>
-            <HistoryIcon />
-            {list.rowMenu.history}
-          </DropdownMenuItem>
-        ) : null}
         {canUpdate ? (
           <DropdownMenuItem className="min-h-9" onClick={() => onEdit(item)}>
             <PencilIcon />
@@ -491,6 +485,12 @@ function ItemActionsCell({
           >
             <ArchiveRestoreIcon />
             {list.rowMenu.restore}
+          </DropdownMenuItem>
+        ) : null}
+        {canViewActivity ? (
+          <DropdownMenuItem className="min-h-9" onClick={() => onHistory(item)}>
+            <HistoryIcon />
+            {list.rowMenu.history}
           </DropdownMenuItem>
         ) : null}
       </DropdownMenuContent>
