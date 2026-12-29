@@ -65,7 +65,7 @@ function RecipeDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="flex max-h-[min(90dvh,48rem)] w-[min(42rem,100%)] flex-col gap-0 overflow-hidden p-0">
+      <DialogContent className="flex max-h-[min(90dvh,44rem)] w-[min(40rem,100%)] sm:max-w-[min(40rem,100%)] flex-col gap-0 overflow-hidden p-0">
         <DialogHeader className="shrink-0 border-b px-6 py-4">
           <DialogTitle>
             {isReviseMode

@@ -390,68 +390,70 @@ function RecipeForm({
             <FieldError errors={[errors.menuItemId]} />
           ) : null}
         </Field>
-        <Controller
-          control={form.control}
-          name="variantId"
-          render={({ field }) => (
-            <Field>
-              <FieldLabel htmlFor="recipe-variant">
-                {dictionary.form.variant.label}
-              </FieldLabel>
-              <Select
-                items={variantItems}
-                value={field.value}
-                onValueChange={(value) => field.onChange(value ?? "")}
-                disabled={
-                  mutation.isPending ||
-                  isReviseMode ||
-                  watchedMenuItemId === "" ||
-                  variantsQuery.isPending
-                }
-              >
-                <SelectTrigger
-                  id="recipe-variant"
-                  aria-label={dictionary.form.variant.label}
-                  className="w-full"
-                >
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {variantItems.map((option) => (
-                    <SelectItem key={option.value} value={option.value}>
-                      {option.label}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </Field>
-          )}
-        />
-        <Field data-invalid={isYieldInvalid ? "" : undefined}>
-          <FieldLabel htmlFor="recipe-yield-qty">
-            {dictionary.form.yield.label}
-          </FieldLabel>
+        <div className="grid gap-4 lg:grid-cols-2">
           <Controller
             control={form.control}
-            name="yieldQty"
+            name="variantId"
             render={({ field }) => (
-              <Input
-                id="recipe-yield-qty"
-                type="text"
-                inputMode="decimal"
-                className="tabular-nums"
-                aria-invalid={isYieldInvalid}
-                disabled={mutation.isPending}
-                {...field}
-              />
+              <Field>
+                <FieldLabel htmlFor="recipe-variant">
+                  {dictionary.form.variant.label}
+                </FieldLabel>
+                <Select
+                  items={variantItems}
+                  value={field.value}
+                  onValueChange={(value) => field.onChange(value ?? "")}
+                  disabled={
+                    mutation.isPending ||
+                    isReviseMode ||
+                    watchedMenuItemId === "" ||
+                    variantsQuery.isPending
+                  }
+                >
+                  <SelectTrigger
+                    id="recipe-variant"
+                    aria-label={dictionary.form.variant.label}
+                    className="w-full"
+                  >
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {variantItems.map((option) => (
+                      <SelectItem key={option.value} value={option.value}>
+                        {option.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </Field>
             )}
           />
-          {isYieldInvalid ? (
-            <FieldError errors={[errors.yieldQty]} />
-          ) : (
-            <FieldDescription>{dictionary.form.yield.hint}</FieldDescription>
-          )}
-        </Field>
+          <Field data-invalid={isYieldInvalid ? "" : undefined}>
+            <FieldLabel htmlFor="recipe-yield-qty">
+              {dictionary.form.yield.label}
+            </FieldLabel>
+            <Controller
+              control={form.control}
+              name="yieldQty"
+              render={({ field }) => (
+                <Input
+                  id="recipe-yield-qty"
+                  type="text"
+                  inputMode="decimal"
+                  className="tabular-nums"
+                  aria-invalid={isYieldInvalid}
+                  disabled={mutation.isPending}
+                  {...field}
+                />
+              )}
+            />
+            {isYieldInvalid ? (
+              <FieldError errors={[errors.yieldQty]} />
+            ) : (
+              <FieldDescription>{dictionary.form.yield.hint}</FieldDescription>
+            )}
+          </Field>
+        </div>
         <Field>
           <FieldLabel>{dictionary.form.ingredients.label}</FieldLabel>
           <div className="flex flex-col gap-3">
@@ -460,10 +462,10 @@ function RecipeForm({
               return (
                 <div
                   key={field.id}
-                  className="flex flex-col gap-2 rounded-md border p-3"
+                  className="flex flex-col gap-2 rounded-md border bg-muted p-3"
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-xs text-muted-foreground tabular-nums">
+                    <span className="text-sm font-medium text-muted-foreground tabular-nums">
                       {index + 1}
                     </span>
                     <Tooltip>
