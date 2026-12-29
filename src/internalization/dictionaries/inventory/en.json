@@ -342,5 +342,116 @@
       "forbidden": "You do not have access to this action.",
       "generic": "The action failed; try again."
     }
+  },
+  "wasteAdjustments": {
+    "title": "Waste & adjustments",
+    "description": "Recording waste and manual adjustments appends directly to the stock ledger; the ledger is append-only and corrections are recorded as counter-movements, never edits.",
+    "archivedLabel": "archived",
+    "waste": {
+      "cardTitle": "Waste",
+      "cardDescription": "Reduce stock for spoilage, breakage or internal use.",
+      "dialogTitle": "Record waste",
+      "quantityHint": "A positive amount is recorded and depletes the ingredient's stock."
+    },
+    "adjustment": {
+      "cardTitle": "Manual adjustment",
+      "cardDescription": "Correct stock with a signed counter-movement.",
+      "dialogTitle": "Record manual adjustment",
+      "quantityHint": "A positive amount adds stock, a negative one removes it."
+    },
+    "form": {
+      "ingredient": {
+        "label": "Ingredient"
+      },
+      "quantity": {
+        "label": "Quantity"
+      },
+      "unit": {
+        "label": "Unit",
+        "placeholder": "e.g. gram",
+        "hint": "The amount is converted from this unit to the ingredient's base unit through the declared conversions."
+      },
+      "reason": {
+        "label": "Reason",
+        "placeholder": "Why this entry"
+      },
+      "submit": "Record"
+    },
+    "messages": {
+      "ingredientRequired": "Selecting an ingredient is required.",
+      "quantityRequired": "Quantity is required.",
+      "quantityPositive": "Quantity must be greater than zero.",
+      "quantityNonZero": "Quantity must be a non-zero number.",
+      "unitRequired": "Unit is required.",
+      "unitTooLong": "Unit is at most 50 characters.",
+      "reasonRequired": "Reason is required.",
+      "reasonTooLong": "Reason is at most 255 characters."
+    },
+    "toasts": {
+      "created": "Stock movement recorded.",
+      "errors": {
+        "notFound": "Ingredient not found.",
+        "conversionMissing": "No conversion is declared for this unit pair; declare it in Unit conversions first.",
+        "forbidden": "You do not have access to this action.",
+        "generic": "The action failed; try again."
+      }
+    }
+  },
+  "parLevels": {
+    "title": "Par levels",
+    "loading": "Loading par levels",
+    "description": "Par quantity is what the shelf should hold after a full restock, and the reorder threshold is the level at or below which the ingredient appears in the below-par report. Saving replaces the whole configuration, and cleared levels are deleted.",
+    "units": {
+      "gram": "g",
+      "ml": "ml",
+      "each": "ea"
+    },
+    "columns": {
+      "name": "Ingredient",
+      "unit": "Base unit",
+      "onHand": "On hand",
+      "parQuantity": "Par quantity",
+      "reorderThreshold": "Reorder threshold",
+      "history": "History"
+    },
+    "reload": "Reload",
+    "search": {
+      "label": "Search ingredient"
+    },
+    "empty": "No ingredients to display.",
+    "emptyFiltered": "No ingredients match this filter.",
+    "archived": "Archived",
+    "footer": {
+      "unsaved": "{count} unsaved changes",
+      "removals": "{count} levels will be removed",
+      "save": "Save",
+      "discard": "Discard changes"
+    },
+    "rowError": {
+      "bothRequired": "Both values are required to save a level.",
+      "invalidQuantity": "The value must be a number greater than or equal to zero."
+    },
+    "removalDialog": {
+      "title": "Remove par levels",
+      "description": "Saving removes {count} valued par levels, and their ingredients no longer appear in the below-par report.",
+      "confirm": "Save and remove",
+      "cancel": "Cancel"
+    },
+    "history": {
+      "entityLabel": "par level",
+      "open": "Par level history for {entity}",
+      "fields": {
+        "parQuantity": "Par quantity",
+        "reorderThreshold": "Reorder threshold"
+      }
+    },
+    "toasts": {
+      "saved": "Par levels saved.",
+      "errors": {
+        "notFound": "One of the ingredients was not found in this workspace.",
+        "forbidden": "You do not have access to this action.",
+        "generic": "The action failed; try again."
+      }
+    }
   }
 }

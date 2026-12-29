@@ -38,6 +38,8 @@
       "inventory": "Inventory",
       "inventoryIngredients": "Ingredients",
       "inventoryStock": "Stock",
+      "inventoryWasteAdjustments": "Waste & adjustments",
+      "inventoryParLevels": "Par levels",
       "inventorySuppliers": "Suppliers",
       "inventoryUnitConversions": "Unit conversions",
       "settings": "Settings",

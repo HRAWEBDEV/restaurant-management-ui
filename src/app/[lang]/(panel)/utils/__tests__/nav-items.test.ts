@@ -16,6 +16,8 @@ const labels = {
   inventory: "انبار",
   inventoryIngredients: "مواد اولیه",
   inventoryStock: "موجودی",
+  inventoryWasteAdjustments: "ضایعات و تعدیل",
+  inventoryParLevels: "سطح‌های پار",
   inventorySuppliers: "تأمین‌کنندگان",
   inventoryUnitConversions: "تبدیل واحدها",
   settings: "تنظیمات",
@@ -96,6 +98,8 @@ describe("getNavItems", () => {
       items: [
         { title: "مواد اولیه", url: "inventory/ingredients" },
         { title: "موجودی", url: "inventory/stock" },
+        { title: "ضایعات و تعدیل", url: "inventory/waste-adjustments" },
+        { title: "سطح‌های پار", url: "inventory/par-levels" },
         { title: "تأمین‌کنندگان", url: "inventory/suppliers" },
         { title: "تبدیل واحدها", url: "inventory/unit-conversions" },
       ],

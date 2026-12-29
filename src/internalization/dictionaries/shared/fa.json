@@ -38,6 +38,8 @@
       "inventory": "انبار",
       "inventoryIngredients": "مواد اولیه",
       "inventoryStock": "موجودی",
+      "inventoryWasteAdjustments": "ضایعات و تعدیل",
+      "inventoryParLevels": "سطح‌های پار",
       "inventorySuppliers": "تأمین‌کنندگان",
       "inventoryUnitConversions": "تبدیل واحدها",
       "settings": "تنظیمات",

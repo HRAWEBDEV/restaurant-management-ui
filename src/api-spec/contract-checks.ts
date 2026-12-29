@@ -183,6 +183,20 @@ import type {
 import type {
   createConversionBodySchema,
 } from "@/app/[lang]/(panel)/[organizationSlug]/[workspaceSlug]/inventory/schemas/inventory-conversion-schema";
+import type {
+  movementResponseSchema,
+} from "@/app/[lang]/(panel)/[organizationSlug]/[workspaceSlug]/inventory/services/inventory-movement-service";
+import type {
+  recordAdjustmentBodySchema,
+  recordWasteBodySchema,
+} from "@/app/[lang]/(panel)/[organizationSlug]/[workspaceSlug]/inventory/schemas/inventory-movement-schema";
+import type {
+  parLevelsResponseSchema,
+  replaceParLevelsResponseSchema,
+} from "@/app/[lang]/(panel)/[organizationSlug]/[workspaceSlug]/inventory/services/inventory-par-level-service";
+import type {
+  replaceParLevelsBodySchema,
+} from "@/app/[lang]/(panel)/[organizationSlug]/[workspaceSlug]/inventory/schemas/inventory-par-level-schema";
 import type { activityResponseSchema } from "@/services/activity-service";
 
 type Extends<A, B> = A extends B ? true : false;
@@ -850,6 +864,45 @@ type ActivityChecks = {
   ];
 };
 
+type InventoryMovementChecks = {
+  recordWasteResponse: [
+    Assert<Extends<z.infer<typeof movementResponseSchema>, ApiJsonResponse<"recordWaste", 201>>>,
+    Assert<Extends<ApiJsonResponse<"recordWaste", 201>, z.infer<typeof movementResponseSchema>>>,
+  ];
+
+  recordAdjustmentResponse: [
+    Assert<Extends<z.infer<typeof movementResponseSchema>, ApiJsonResponse<"recordAdjustment", 201>>>,
+    Assert<Extends<ApiJsonResponse<"recordAdjustment", 201>, z.infer<typeof movementResponseSchema>>>,
+  ];
+
+  recordWasteBody: [
+    Assert<Extends<z.infer<typeof recordWasteBodySchema>, ApiRequestBody<"recordWaste">>>,
+    Assert<Extends<ApiRequestBody<"recordWaste">, z.infer<typeof recordWasteBodySchema>>>,
+  ];
+
+  recordAdjustmentBody: [
+    Assert<Extends<z.infer<typeof recordAdjustmentBodySchema>, ApiRequestBody<"recordAdjustment">>>,
+    Assert<Extends<ApiRequestBody<"recordAdjustment">, z.infer<typeof recordAdjustmentBodySchema>>>,
+  ];
+};
+
+type InventoryParLevelChecks = {
+  getParLevels: [
+    Assert<Extends<z.infer<typeof parLevelsResponseSchema>, ApiJsonResponse<"getParLevels">>>,
+    Assert<Extends<ApiJsonResponse<"getParLevels">, z.infer<typeof parLevelsResponseSchema>>>,
+  ];
+
+  replaceParLevelsResponse: [
+    Assert<Extends<z.infer<typeof replaceParLevelsResponseSchema>, ApiJsonResponse<"replaceParLevels">>>,
+    Assert<Extends<ApiJsonResponse<"replaceParLevels">, z.infer<typeof replaceParLevelsResponseSchema>>>,
+  ];
+
+  replaceParLevelsBody: [
+    Assert<Extends<z.infer<typeof replaceParLevelsBodySchema>, ApiRequestBody<"replaceParLevels">>>,
+    Assert<Extends<ApiRequestBody<"replaceParLevels">, z.infer<typeof replaceParLevelsBodySchema>>>,
+  ];
+};
+
 export type ContractChecks = [
   WorkspaceChecks,
   PermissionsChecks,
@@ -869,5 +922,7 @@ export type ContractChecks = [
   InventorySupplierChecks,
   InventoryConversionChecks,
   InventoryStockChecks,
+  InventoryMovementChecks,
+  InventoryParLevelChecks,
   ActivityChecks,
 ];
