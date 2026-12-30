@@ -110,3 +110,19 @@ test("renders separators between crumbs", () => {
     container.querySelectorAll('[data-slot="breadcrumb-separator"]'),
   ).toHaveLength(2);
 });
+
+test("hides the breadcrumb below the lg breakpoint", () => {
+  const { container: trailContainer } = renderBreadcrumb(
+    "/fa/org-1/ws-1/floor/tables",
+  );
+  const { container: rootContainer } = renderBreadcrumb("/fa");
+
+  expect(trailContainer.querySelector('[data-slot="breadcrumb"]')).toHaveClass(
+    "hidden",
+    "lg:flex",
+  );
+  expect(rootContainer.querySelector('[data-slot="breadcrumb"]')).toHaveClass(
+    "hidden",
+    "lg:flex",
+  );
+});

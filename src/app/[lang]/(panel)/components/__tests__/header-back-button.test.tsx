@@ -75,4 +75,12 @@ describe("HeaderBackButton", () => {
     expect(screen.getByRole("button", { name: "بازگشت" })).toBeDisabled();
     expect(back).not.toHaveBeenCalled();
   });
+
+  test("hides the button below the lg breakpoint", () => {
+    const { container } = renderBackButton();
+
+    const wrapper = container.firstElementChild;
+
+    expect(wrapper).toHaveClass("hidden", "lg:flex");
+  });
 });

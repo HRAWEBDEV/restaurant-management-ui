@@ -31,7 +31,7 @@ function PanelBreadcrumb({ items, rootLabel }: PanelBreadcrumbProps) {
 
   if (!trail) {
     return (
-      <BreadcrumbPrimitive>
+      <BreadcrumbPrimitive className="hidden lg:flex">
         <BreadcrumbList>
           <BreadcrumbItem>
             <BreadcrumbPage>{rootLabel}</BreadcrumbPage>
@@ -42,7 +42,7 @@ function PanelBreadcrumb({ items, rootLabel }: PanelBreadcrumbProps) {
   }
 
   return (
-    <BreadcrumbPrimitive>
+    <BreadcrumbPrimitive className="hidden lg:flex">
       <BreadcrumbList>
         <BreadcrumbItem>
           <BreadcrumbLink href={tenantBasePath}>{rootLabel}</BreadcrumbLink>
