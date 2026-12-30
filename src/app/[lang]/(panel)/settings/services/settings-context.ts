@@ -10,6 +10,7 @@ export const SETTINGS_PANELS = [
   "organizationMembers",
   "workspace",
   "workspaceMembers",
+  "rolesAccess",
   "appearance",
   "languageRegion",
   "shortcuts",

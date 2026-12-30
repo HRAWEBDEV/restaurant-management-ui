@@ -37,6 +37,7 @@ import { DevicesList } from "./devices/DevicesList";
 import { LanguageRegionForm } from "./language-region/LanguageRegionForm";
 import { ShortcutsForm } from "./shortcuts/ShortcutsForm";
 import { InboxList } from "./inbox/InboxList";
+import { RolesAccessPanel } from "./roles/RolesAccessPanel";
 
 type SettingsNavItem = {
   panel: SettingsPanel;
@@ -136,6 +137,7 @@ function SettingsDialog() {
               {activePanel === "workspaceMembers" ? (
                 <WorkspaceMembersList />
               ) : null}
+              {activePanel === "rolesAccess" ? <RolesAccessPanel /> : null}
               {activePanel === "appearance" ? (
                 <div className="w-[min(25rem,100%)] mx-auto">
                   <AppearanceForm />
