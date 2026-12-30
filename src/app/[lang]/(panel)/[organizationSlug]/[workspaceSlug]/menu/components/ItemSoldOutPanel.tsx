@@ -233,6 +233,7 @@ function ItemSoldOutPanel({
                   <Calendar
                     mode="single"
                     {...calendarProps}
+                    captionLayout="dropdown"
                     selected={selectedDate}
                     onSelect={(date) => {
                       if (date) {

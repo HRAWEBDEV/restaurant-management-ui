@@ -455,6 +455,7 @@ function DateFilterField({
         <Calendar
           mode="single"
           {...calendarProps}
+          captionLayout="dropdown"
           selected={selected}
           onSelect={(date) => {
             if (date) {
