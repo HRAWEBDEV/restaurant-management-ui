@@ -4,7 +4,7 @@ import * as React from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Controller, useFieldArray, useForm } from "react-hook-form";
-import { format } from "date-fns";
+import { format, parseISO } from "date-fns";
 import { CalendarIcon, PlusIcon, Trash2Icon, XIcon } from "lucide-react";
 import { toast } from "sonner";
 
@@ -13,7 +13,10 @@ import { cn } from "@/lib/utils";
 import { useDateFns } from "@/hooks/use-date-fns";
 import { useCalendarProps } from "@/hooks/use-calendar-props";
 import { useActiveWorkspace } from "@/app/[lang]/(panel)/services/active-workspace-context";
-import { parseMinorUnits } from "@/lib/format-money";
+import {
+  minorUnitsToInputString,
+  parseMinorUnits,
+} from "@/lib/format-money";
 import { Button } from "@/components/ui/button";
 import { Calendar } from "@/components/ui/calendar";
 import { DialogFooter } from "@/components/ui/dialog";
@@ -53,6 +56,7 @@ import {
   createPurchaseOrderFormSchema,
 } from "../schemas/inventory-purchase-order-schema";
 import type {
+  PurchaseOrderDetail,
   PurchaseOrderFormMessages,
   PurchaseOrderFormValues,
 } from "../schemas/inventory-purchase-order-schema";
@@ -60,10 +64,28 @@ import {
   INVENTORY_PURCHASE_ORDERS_PATH,
   createPurchaseOrder,
   getCreatePurchaseOrderErrorStatus,
+  getPurchaseOrderPath,
+  getUpdatePurchaseOrderErrorStatus,
+  updatePurchaseOrder,
 } from "../services/inventory-purchase-order-service";
+
+type PurchaseOrderFormMode = "create" | "edit" | "view";
 
 type PurchaseOrderFormProps = {
   dictionary: InventoryDictionary["purchaseOrders"];
+  /**
+   * `create` (default) builds a new draft; `edit` patches a draft order's
+   * header fields and replaces its lines; `view` renders the exact same
+   * shape with every input locked and no submit.
+   */
+  mode?: PurchaseOrderFormMode;
+  /** The order the edit PATCH addresses (edit mode only). */
+  purchaseOrderId?: string;
+  /**
+   * The by-id read that hydrates the edit/view form. The dialog gates the
+   * form on it, so it is always present by the time the form mounts.
+   */
+  detail?: PurchaseOrderDetail | null;
   onSuccess?: () => void;
   /**
    * When hosted in the dialog the form fills the dialog height: the fields
@@ -101,17 +123,53 @@ const EMPTY_LINE: PurchaseOrderFormValues["lines"][number] = {
   unitCost: "",
 };
 
+const EMPTY_FORM_VALUES: PurchaseOrderFormValues = {
+  supplierId: "",
+  expectedAt: "",
+  reference: "",
+  lines: [{ ...EMPTY_LINE }],
+};
+
 /**
- * The create-only purchase order form — the engine has no update route, so
- * the order is fixed once created. The supplier select reads the shared
- * suppliers cache; only active suppliers are offered (deactivated suppliers
- * are not selectable on new orders). Line units follow the picked
- * ingredient: its base unit plus every declared conversion toward it, and
- * the per-line cost parses into integer minor units of the workspace
- * currency.
+ * Hydrates the edit/view form from the by-id read. The expected date
+ * round-trips through plain `date-fns` in local time (the stored instant is
+ * a local midnight, and slicing the ISO string would read the UTC date);
+ * the per-line cost comes back into an input string through
+ * `minorUnitsToInputString`.
+ */
+function toFormValues(
+  detail: PurchaseOrderDetail,
+  minorUnits: number
+): PurchaseOrderFormValues {
+  return {
+    supplierId: detail.supplierId,
+    expectedAt: detail.expectedAt
+      ? format(parseISO(detail.expectedAt), "yyyy-MM-dd")
+      : "",
+    reference: detail.reference ?? "",
+    lines: detail.lines.map((line) => ({
+      ingredientId: line.ingredientId,
+      quantity: String(line.quantity),
+      unit: line.unit,
+      unitCost: minorUnitsToInputString(line.unitCost, minorUnits),
+    })),
+  };
+}
+
+/**
+ * The purchase order form shared by all three dialog modes. `create`
+ * offers only active suppliers (deactivated suppliers are not selectable on
+ * new orders — the deactivate dialog states exactly that); `edit`/`view`
+ * offer every supplier so a deactivated one on an existing order still
+ * resolves. Line units follow the picked ingredient: its base unit plus
+ * every declared conversion toward it, and the per-line cost parses into
+ * integer minor units of the workspace currency.
  */
 function PurchaseOrderForm({
   dictionary,
+  mode = "create",
+  purchaseOrderId,
+  detail = null,
   onSuccess,
   className,
   ...props
@@ -119,9 +177,10 @@ function PurchaseOrderForm({
   const queryClient = useQueryClient();
   const formDictionary = dictionary.form;
   const { activeWorkspace } = useActiveWorkspace();
-  // The create body's costs are integer minor units; the fallback only
-  // covers the instant before the workspace context resolves.
+  // The body's costs are integer minor units; the fallback only covers the
+  // instant before the workspace context resolves.
   const minorUnits = activeWorkspace?.minorUnits ?? 2;
+  const isView = mode === "view";
 
   const schema = React.useMemo(
     () =>
@@ -134,12 +193,7 @@ function PurchaseOrderForm({
 
   const form = useForm<PurchaseOrderFormValues>({
     resolver: zodResolver(schema),
-    defaultValues: {
-      supplierId: "",
-      expectedAt: "",
-      reference: "",
-      lines: [{ ...EMPTY_LINE }],
-    },
+    defaultValues: detail ? toFormValues(detail, minorUnits) : EMPTY_FORM_VALUES,
   });
 
   const { fields, append, remove } = useFieldArray({
@@ -152,11 +206,15 @@ function PurchaseOrderForm({
     queryFn: getSuppliers,
   });
 
-  // Deactivated suppliers are not selectable on new orders — the
-  // deactivate dialog states exactly that.
-  const suppliers = (suppliersQuery.data?.suppliers ?? []).filter(
-    (supplier) => supplier.isActive
-  );
+  // Only active suppliers are selectable on new orders; an existing order
+  // may carry a deactivated one, so edit/view keep them selectable.
+  const selectableSuppliers = React.useMemo(() => {
+    const suppliers = suppliersQuery.data?.suppliers ?? [];
+
+    return mode === "create"
+      ? suppliers.filter((supplier) => supplier.isActive)
+      : suppliers;
+  }, [suppliersQuery.data, mode]);
 
   const ingredientsQuery = useQuery({
     queryKey: [INVENTORY_INGREDIENTS_PATH],
@@ -192,19 +250,34 @@ function PurchaseOrderForm({
         })),
       };
 
-      return createPurchaseOrder(body);
+      // Edit always sends the lines: the engine replaces the set wholesale
+      // and treats an unchanged set as a no-change patch (no audit row).
+      return mode === "edit" && purchaseOrderId
+        ? updatePurchaseOrder(purchaseOrderId, body)
+        : createPurchaseOrder(body);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({
         queryKey: [INVENTORY_PURCHASE_ORDERS_PATH],
       });
 
-      toast.success(dictionary.toasts.created);
+      if (mode === "edit" && purchaseOrderId) {
+        queryClient.invalidateQueries({
+          queryKey: [getPurchaseOrderPath(purchaseOrderId)],
+        });
+
+        toast.success(dictionary.toasts.updated);
+      } else {
+        toast.success(dictionary.toasts.created);
+      }
 
       onSuccess?.();
     },
     onError: (error) => {
-      const status = getCreatePurchaseOrderErrorStatus(error);
+      const status =
+        mode === "edit"
+          ? getUpdatePurchaseOrderErrorStatus(error)
+          : getCreatePurchaseOrderErrorStatus(error);
 
       if (status === 409) {
         toast.error(dictionary.toasts.errors.conflict);
@@ -235,11 +308,13 @@ function PurchaseOrderForm({
 
   const supplierItems = React.useMemo(
     () =>
-      suppliers.map((supplier) => ({
+      selectableSuppliers.map((supplier) => ({
         value: supplier.id,
-        label: supplier.name,
+        label: supplier.isActive
+          ? supplier.name
+          : `${supplier.name} (${dictionary.archivedLabel})`,
       })),
-    [suppliers]
+    [selectableSuppliers, dictionary.archivedLabel]
   );
 
   const ingredientItems = React.useMemo(
@@ -277,7 +352,7 @@ function PurchaseOrderForm({
                   items={supplierItems}
                   value={field.value}
                   onValueChange={(value) => field.onChange(value ?? "")}
-                  disabled={mutation.isPending || suppliersQuery.isPending}
+                  disabled={isView || mutation.isPending || suppliersQuery.isPending}
                 >
                   <SelectTrigger
                     id="purchase-order-supplier"
@@ -305,7 +380,7 @@ function PurchaseOrderForm({
             label={formDictionary.expectedAt.label}
             placeholder={formDictionary.expectedAt.placeholder}
             clearLabel={formDictionary.expectedAt.clear}
-            disabled={mutation.isPending}
+            disabled={isView || mutation.isPending}
           />
         </div>
         <Field data-invalid={isReferenceInvalid ? "" : undefined}>
@@ -321,7 +396,7 @@ function PurchaseOrderForm({
                 placeholder={formDictionary.reference.placeholder}
                 maxLength={100}
                 aria-invalid={isReferenceInvalid}
-                disabled={mutation.isPending}
+                disabled={isView || mutation.isPending}
                 {...field}
               />
             )}
@@ -342,6 +417,7 @@ function PurchaseOrderForm({
                 ingredients={ingredients}
                 conversions={conversions}
                 dictionary={formDictionary}
+                isLocked={isView}
                 isPending={mutation.isPending}
                 onRemove={() => remove(index)}
               />
@@ -354,29 +430,35 @@ function PurchaseOrderForm({
               ]}
             />
           ) : null}
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            className="self-start"
-            disabled={mutation.isPending}
-            onClick={() => append({ ...EMPTY_LINE })}
-          >
-            <PlusIcon />
-            {formDictionary.lines.add}
-          </Button>
+          {!isView ? (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="self-start"
+              disabled={mutation.isPending}
+              onClick={() => append({ ...EMPTY_LINE })}
+            >
+              <PlusIcon />
+              {formDictionary.lines.add}
+            </Button>
+          ) : null}
         </Field>
       </FieldGroup>
-      <DialogFooter className="shrink-0 border-t p-2">
-        <Button
-          type="submit"
-          className="sm:min-w-32"
-          disabled={mutation.isPending || !isDirty}
-        >
-          {mutation.isPending ? <Spinner /> : null}
-          {formDictionary.submitLabel}
-        </Button>
-      </DialogFooter>
+      {mode !== "view" ? (
+        <DialogFooter className="shrink-0 border-t p-2">
+          <Button
+            type="submit"
+            className="sm:min-w-32"
+            disabled={mutation.isPending || !isDirty}
+          >
+            {mutation.isPending ? <Spinner /> : null}
+            {mode === "edit"
+              ? formDictionary.submitEditLabel
+              : formDictionary.submitLabel}
+          </Button>
+        </DialogFooter>
+      ) : null}
     </form>
   );
 }
@@ -487,6 +569,7 @@ function PurchaseOrderLineRow({
   ingredients,
   conversions,
   dictionary,
+  isLocked,
   isPending,
   onRemove,
 }: {
@@ -496,32 +579,41 @@ function PurchaseOrderLineRow({
   ingredients: Array<{ id: string; baseUnit: string }> | null;
   conversions: Array<{ fromUnit: string; toUnit: string }> | null;
   dictionary: InventoryDictionary["purchaseOrders"]["form"];
+  /** View mode: every control is locked and the remove button is hidden. */
+  isLocked: boolean;
   isPending: boolean;
   onRemove: () => void;
 }) {
   const lineError = form.formState.errors.lines?.[index];
 
   return (
-    <div className="relative rounded-md border p-3 pe-10">
-      <div className="absolute end-2 top-2">
-        <Tooltip>
-          <TooltipTrigger
-            render={
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon-sm"
-                aria-label={dictionary.lines.remove}
-                disabled={isPending}
-                onClick={onRemove}
-              />
-            }
-          >
-            <Trash2Icon />
-          </TooltipTrigger>
-          <TooltipContent>{dictionary.lines.remove}</TooltipContent>
-        </Tooltip>
-      </div>
+    <div
+      className={cn(
+        "relative rounded-md border p-3",
+        !isLocked && "pe-10"
+      )}
+    >
+      {!isLocked ? (
+        <div className="absolute end-2 top-2">
+          <Tooltip>
+            <TooltipTrigger
+              render={
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon-sm"
+                  aria-label={dictionary.lines.remove}
+                  disabled={isPending}
+                  onClick={onRemove}
+                />
+              }
+            >
+              <Trash2Icon />
+            </TooltipTrigger>
+            <TooltipContent>{dictionary.lines.remove}</TooltipContent>
+          </Tooltip>
+        </div>
+      ) : null}
       <div className="grid gap-3 sm:grid-cols-2">
         <Field data-invalid={lineError?.ingredientId ? "" : undefined}>
           <FieldLabel htmlFor={`purchase-order-line-${index}-ingredient`}>
@@ -547,7 +639,7 @@ function PurchaseOrderLineRow({
                     form.setValue(`lines.${index}.unit`, ingredient.baseUnit);
                   }
                 }}
-                disabled={isPending}
+                disabled={isLocked || isPending}
               >
                 <SelectTrigger
                   id={`purchase-order-line-${index}-ingredient`}
@@ -597,7 +689,7 @@ function PurchaseOrderLineRow({
                   items={lineUnitOptions}
                   value={lineField.value}
                   onValueChange={(value) => lineField.onChange(value ?? "")}
-                  disabled={isPending || lineUnitOptions.length === 0}
+                  disabled={isLocked || isPending || lineUnitOptions.length === 0}
                 >
                   <SelectTrigger
                     id={`purchase-order-line-${index}-unit`}
@@ -635,7 +727,7 @@ function PurchaseOrderLineRow({
                 inputMode="decimal"
                 className="tabular-nums"
                 aria-invalid={Boolean(lineError?.quantity)}
-                disabled={isPending}
+                disabled={isLocked || isPending}
                 {...field}
               />
             )}
@@ -658,7 +750,7 @@ function PurchaseOrderLineRow({
                 inputMode="decimal"
                 className="tabular-nums"
                 aria-invalid={Boolean(lineError?.unitCost)}
-                disabled={isPending}
+                disabled={isLocked || isPending}
                 {...field}
               />
             )}
@@ -675,9 +767,8 @@ function PurchaseOrderLineRow({
 }
 
 /**
- * The create-only purchase order form — the engine has no update route, so
- * an order is fixed at creation and only moves through its lifecycle
- * transitions.
+ * The purchase order form, shared by the create/edit/view dialog modes —
+ * `create` builds a draft, `edit` patches one, `view` locks every input.
  */
 export { PurchaseOrderForm };
-export type { PurchaseOrderFormProps };
+export type { PurchaseOrderFormMode, PurchaseOrderFormProps };

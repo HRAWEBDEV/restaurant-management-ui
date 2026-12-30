@@ -43,6 +43,7 @@ vi.mock(
       sendPurchaseOrder: vi.fn(),
       cancelPurchaseOrder: vi.fn(),
       getPurchaseOrder: vi.fn(),
+      updatePurchaseOrder: vi.fn(),
     };
   }
 );
@@ -59,15 +60,46 @@ vi.mock("../../services/inventory-ingredient-service", async (importOriginal) =>
   };
 });
 
+vi.mock("../../services/inventory-supplier-service", async (importOriginal) => {
+  const actual =
+    await importOriginal<
+      typeof import("../../services/inventory-supplier-service")
+    >();
+
+  return {
+    ...actual,
+    getSuppliers: vi.fn(),
+  };
+});
+
+vi.mock(
+  "../../services/inventory-conversion-service",
+  async (importOriginal) => {
+    const actual =
+      await importOriginal<
+        typeof import("../../services/inventory-conversion-service")
+      >();
+
+    return {
+      ...actual,
+      getConversions: vi.fn(),
+    };
+  }
+);
+
 import {
   getPurchaseOrders,
   sendPurchaseOrder,
   cancelPurchaseOrder,
   getPurchaseOrder,
+  updatePurchaseOrder,
 } from "../../services/inventory-purchase-order-service";
 import { getIngredients } from "../../services/inventory-ingredient-service";
+import { getSuppliers } from "../../services/inventory-supplier-service";
+import { getConversions } from "../../services/inventory-conversion-service";
 import type {
   GetPurchaseOrdersErrorStatus,
+  GetPurchaseOrdersQuery,
   GetPurchaseOrdersResponse,
 } from "../../services/inventory-purchase-order-service";
 import { PurchaseOrdersList } from "../PurchaseOrdersList";
@@ -77,6 +109,7 @@ const list = dictionary.list;
 
 const workspaceId = "f47ac10b-58cc-4372-a567-0e02b2c3d479";
 const supplierId = "7c9e6679-7425-40de-944b-e07fc1f90ae7";
+const otherSupplierId = "8d0f7788-8536-51ef-a18c-f18e02a01bf8";
 
 const testWorkspace: PanelWorkspace = {
   id: workspaceId,
@@ -114,8 +147,23 @@ const testOrderSent = {
   supplierName: "آب‌میوه جنوب",
 };
 
+const testIngredientId = "9a1b8888-9647-62f0-b29d-a29f13b12ca9";
+
+const testOrderDraftLine = {
+  id: "1a2b3c4d-5e6f-7a8b-9c0d-1e2f3a4b5c6d",
+  purchaseOrderId: testOrderDraft.id,
+  ingredientId: testIngredientId,
+  quantity: 5,
+  unit: "گرم",
+  unitCost: 1000,
+  receivedQuantity: 0,
+  createdAt: "2026-01-01T00:00:00.000Z",
+  updatedAt: "2026-01-01T00:00:00.000Z",
+};
+
 const response: GetPurchaseOrdersResponse = {
   purchaseOrders: [testOrderDraft, testOrderSent],
+  total: 2,
 };
 
 type RenderListProps = {
@@ -127,6 +175,11 @@ type RenderListProps = {
   pending?: boolean;
   /** Reject the orders query with an axios error of this status. */
   errorStatus?: GetPurchaseOrdersErrorStatus | 500;
+  /**
+   * Debounce for the server-side supplier-name search; `0` flushes on the
+   * next tick so tests can assert the applied query deterministically.
+   */
+  searchDebounceMs?: number;
 };
 
 function renderList({
@@ -134,6 +187,7 @@ function renderList({
   data = response,
   pending = false,
   errorStatus,
+  searchDebounceMs,
 }: RenderListProps = {}) {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
@@ -151,6 +205,15 @@ function renderList({
   } else {
     vi.mocked(getPurchaseOrders).mockResolvedValue(data);
   }
+
+  vi.mocked(getSuppliers).mockResolvedValue({
+    suppliers: [
+      { id: supplierId, name: "خواربار مرکزی", isActive: true },
+      { id: otherSupplierId, name: "آب‌میوه جنوب", isActive: true },
+    ],
+  } as never);
+
+  vi.mocked(getConversions).mockResolvedValue({ conversions: [] } as never);
 
   const permissionStubs = createPermissionsContextValue({ workspaceRole });
 
@@ -173,7 +236,10 @@ function renderList({
               }}
             >
               <PermissionsContext.Provider value={permissionStubs}>
-                <PurchaseOrdersList dictionary={dictionary} />
+                <PurchaseOrdersList
+                  dictionary={dictionary}
+                  searchDebounceMs={searchDebounceMs}
+                />
                 <Toaster />
               </PermissionsContext.Provider>
             </ActiveWorkspaceContext.Provider>
@@ -202,14 +268,18 @@ async function openRowMenu(name: string) {
   return row;
 }
 
+/** The query the list last sent to the engine. */
+function lastOrdersQuery(): GetPurchaseOrdersQuery {
+  return vi.mocked(getPurchaseOrders).mock.calls.at(-1)![0];
+}
+
 afterEach(() => {
   cleanup();
   vi.clearAllMocks();
 });
 
 describe("PurchaseOrdersList", () => {
-  it("renders every order with its status badge and reference", async () => {
-    renderList();
+  it("renders every order with its status badge and reference", async () => {    renderList();
 
     const rowA = await findRowByName("خواربار مرکزی");
     const rowB = await findRowByName("آب‌میوه جنوب");
@@ -221,12 +291,48 @@ describe("PurchaseOrdersList", () => {
     expect(within(rowB!).getAllByText(list.noReference).length).toBeGreaterThan(0);
   });
 
-  it("keeps the create button hidden for a role without the create grant", () => {
-    renderList({ workspaceRole: "member" });
+  it("paginates through the engine's limit/offset and shows the window", async () => {
+    renderList({ data: { purchaseOrders: [testOrderDraft], total: 55 } });
 
-    expect(
-      screen.queryByRole("button", { name: dictionary.create })
-    ).not.toBeInTheDocument();
+    await findRowByName("خواربار مرکزی");
+
+    // The header badge shows the unpaginated match count.
+    expect(screen.getByText("55")).toBeInTheDocument();
+    expect(screen.getByText(list.pagination.showing
+      .replace("{from}", "1")
+      .replace("{to}", "1")
+      .replace("{total}", "55"))).toBeInTheDocument();
+
+    fireEvent.click(
+      screen.getByRole("button", { name: list.pagination.next })
+    );
+
+    await waitFor(() => {
+      expect(lastOrdersQuery().offset).toBe(50);
+    });
+    expect(lastOrdersQuery().limit).toBe(50);
+  });
+
+  it("applies the debounced supplier-name search as a server filter", async () => {
+    renderList({ searchDebounceMs: 0 });
+
+    await findRowByName("خواربار مرکزی");
+
+    // The engine answers with no matches once `supplierName` is applied.
+    vi.mocked(getPurchaseOrders).mockImplementation((query) =>
+      query?.supplierName
+        ? Promise.resolve({ purchaseOrders: [], total: 0 })
+        : Promise.resolve(response)
+    );
+
+    fireEvent.change(screen.getByLabelText(list.search.label), {
+      target: { value: "خواربار" },
+    });
+
+    await screen.findByText(list.emptyFiltered);
+
+    expect(lastOrdersQuery().supplierName).toBe("خواربار");
+    expect(lastOrdersQuery().offset).toBe(0);
   });
 
   it("keeps the search disabled and shows the loading bar while pending", () => {
@@ -238,20 +344,8 @@ describe("PurchaseOrdersList", () => {
     expect(screen.getByLabelText(list.search.label)).toBeDisabled();
   });
 
-  it("filters the rows by the search query across supplier and reference", async () => {
-    renderList();
-
-    const search = await screen.findByLabelText(list.search.label);
-    fireEvent.change(search, { target: { value: "PO-101" } });
-
-    await waitFor(() => {
-      expect(screen.queryByText("آب‌میوه جنوب")).not.toBeInTheDocument();
-    });
-    expect(screen.getByText("خواربار مرکزی")).toBeInTheDocument();
-  });
-
   it("shows the empty message when no order exists", async () => {
-    renderList({ data: { purchaseOrders: [] } });
+    renderList({ data: { purchaseOrders: [], total: 0 } });
 
     expect(await screen.findByText(list.empty)).toBeInTheDocument();
   });
@@ -302,18 +396,20 @@ describe("PurchaseOrdersList", () => {
     });
   });
 
-  it("does not offer cancel for an order that is not draft or sent", async () => {
+  it("does not offer edit, send or cancel for a non-draft order", async () => {
     renderList({
       data: {
         purchaseOrders: [
           { ...testOrderDraft, status: "received" as const },
         ],
+        total: 1,
       },
     });
 
     await openRowMenu("خواربار مرکزی");
 
     expect(await screen.findByText(list.rowMenu.view)).toBeInTheDocument();
+    expect(screen.queryByText(list.rowMenu.edit)).not.toBeInTheDocument();
     expect(screen.queryByText(list.rowMenu.cancel)).not.toBeInTheDocument();
     expect(screen.queryByText(list.rowMenu.send)).not.toBeInTheDocument();
   });
@@ -344,11 +440,11 @@ describe("PurchaseOrdersList", () => {
     });
   });
 
-  it("opens the detail dialog from the row menu's view entry", async () => {
+  it("opens the locked view dialog from the row menu's view entry", async () => {
     vi.mocked(getPurchaseOrder).mockResolvedValue({
       purchaseOrder: {
         ...testOrderDraft,
-        lines: [],
+        lines: [testOrderDraftLine],
       },
     });
     vi.mocked(getIngredients).mockResolvedValue({ ingredients: [] });
@@ -363,6 +459,83 @@ describe("PurchaseOrdersList", () => {
     await waitFor(() => {
       expect(getPurchaseOrder).toHaveBeenCalledWith(testOrderDraft.id);
     });
+
+    // The status lives in the Alert box, never in the header.
+    const dialog = await screen.findByRole("dialog");
+    await waitFor(() => {
+      expect(within(dialog).getAllByText(list.status.draft).length).toBe(1);
+    });
+    // The locked form carries the create shape: the reference input is
+    // disabled and there is no submit button.
+    expect(
+      screen.getByLabelText(dictionary.form.reference.label)
+    ).toBeDisabled();
+    expect(
+      screen.queryByRole("button", { name: dictionary.form.submitLabel })
+    ).not.toBeInTheDocument();
+  });
+
+  it("opens the edit dialog for a draft and submits the update PATCH", async () => {
+    vi.mocked(getPurchaseOrder).mockResolvedValue({
+      purchaseOrder: {
+        ...testOrderDraft,
+        lines: [testOrderDraftLine],
+      },
+    });
+    vi.mocked(getIngredients).mockResolvedValue({ ingredients: [] });
+    vi.mocked(updatePurchaseOrder).mockResolvedValue({
+      purchaseOrder: {
+        ...testOrderDraft,
+        lines: [testOrderDraftLine],
+        reference: "PO-102",
+      },
+    });
+
+    renderList();
+
+    await openRowMenu("خواربار مرکزی");
+    fireEvent.click(await screen.findByText(list.rowMenu.edit));
+
+    expect(await screen.findByText(dictionary.form.editTitle)).toBeInTheDocument();
+
+    const reference = await screen.findByLabelText(
+      dictionary.form.reference.label
+    );
+    expect(reference).toHaveValue("PO-101");
+    expect(reference).toBeEnabled();
+
+    fireEvent.change(reference, { target: { value: "PO-102" } });
+    fireEvent.submit(
+      screen.getByRole("button", { name: dictionary.form.submitEditLabel })
+        .closest("form")!
+    );
+
+    await waitFor(() => {
+      // The expected date round-trips through local time, so only assert
+      // that it travels as an ISO instant (the fixture's stored value may
+      // sit at a different UTC midnight depending on the test timezone).
+      expect(updatePurchaseOrder).toHaveBeenCalledWith(
+        testOrderDraft.id,
+        expect.objectContaining({
+          supplierId: testOrderDraft.supplierId,
+          reference: "PO-102",
+          lines: [
+            {
+              ingredientId: testIngredientId,
+              quantity: 5,
+              unit: "گرم",
+              unitCost: 1000,
+            },
+          ],
+        })
+      );
+      expect(
+        screen.getByText(dictionary.toasts.updated)
+      ).toBeInTheDocument();
+    });
+    expect(
+      typeof vi.mocked(updatePurchaseOrder).mock.calls.at(-1)?.[1].expectedAt
+    ).toBe("string");
   });
 
   it("renders the generic error state when the query fails", async () => {

@@ -1,15 +1,18 @@
 import { isAxiosError } from "axios";
 import { z } from "zod";
 
+import type {
+  CreatePurchaseOrderBody,
+  PurchaseOrderStatus,
+  ReceivePurchaseOrderBody,
+  UpdatePurchaseOrderBody,
+} from "../schemas/inventory-purchase-order-schema";
 import {
   createPurchaseOrderBodySchema,
   purchaseOrderDetailSchema,
   purchaseOrderSummarySchema,
   receivePurchaseOrderBodySchema,
-} from "../schemas/inventory-purchase-order-schema";
-import type {
-  CreatePurchaseOrderBody,
-  ReceivePurchaseOrderBody,
+  updatePurchaseOrderBodySchema,
 } from "../schemas/inventory-purchase-order-schema";
 import type { ApiJsonResponse } from "@/api-spec/api-operations";
 import { api } from "@/utils/axios";
@@ -17,10 +20,11 @@ import { api } from "@/utils/axios";
 /**
  * Workspace-scoped purchase orders. Every call carries the tenant headers
  * injected by the axios interceptor (x-organization-id / x-workspace-id
- * from the active workspace). The list returns summaries only — lines ride
- * on the by-id read, keyed per order under the list path. There is no
- * update route: an order is fixed at creation and only moves through the
- * lifecycle transitions (send / receive / close / cancel).
+ * from the active workspace). The list returns a paginated page of
+ * summaries only — lines ride on the by-id read, keyed per order under the
+ * list path. A draft can still be edited through the update PATCH; after
+ * that the order only moves through the lifecycle transitions (send /
+ * receive / close / cancel).
  */
 const INVENTORY_PURCHASE_ORDERS_PATH =
   "/v1/workspace/inventory/purchase-orders";
@@ -30,8 +34,25 @@ function getPurchaseOrderPath(purchaseOrderId: string): string {
   return `${INVENTORY_PURCHASE_ORDERS_PATH}/${purchaseOrderId}`;
 }
 
+/**
+ * The list's server filters and page, mirroring the engine's query
+ * parameters. `expectedFrom`/`expectedTo` travel as ISO instants; the
+ * empty-value fields are dropped by axios (never serialized).
+ */
+type GetPurchaseOrdersQuery = {
+  status?: PurchaseOrderStatus;
+  supplierId?: string;
+  supplierName?: string;
+  expectedFrom?: string;
+  expectedTo?: string;
+  limit: number;
+  offset: number;
+};
+
 const purchaseOrdersResponseSchema = z.object({
   purchaseOrders: z.array(purchaseOrderSummarySchema),
+  // The unpaginated match count, for page math on the client.
+  total: z.number().int().min(0),
 });
 
 const purchaseOrderResponseSchema = z.object({
@@ -46,6 +67,9 @@ type GetPurchaseOrdersResponse = ApiJsonResponse<"getPurchaseOrders">;
 type CreatePurchaseOrderResponse = ApiJsonResponse<
   "createPurchaseOrder",
   201
+>;
+type UpdatePurchaseOrderResponse = ApiJsonResponse<
+  "updatePurchaseOrder"
 >;
 type GetPurchaseOrderResponse = ApiJsonResponse<"getPurchaseOrder">;
 type SendPurchaseOrderResponse = ApiJsonResponse<"sendPurchaseOrder">;
@@ -76,6 +100,28 @@ type CreatePurchaseOrderErrorStatus = 400 | 401 | 403 | 404 | 409;
 function getCreatePurchaseOrderErrorStatus(
   error: unknown
 ): CreatePurchaseOrderErrorStatus | null {
+  if (!isAxiosError(error)) return null;
+
+  const status = error.response?.status;
+
+  if (
+    status === 400 ||
+    status === 401 ||
+    status === 403 ||
+    status === 404 ||
+    status === 409
+  ) {
+    return status;
+  }
+
+  return null;
+}
+
+type UpdatePurchaseOrderErrorStatus = 400 | 401 | 403 | 404 | 409;
+
+function getUpdatePurchaseOrderErrorStatus(
+  error: unknown
+): UpdatePurchaseOrderErrorStatus | null {
   if (!isAxiosError(error)) return null;
 
   const status = error.response?.status;
@@ -137,11 +183,17 @@ function getTransitionPurchaseOrderErrorStatus(
 }
 
 /**
- * Lists the workspace's purchase orders, newest first, with supplier
- * names — no lines.
+ * Lists a page of the workspace's purchase orders, newest first, with
+ * supplier names — no lines. `total` is the unpaginated match count; the
+ * empty-value query fields are dropped by axios, so an unset filter never
+ * reaches the wire.
  */
-async function getPurchaseOrders(): Promise<GetPurchaseOrdersResponse> {
-  const { data } = await api.get(INVENTORY_PURCHASE_ORDERS_PATH);
+async function getPurchaseOrders(
+  query: GetPurchaseOrdersQuery
+): Promise<GetPurchaseOrdersResponse> {
+  const { data } = await api.get(INVENTORY_PURCHASE_ORDERS_PATH, {
+    params: query,
+  });
 
   return purchaseOrdersResponseSchema.parse(data);
 }
@@ -157,6 +209,24 @@ async function createPurchaseOrder(
   const body = createPurchaseOrderBodySchema.parse(input);
 
   const { data } = await api.post(INVENTORY_PURCHASE_ORDERS_PATH, body);
+
+  return purchaseOrderResponseSchema.parse(data);
+}
+
+/**
+ * Edits a draft purchase order: the header fields, and the lines when
+ * `lines` is present (replaced wholesale under create's validation). 409
+ * covers a non-draft order, a duplicate line ingredient and a missing
+ * conversion; 404 is an unknown order, supplier or ingredient in this
+ * workspace.
+ */
+async function updatePurchaseOrder(
+  purchaseOrderId: string,
+  input: UpdatePurchaseOrderBody
+): Promise<UpdatePurchaseOrderResponse> {
+  const body = updatePurchaseOrderBodySchema.parse(input);
+
+  const { data } = await api.patch(getPurchaseOrderPath(purchaseOrderId), body);
 
   return purchaseOrderResponseSchema.parse(data);
 }
@@ -243,10 +313,14 @@ export type {
   GetPurchaseOrderErrorStatus,
   GetPurchaseOrderResponse,
   GetPurchaseOrdersErrorStatus,
+  GetPurchaseOrdersQuery,
   GetPurchaseOrdersResponse,
   ReceivePurchaseOrderResponse,
   SendPurchaseOrderResponse,
   TransitionPurchaseOrderErrorStatus,
+  UpdatePurchaseOrderBody,
+  UpdatePurchaseOrderErrorStatus,
+  UpdatePurchaseOrderResponse,
 };
 export {
   INVENTORY_PURCHASE_ORDERS_PATH,
@@ -260,9 +334,11 @@ export {
   getPurchaseOrders,
   getPurchaseOrdersErrorStatus,
   getTransitionPurchaseOrderErrorStatus,
+  getUpdatePurchaseOrderErrorStatus,
   purchaseOrderResponseSchema,
   purchaseOrdersResponseSchema,
   receivePurchaseOrder,
   sendPurchaseOrder,
   transitionResponseSchema,
+  updatePurchaseOrder,
 };

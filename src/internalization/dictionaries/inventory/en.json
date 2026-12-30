@@ -589,7 +589,29 @@
       "pinToEnd": "Pin to end",
       "unpin": "Unpin",
       "search": {
-        "label": "Search purchase orders"
+        "label": "Search supplier names",
+        "notFound": "No matches"
+      },
+      "supplierFilter": {
+        "label": "Supplier",
+        "all": "All suppliers"
+      },
+      "statusFilter": {
+        "label": "Status",
+        "all": "All statuses"
+      },
+      "expectedFrom": {
+        "label": "Expected from"
+      },
+      "expectedTo": {
+        "label": "Expected to"
+      },
+      "pagination": {
+        "showing": "{from} to {to} of {total} orders",
+        "first": "First page",
+        "previous": "Previous page",
+        "next": "Next page",
+        "last": "Last page"
       },
       "empty": "No purchase orders yet.",
       "emptyFiltered": "No purchase orders match these filters.",
@@ -604,6 +626,7 @@
       "rowMenu": {
         "label": "Purchase order actions",
         "view": "View",
+        "edit": "Edit",
         "send": "Send to supplier",
         "receive": "Record received",
         "close": "Close order",
@@ -613,6 +636,11 @@
     },
     "form": {
       "createTitle": "New purchase order",
+      "editTitle": "Edit purchase order",
+      "statusAlert": {
+        "edit": "Only draft orders can be edited — cancel a sent order and create a new one instead.",
+        "view": "This order is read-only; change its status from the actions below."
+      },
       "supplier": {
         "label": "Supplier"
       },
@@ -638,6 +666,7 @@
       },
       "unitCostHint": "Cost per unit, in the workspace currency",
       "submitLabel": "Create",
+      "submitEditLabel": "Save",
       "messages": {
         "supplierRequired": "Picking a supplier is required.",
         "linesMin": "At least one order line with a valid quantity is required.",
@@ -701,6 +730,7 @@
     },
     "toasts": {
       "created": "Purchase order created.",
+      "updated": "Purchase order updated.",
       "sent": "Purchase order sent.",
       "received": "Goods received recorded.",
       "closed": "Purchase order closed.",

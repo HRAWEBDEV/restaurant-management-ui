@@ -1412,7 +1412,7 @@ export interface paths {
         };
         /**
          * List the active workspace's purchase orders
-         * @description Returns the workspace's purchase orders, newest first, with their supplier names. Lines are not included — the by-id read carries them. Requires membership of the workspace's organization and inventory:read.
+         * @description Returns a page of the workspace's purchase orders, newest first, with their supplier names (total is the unpaginated match count; limit is capped at 100 and defaults to 50). Optionally narrowed by status, supplier (exact supplierId, or a case-insensitive supplierName substring), and an expected-delivery window (expectedFrom / expectedTo). Lines are not included — the by-id read carries them. Requires membership of the workspace's organization and inventory:read.
          */
         get: operations["getPurchaseOrders"];
         put?: never;
@@ -1444,7 +1444,11 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        patch?: never;
+        /**
+         * Update a draft purchase order
+         * @description Edits a draft purchase order: the supplier, expectedAt, and reference header fields, and optionally the lines (when lines is present they are replaced wholesale, under the same validation as creation — workspace ingredients, at most one line per ingredient, declared unit conversion). Only a draft can be edited — once sent the supplier holds the document, so any other status is rejected as a conflict (cancel it and create a new order instead). A no-change request returns the current row without writing anything. A purchase_order.updated audit row and an inventory.purchase_order.updated event are written on the same transaction. Requires inventory:purchase:update.
+         */
+        patch: operations["updatePurchaseOrder"];
         trace?: never;
     };
     "/api/v1/workspace/inventory/purchase-orders/{purchaseOrderId}/send": {
@@ -11774,7 +11778,15 @@ export interface operations {
     };
     getPurchaseOrders: {
         parameters: {
-            query?: never;
+            query?: {
+                status?: "draft" | "sent" | "received" | "closed" | "cancelled";
+                supplierId?: string;
+                supplierName?: string;
+                expectedFrom?: string | null;
+                expectedTo?: string | null;
+                limit?: number;
+                offset?: number | null;
+            };
             header: {
                 /** @description Active organization for this request; membership and permissions are resolved from it. */
                 "x-organization-id": string;
@@ -11786,7 +11798,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description The workspace's purchase orders, newest first */
+            /** @description The workspace's purchase orders, newest first, with the total */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -11813,6 +11825,20 @@ export interface operations {
                             updatedAt: string;
                             supplierName: string;
                         }[];
+                        total: number;
+                    };
+                };
+            };
+            /** @description Invalid input (an out-of-range limit/offset or a malformed filter) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        code?: string;
+                        description?: string;
                     };
                 };
             };
@@ -12091,6 +12117,152 @@ export interface operations {
             };
             /** @description No purchase order with that id in the x-workspace-id workspace */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        code?: string;
+                        description?: string;
+                    };
+                };
+            };
+        };
+    };
+    updatePurchaseOrder: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Active organization for this request; membership and permissions are resolved from it. */
+                "x-organization-id": string;
+                /** @description Active workspace for this request; membership and permissions are resolved from it. */
+                "x-workspace-id": string;
+            };
+            path: {
+                purchaseOrderId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: uuid */
+                    supplierId?: string;
+                    /** Format: date-time */
+                    expectedAt?: string | null;
+                    reference?: string | null;
+                    lines?: {
+                        /** Format: uuid */
+                        ingredientId: string;
+                        quantity: number;
+                        unit: string;
+                        unitCost: number;
+                    }[];
+                };
+            };
+        };
+        responses: {
+            /** @description The updated purchase order with its lines (or the unchanged current row) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        purchaseOrder: {
+                            /** Format: uuid */
+                            id: string;
+                            /** Format: uuid */
+                            workspaceId: string;
+                            /** Format: uuid */
+                            supplierId: string;
+                            /** @enum {string} */
+                            status: "draft" | "sent" | "received" | "closed" | "cancelled";
+                            /** Format: date-time */
+                            expectedAt: string | null;
+                            /** Format: date-time */
+                            receivedAt: string | null;
+                            reference: string | null;
+                            /** Format: date-time */
+                            createdAt: string;
+                            /** Format: date-time */
+                            updatedAt: string;
+                            supplierName: string;
+                            lines: {
+                                /** Format: uuid */
+                                id: string;
+                                /** Format: uuid */
+                                purchaseOrderId: string;
+                                /** Format: uuid */
+                                ingredientId: string;
+                                quantity: number;
+                                unit: string;
+                                unitCost: number;
+                                receivedQuantity: number;
+                                /** Format: date-time */
+                                createdAt: string;
+                                /** Format: date-time */
+                                updatedAt: string;
+                            }[];
+                        } | null;
+                    };
+                };
+            };
+            /** @description Invalid input */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        code?: string;
+                        description?: string;
+                    };
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        code?: string;
+                        description?: string;
+                    };
+                };
+            };
+            /** @description Missing or invalid tenant headers, not a member of the organization/workspace, or the caller's roles do not grant inventory:purchase:update */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        code?: string;
+                        description?: string;
+                    };
+                };
+            };
+            /** @description No purchase order with that id in the x-workspace-id workspace, or the supplier/an ingredient is unknown in this workspace */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        code?: string;
+                        description?: string;
+                    };
+                };
+            };
+            /** @description The order is not a draft (only drafts can be edited), a duplicate line ingredient, or a line unit without a declared conversion to the ingredient's base unit */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -19942,7 +20114,7 @@ export interface operations {
                 "application/json": {
                     url: string;
                     /** @default [] */
-                    eventTypes?: ("catalog.category.created" | "catalog.category.updated" | "catalog.category.archived" | "catalog.tax_class.created" | "catalog.tax_class.updated" | "catalog.tax_class.deleted" | "catalog.station.created" | "catalog.station.updated" | "catalog.station.deleted" | "catalog.item.created" | "catalog.item.updated" | "catalog.item.archived" | "catalog.item.sold_out" | "catalog.item.restocked" | "catalog.item_variant.created" | "catalog.item_variant.updated" | "catalog.item_variant.deleted" | "catalog.modifier_group.created" | "catalog.modifier_group.updated" | "catalog.modifier_group.archived" | "catalog.modifier_group.attached" | "catalog.modifier_group.detached" | "catalog.modifier_group.nested" | "catalog.modifier_group.unnested" | "catalog.modifier.created" | "catalog.modifier.updated" | "catalog.modifier.archived" | "catalog.availability_window.created" | "catalog.availability_window.deleted" | "inventory.ingredient.created" | "inventory.ingredient.updated" | "inventory.ingredient.archived" | "inventory.ingredient.deleted" | "inventory.movement.recorded" | "inventory.recipe.created" | "inventory.recipe.updated" | "inventory.modifier_ingredient.updated" | "inventory.supplier.created" | "inventory.supplier.updated" | "inventory.purchase_order.created" | "inventory.purchase_order.sent" | "inventory.purchase_order.received" | "inventory.purchase_order.closed" | "inventory.purchase_order.cancelled" | "inventory.stock_count.created" | "inventory.stock_count.completed" | "floor.section.created" | "floor.section.updated" | "floor.section.archived" | "floor.section.restored" | "floor.table.created" | "floor.table.updated" | "floor.table.archived" | "floor.table.restored" | "floor.table.seated" | "floor.table.state_changed" | "floor.table.merged" | "floor.table.split" | "floor.reservation.created" | "floor.reservation.updated" | "floor.reservation.confirmed" | "floor.reservation.seated" | "floor.reservation.cancelled" | "floor.reservation.no_show" | "floor.reservation.deleted" | "order.created" | "order.updated" | "order.placed" | "order.cancelled" | "order.completed" | "order.item.added" | "order.item.edited" | "order.item.removed" | "order.item.voided" | "order.item.comped" | "order.course.fired" | "order.discount.applied" | "order.check.created" | "order.check.split" | "order.check.merged" | "order.check.updated" | "kitchen.ticket.created" | "kitchen.ticket.updated" | "kitchen.ticket.ready" | "kitchen.ticket.served" | "kitchen.ticket.recalled")[];
+                    eventTypes?: ("catalog.category.created" | "catalog.category.updated" | "catalog.category.archived" | "catalog.tax_class.created" | "catalog.tax_class.updated" | "catalog.tax_class.deleted" | "catalog.station.created" | "catalog.station.updated" | "catalog.station.deleted" | "catalog.item.created" | "catalog.item.updated" | "catalog.item.archived" | "catalog.item.sold_out" | "catalog.item.restocked" | "catalog.item_variant.created" | "catalog.item_variant.updated" | "catalog.item_variant.deleted" | "catalog.modifier_group.created" | "catalog.modifier_group.updated" | "catalog.modifier_group.archived" | "catalog.modifier_group.attached" | "catalog.modifier_group.detached" | "catalog.modifier_group.nested" | "catalog.modifier_group.unnested" | "catalog.modifier.created" | "catalog.modifier.updated" | "catalog.modifier.archived" | "catalog.availability_window.created" | "catalog.availability_window.deleted" | "inventory.ingredient.created" | "inventory.ingredient.updated" | "inventory.ingredient.archived" | "inventory.ingredient.deleted" | "inventory.movement.recorded" | "inventory.recipe.created" | "inventory.recipe.updated" | "inventory.modifier_ingredient.updated" | "inventory.supplier.created" | "inventory.supplier.updated" | "inventory.purchase_order.created" | "inventory.purchase_order.updated" | "inventory.purchase_order.sent" | "inventory.purchase_order.received" | "inventory.purchase_order.closed" | "inventory.purchase_order.cancelled" | "inventory.stock_count.created" | "inventory.stock_count.completed" | "floor.section.created" | "floor.section.updated" | "floor.section.archived" | "floor.section.restored" | "floor.table.created" | "floor.table.updated" | "floor.table.archived" | "floor.table.restored" | "floor.table.seated" | "floor.table.state_changed" | "floor.table.merged" | "floor.table.split" | "floor.reservation.created" | "floor.reservation.updated" | "floor.reservation.confirmed" | "floor.reservation.seated" | "floor.reservation.cancelled" | "floor.reservation.no_show" | "floor.reservation.deleted" | "order.created" | "order.updated" | "order.placed" | "order.cancelled" | "order.completed" | "order.item.added" | "order.item.edited" | "order.item.removed" | "order.item.voided" | "order.item.comped" | "order.course.fired" | "order.discount.applied" | "order.check.created" | "order.check.split" | "order.check.merged" | "order.check.updated" | "kitchen.ticket.created" | "kitchen.ticket.updated" | "kitchen.ticket.ready" | "kitchen.ticket.served" | "kitchen.ticket.recalled")[];
                     isActive?: boolean;
                 };
             };
@@ -20117,7 +20289,7 @@ export interface operations {
             content: {
                 "application/json": {
                     url?: string;
-                    eventTypes?: ("catalog.category.created" | "catalog.category.updated" | "catalog.category.archived" | "catalog.tax_class.created" | "catalog.tax_class.updated" | "catalog.tax_class.deleted" | "catalog.station.created" | "catalog.station.updated" | "catalog.station.deleted" | "catalog.item.created" | "catalog.item.updated" | "catalog.item.archived" | "catalog.item.sold_out" | "catalog.item.restocked" | "catalog.item_variant.created" | "catalog.item_variant.updated" | "catalog.item_variant.deleted" | "catalog.modifier_group.created" | "catalog.modifier_group.updated" | "catalog.modifier_group.archived" | "catalog.modifier_group.attached" | "catalog.modifier_group.detached" | "catalog.modifier_group.nested" | "catalog.modifier_group.unnested" | "catalog.modifier.created" | "catalog.modifier.updated" | "catalog.modifier.archived" | "catalog.availability_window.created" | "catalog.availability_window.deleted" | "inventory.ingredient.created" | "inventory.ingredient.updated" | "inventory.ingredient.archived" | "inventory.ingredient.deleted" | "inventory.movement.recorded" | "inventory.recipe.created" | "inventory.recipe.updated" | "inventory.modifier_ingredient.updated" | "inventory.supplier.created" | "inventory.supplier.updated" | "inventory.purchase_order.created" | "inventory.purchase_order.sent" | "inventory.purchase_order.received" | "inventory.purchase_order.closed" | "inventory.purchase_order.cancelled" | "inventory.stock_count.created" | "inventory.stock_count.completed" | "floor.section.created" | "floor.section.updated" | "floor.section.archived" | "floor.section.restored" | "floor.table.created" | "floor.table.updated" | "floor.table.archived" | "floor.table.restored" | "floor.table.seated" | "floor.table.state_changed" | "floor.table.merged" | "floor.table.split" | "floor.reservation.created" | "floor.reservation.updated" | "floor.reservation.confirmed" | "floor.reservation.seated" | "floor.reservation.cancelled" | "floor.reservation.no_show" | "floor.reservation.deleted" | "order.created" | "order.updated" | "order.placed" | "order.cancelled" | "order.completed" | "order.item.added" | "order.item.edited" | "order.item.removed" | "order.item.voided" | "order.item.comped" | "order.course.fired" | "order.discount.applied" | "order.check.created" | "order.check.split" | "order.check.merged" | "order.check.updated" | "kitchen.ticket.created" | "kitchen.ticket.updated" | "kitchen.ticket.ready" | "kitchen.ticket.served" | "kitchen.ticket.recalled")[];
+                    eventTypes?: ("catalog.category.created" | "catalog.category.updated" | "catalog.category.archived" | "catalog.tax_class.created" | "catalog.tax_class.updated" | "catalog.tax_class.deleted" | "catalog.station.created" | "catalog.station.updated" | "catalog.station.deleted" | "catalog.item.created" | "catalog.item.updated" | "catalog.item.archived" | "catalog.item.sold_out" | "catalog.item.restocked" | "catalog.item_variant.created" | "catalog.item_variant.updated" | "catalog.item_variant.deleted" | "catalog.modifier_group.created" | "catalog.modifier_group.updated" | "catalog.modifier_group.archived" | "catalog.modifier_group.attached" | "catalog.modifier_group.detached" | "catalog.modifier_group.nested" | "catalog.modifier_group.unnested" | "catalog.modifier.created" | "catalog.modifier.updated" | "catalog.modifier.archived" | "catalog.availability_window.created" | "catalog.availability_window.deleted" | "inventory.ingredient.created" | "inventory.ingredient.updated" | "inventory.ingredient.archived" | "inventory.ingredient.deleted" | "inventory.movement.recorded" | "inventory.recipe.created" | "inventory.recipe.updated" | "inventory.modifier_ingredient.updated" | "inventory.supplier.created" | "inventory.supplier.updated" | "inventory.purchase_order.created" | "inventory.purchase_order.updated" | "inventory.purchase_order.sent" | "inventory.purchase_order.received" | "inventory.purchase_order.closed" | "inventory.purchase_order.cancelled" | "inventory.stock_count.created" | "inventory.stock_count.completed" | "floor.section.created" | "floor.section.updated" | "floor.section.archived" | "floor.section.restored" | "floor.table.created" | "floor.table.updated" | "floor.table.archived" | "floor.table.restored" | "floor.table.seated" | "floor.table.state_changed" | "floor.table.merged" | "floor.table.split" | "floor.reservation.created" | "floor.reservation.updated" | "floor.reservation.confirmed" | "floor.reservation.seated" | "floor.reservation.cancelled" | "floor.reservation.no_show" | "floor.reservation.deleted" | "order.created" | "order.updated" | "order.placed" | "order.cancelled" | "order.completed" | "order.item.added" | "order.item.edited" | "order.item.removed" | "order.item.voided" | "order.item.comped" | "order.course.fired" | "order.discount.applied" | "order.check.created" | "order.check.split" | "order.check.merged" | "order.check.updated" | "kitchen.ticket.created" | "kitchen.ticket.updated" | "kitchen.ticket.ready" | "kitchen.ticket.served" | "kitchen.ticket.recalled")[];
                     isActive?: boolean;
                 };
             };

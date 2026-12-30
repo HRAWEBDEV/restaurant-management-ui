@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import {
+  keepPreviousData,
   useMutation,
   useQuery,
   useQueryClient,
@@ -19,15 +20,23 @@ import {
 import type { ReactTable, Row, RowSelectionState } from "@tanstack/react-table";
 import {
   BanIcon,
+  CalendarIcon,
+  ChevronLeftIcon,
+  ChevronRightIcon,
+  ChevronsLeftIcon,
+  ChevronsRightIcon,
   EllipsisVerticalIcon,
   EyeIcon,
   HistoryIcon,
   Loader2Icon,
+  PencilIcon,
   PlusIcon,
   RefreshCwIcon,
   SendIcon,
+  XIcon,
 } from "lucide-react";
 import { IoIosSearch } from "react-icons/io";
+import { format } from "date-fns";
 import { toast } from "sonner";
 import {
   AlertDialog,
@@ -44,12 +53,23 @@ import {
 import type { Dictionary as InventoryDictionary } from "@/internalization/dictionaries/inventory/dictionary";
 import { usePermissions } from "@/app/[lang]/(panel)/services/permissions-context";
 import { useDateFns } from "@/hooks/use-date-fns";
+import { useCalendarProps } from "@/hooks/use-calendar-props";
 import { cn } from "@/lib/utils";
 import { ActivityDialog } from "@/components/activity-dialog";
 import { LinearLoading } from "@/components/linear-loading";
 import { formatTemplate } from "@/lib/format-template";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Calendar } from "@/components/ui/calendar";
+import { Combobox as ComboboxPrimitive } from "@base-ui/react";
+import {
+  Combobox,
+  ComboboxContent,
+  ComboboxEmpty,
+  ComboboxInput,
+  ComboboxItem,
+  ComboboxList,
+} from "@/components/ui/combobox";
 import { useDirection } from "@/components/ui/direction";
 import {
   DropdownMenu,
@@ -62,6 +82,11 @@ import {
   InputGroupAddon,
   InputGroupInput,
 } from "@/components/ui/input-group";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
 import {
   Table,
   TableBody,
@@ -80,6 +105,7 @@ import type {
   PurchaseOrderStatus,
   PurchaseOrderSummary,
 } from "../schemas/inventory-purchase-order-schema";
+import type { GetPurchaseOrdersQuery } from "../services/inventory-purchase-order-service";
 import {
   INVENTORY_PURCHASE_ORDERS_PATH,
   cancelPurchaseOrder,
@@ -88,25 +114,41 @@ import {
   getTransitionPurchaseOrderErrorStatus,
   sendPurchaseOrder,
 } from "../services/inventory-purchase-order-service";
+import {
+  INVENTORY_SUPPLIERS_PATH,
+  getSuppliers,
+} from "../services/inventory-supplier-service";
 import { PurchaseOrderDialog } from "./PurchaseOrderDialog";
-import { PurchaseOrderDetailDialog } from "./PurchaseOrderDetailDialog";
 import { ColumnsManager } from "@/components/columns-manager";
 import { ColumnPinMenu } from "@/components/column-pin-menu";
 import { ColumnResizeHandle } from "@/components/column-resize-handle";
 
 type PurchaseOrdersListProps = {
   dictionary: InventoryDictionary["purchaseOrders"];
+  /**
+   * Debounce applied to the server-side supplier-name search. Defaults to
+   * `SEARCH_DEBOUNCE_MS`; tests pass `0` to flush on the next tick.
+   */
+  searchDebounceMs?: number;
 } & React.ComponentProps<"div">;
 
-const LOADING_ROW_COUNT = 5;
+type StatusFilterValue = "all" | PurchaseOrderStatus;
+type SupplierFilterValue = "all" | string;
 
-/** Columns that the columns manager can hide (actions stays). */
-const COLUMN_MANAGER_IDS = [
-  "supplier",
-  "status",
-  "expectedAt",
-  "reference",
-] as const;
+const STATUS_FILTER_VALUES: StatusFilterValue[] = [
+  "all",
+  "draft",
+  "sent",
+  "received",
+  "closed",
+  "cancelled",
+];
+
+const PAGE_SIZE = 50;
+
+const SEARCH_DEBOUNCE_MS = 300;
+
+const LOADING_ROW_COUNT = 5;
 
 /** Fixed width for the column that is not resizable. */
 const ACTIONS_COLUMN_WIDTH = 64;
@@ -135,6 +177,7 @@ type PurchaseOrdersTableMeta = {
   canUpdate: boolean;
   canViewActivity: boolean;
   onView: (order: PurchaseOrderSummary) => void;
+  onEdit: (order: PurchaseOrderSummary) => void;
   onSend: (order: PurchaseOrderSummary) => void;
   onCancel: (order: PurchaseOrderSummary) => void;
   onHistory: (order: PurchaseOrderSummary) => void;
@@ -150,6 +193,8 @@ const features = tableFeatures({
   tableMeta: {} as PurchaseOrdersTableMeta,
 });
 const helper = createColumnHelper<typeof features, PurchaseOrderSummary>();
+
+const EMPTY_ORDERS: PurchaseOrderSummary[] = [];
 
 /**
  * Column model driving widths, the resize interaction and pinning order.
@@ -210,6 +255,7 @@ const tableColumns = helper.columns([
           canUpdate={meta.canUpdate}
           canViewActivity={meta.canViewActivity}
           onView={meta.onView}
+          onEdit={meta.onEdit}
           onSend={meta.onSend}
           onCancel={meta.onCancel}
           onHistory={meta.onHistory}
@@ -277,6 +323,7 @@ function PurchaseOrderActionsCell({
   canUpdate,
   canViewActivity,
   onView,
+  onEdit,
   onSend,
   onCancel,
   onHistory,
@@ -286,6 +333,7 @@ function PurchaseOrderActionsCell({
   canUpdate: boolean;
   canViewActivity: boolean;
   onView: (order: PurchaseOrderSummary) => void;
+  onEdit: (order: PurchaseOrderSummary) => void;
   onSend: (order: PurchaseOrderSummary) => void;
   onCancel: (order: PurchaseOrderSummary) => void;
   onHistory: (order: PurchaseOrderSummary) => void;
@@ -293,8 +341,9 @@ function PurchaseOrderActionsCell({
   const direction = useDirection();
   const menuAlign = direction === "rtl" ? "start" : "end";
 
-  // Transitions are status-legal: cancel only before goods move, send
-  // only from a draft.
+  // Status-legal entries: only drafts can be edited, cancel only before
+  // goods move, send only from a draft.
+  const canEdit = canUpdate && order.status === "draft";
   const canSend = canUpdate && order.status === "draft";
   const canCancel =
     canUpdate && (order.status === "draft" || order.status === "sent");
@@ -319,6 +368,12 @@ function PurchaseOrderActionsCell({
           <EyeIcon />
           {list.rowMenu.view}
         </DropdownMenuItem>
+        {canEdit ? (
+          <DropdownMenuItem className="min-h-9" onClick={() => onEdit(order)}>
+            <PencilIcon />
+            {list.rowMenu.edit}
+          </DropdownMenuItem>
+        ) : null}
         {canSend ? (
           <DropdownMenuItem className="min-h-9" onClick={() => onSend(order)}>
             <SendIcon />
@@ -350,25 +405,120 @@ function PurchaseOrderActionsCell({
 }
 
 /**
- * The purchase orders list — the engine returns it newest first, so no
- * client ordering. Lines are not on the list: the row opens the detail
- * dialog (the by-id read), and the lifecycle transitions run from the row
- * menu or inside the detail dialog.
+ * One bound of the expected-delivery window filter: a Jalali popover
+ * calendar writing a plain `yyyy-MM-dd` date. The value is serialized to an
+ * ISO instant at query time — plain date-fns for the wire value (jalali
+ * formatters would emit jalali years into engine-bound values).
+ */
+function DateFilterField({
+  label,
+  clearLabel,
+  value,
+  onChange,
+  disabled,
+}: {
+  label: string;
+  clearLabel: string;
+  /** `""` when unset, otherwise a plain `yyyy-MM-dd` date. */
+  value: string;
+  onChange: (value: string) => void;
+  disabled: boolean;
+}) {
+  const calendarProps = useCalendarProps();
+  const dateFns = useDateFns();
+  const selected = value ? new Date(`${value}T00:00:00`) : undefined;
+
+  return (
+    <Popover>
+      <PopoverTrigger
+        render={
+          <Button
+            type="button"
+            variant="outline"
+            aria-label={label}
+            disabled={disabled}
+            className={cn(
+              "w-full justify-start font-normal lg:w-40 lg:flex-none",
+              !value && "text-muted-foreground",
+            )}
+          />
+        }
+      >
+        <CalendarIcon />
+        {value
+          ? dateFns.format(dateFns.parseISO(`${value}T00:00:00`), "d MMMM yyyy", {
+              locale: dateFns.locale,
+            })
+          : label}
+      </PopoverTrigger>
+      <PopoverContent align="start" className="w-auto p-0">
+        <Calendar
+          mode="single"
+          {...calendarProps}
+          selected={selected}
+          onSelect={(date) => {
+            if (date) {
+              onChange(format(date, "yyyy-MM-dd"));
+            }
+          }}
+        />
+        {value ? (
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            className="w-full"
+            disabled={disabled}
+            onClick={() => onChange("")}
+          >
+            <XIcon />
+            {clearLabel}
+          </Button>
+        ) : null}
+      </PopoverContent>
+    </Popover>
+  );
+}
+
+/**
+ * The purchase orders list — the engine returns a paginated page, newest
+ * first, so no client ordering. Every filter is server-side (`status`,
+ * `supplierId`, the debounced supplier-name search and the expectedFrom /
+ * expectedTo delivery window), and applying any of them restarts
+ * pagination. Lines are not on the list: the row opens the shared dialog
+ * (view locks the inputs, edit patches a draft), and the lifecycle
+ * transitions run from the row menu or inside the view dialog.
  */
 function PurchaseOrdersList({
   dictionary,
+  searchDebounceMs,
   className,
   ...props
 }: PurchaseOrdersListProps) {
   const list = dictionary.list;
+  const searchDebounce = searchDebounceMs ?? SEARCH_DEBOUNCE_MS;
+  const direction = useDirection();
   const queryClient = useQueryClient();
   const { canWorkspace } = usePermissions();
-  const direction = useDirection();
   const menuAlign = direction === "rtl" ? "start" : "end";
+
+  const [searchInput, setSearchInput] = React.useState("");
   const [searchQuery, setSearchQuery] = React.useState("");
+  const [supplierFilter, setSupplierFilter] =
+    React.useState<SupplierFilterValue>("all");
+  const [statusFilter, setStatusFilter] =
+    React.useState<StatusFilterValue>("all");
+  const [expectedFrom, setExpectedFrom] = React.useState("");
+  const [expectedTo, setExpectedTo] = React.useState("");
+  const [offset, setOffset] = React.useState(0);
   const [isCreateOpen, setIsCreateOpen] = React.useState(false);
-  const [detailOrder, setDetailOrder] =
-    React.useState<PurchaseOrderSummary | null>(null);
+  /** The row-menu targets; the dialog fetches the lines by id. */
+  const [viewTarget, setViewTarget] = React.useState<PurchaseOrderSummary | null>(
+    null
+  );
+  const [editTarget, setEditTarget] = React.useState<PurchaseOrderSummary | null>(
+    null
+  );
   const [historyTarget, setHistoryTarget] =
     React.useState<PurchaseOrderSummary | null>(null);
   /** A row-menu transition pending its confirm dialog. */
@@ -379,19 +529,59 @@ function PurchaseOrdersList({
   // TanStack row selection, keyed by the stable row (order) id.
   const [rowSelection, setRowSelection] = React.useState<RowSelectionState>({});
 
+  // The search is a server filter (`supplierName`), so the typed value is
+  // debounced into the applied query — every keystroke must not become a
+  // request. Applying a value (and every filter change below) restarts
+  // pagination.
+  React.useEffect(() => {
+    const timer = window.setTimeout(() => {
+      setSearchQuery(searchInput.trim());
+      setOffset(0);
+    }, searchDebounce);
+
+    return () => window.clearTimeout(timer);
+  }, [searchInput, searchDebounce]);
+
+  const ordersQuery = React.useMemo<GetPurchaseOrdersQuery>(() => {
+    return {
+      supplierName: searchQuery || undefined,
+      status: statusFilter === "all" ? undefined : statusFilter,
+      supplierId: supplierFilter === "all" ? undefined : supplierFilter,
+      // The picked date travels as the local calendar day; orders are
+      // stored at a local midnight, so both bounds are inclusive.
+      expectedFrom: expectedFrom
+        ? new Date(`${expectedFrom}T00:00:00`).toISOString()
+        : undefined,
+      expectedTo: expectedTo
+        ? new Date(`${expectedTo}T23:59:59.999`).toISOString()
+        : undefined,
+      limit: PAGE_SIZE,
+      offset,
+    };
+  }, [searchQuery, statusFilter, supplierFilter, expectedFrom, expectedTo, offset]);
+
   const {
     data,
-    isLoading,
+    isPending,
     isError,
     error,
     isFetching,
     refetch: refetchOrders,
   } = useQuery({
-    queryKey: [INVENTORY_PURCHASE_ORDERS_PATH],
-    queryFn: getPurchaseOrders,
+    queryKey: [INVENTORY_PURCHASE_ORDERS_PATH, ordersQuery],
+    queryFn: () => getPurchaseOrders(ordersQuery),
+    placeholderData: keepPreviousData,
   });
 
+  // The supplier filter shares the suppliers cache with the order form.
+  const suppliersQuery = useQuery({
+    queryKey: [INVENTORY_SUPPLIERS_PATH],
+    queryFn: getSuppliers,
+  });
+
+  const suppliers = suppliersQuery.data?.suppliers ?? null;
   const orders = data?.purchaseOrders ?? null;
+  const total = data?.total ?? 0;
 
   const canCreate = canWorkspace("inventory:purchase:create");
   const canUpdate = canWorkspace("inventory:purchase:update");
@@ -399,20 +589,12 @@ function PurchaseOrdersList({
 
   const firstErrorStatus = isError ? getPurchaseOrdersErrorStatus(error) : null;
 
-  const search = searchQuery.trim().toLowerCase();
-  const isFilterActive = search !== "";
-
-  const visibleOrders = React.useMemo(() => {
-    if (orders === null) return [];
-
-    if (!search) return orders;
-
-    return orders.filter(
-      (order) =>
-        order.supplierName.toLowerCase().includes(search) ||
-        (order.reference ?? "").toLowerCase().includes(search)
-    );
-  }, [orders, search]);
+  const isFilterActive =
+    searchQuery !== "" ||
+    supplierFilter !== "all" ||
+    statusFilter !== "all" ||
+    expectedFrom !== "" ||
+    expectedTo !== "";
 
   const transitionMutation = useMutation({
     mutationFn: (target: { kind: "send" | "cancel"; order: PurchaseOrderSummary }) =>
@@ -422,6 +604,11 @@ function PurchaseOrdersList({
     onSuccess: (_data, target) => {
       queryClient.invalidateQueries({
         queryKey: [INVENTORY_PURCHASE_ORDERS_PATH],
+      });
+      queryClient.invalidateQueries({
+        queryKey: [
+          `${INVENTORY_PURCHASE_ORDERS_PATH}/${target.order.id}`,
+        ],
       });
 
       toast.success(
@@ -451,7 +638,7 @@ function PurchaseOrdersList({
   const table = useTable({
     features,
     columns: tableColumns,
-    data: visibleOrders,
+    data: orders ?? EMPTY_ORDERS,
     getRowId: (row) => row.id,
     // Click-to-select rows, owned as controlled state so selections survive
     // refetches (rows keyed by the stable `getRowId`).
@@ -469,7 +656,8 @@ function PurchaseOrdersList({
       list,
       canUpdate,
       canViewActivity,
-      onView: setDetailOrder,
+      onView: setViewTarget,
+      onEdit: setEditTarget,
       onSend: (order) => setTransitionTarget({ kind: "send", order }),
       onCancel: (order) => setTransitionTarget({ kind: "cancel", order }),
       onHistory: setHistoryTarget,
@@ -478,6 +666,76 @@ function PurchaseOrdersList({
 
   const columnCount = table.getVisibleLeafColumns().length;
 
+  const supplierFilterOptions = React.useMemo(
+    () => [
+      { value: "all", label: list.supplierFilter.all },
+      ...(suppliers ?? []).map((supplier) => ({
+        value: supplier.id,
+        label: supplier.isActive
+          ? supplier.name
+          : `${supplier.name} (${dictionary.archivedLabel})`,
+      })),
+    ],
+    [suppliers, list, dictionary.archivedLabel],
+  );
+
+  const statusFilterOptions = React.useMemo(
+    () =>
+      STATUS_FILTER_VALUES.map((value) => ({
+        value,
+        label:
+          value === "all" ? list.statusFilter.all : list.status[value],
+      })),
+    [list],
+  );
+
+  const supplierFilterItems = React.useMemo(
+    () =>
+      ComboboxPrimitive.createItems(supplierFilterOptions, {
+        getValue: (option) => option.value,
+        getLabel: (option) => option.label,
+      }),
+    [supplierFilterOptions],
+  );
+
+  const statusFilterItems = React.useMemo(
+    () =>
+      ComboboxPrimitive.createItems(statusFilterOptions, {
+        getValue: (option) => option.value,
+        getLabel: (option) => option.label,
+      }),
+    [statusFilterOptions],
+  );
+
+  const currentPage = Math.floor(offset / PAGE_SIZE);
+  const pageCount = Math.max(1, Math.ceil(total / PAGE_SIZE));
+  const isPreviousDisabled = currentPage === 0;
+  const isNextDisabled = offset + (orders?.length ?? 0) >= total;
+  const showingText =
+    orders && orders.length > 0
+      ? formatTemplate(list.pagination.showing, {
+          from: String(offset + 1),
+          to: String(offset + orders.length),
+          total: String(total),
+        })
+      : "";
+
+  function goToPreviousPage() {
+    setOffset(Math.max(0, offset - PAGE_SIZE));
+  }
+
+  function goToNextPage() {
+    setOffset(Math.min((pageCount - 1) * PAGE_SIZE, offset + PAGE_SIZE));
+  }
+
+  function goToFirstPage() {
+    setOffset(0);
+  }
+
+  function goToLastPage() {
+    setOffset((pageCount - 1) * PAGE_SIZE);
+  }
+
   return (
     <div
       className={cn("flex min-h-0 flex-1 flex-col gap-4", className)}
@@ -485,13 +743,87 @@ function PurchaseOrdersList({
     >
       <div className="flex items-center gap-2">
         <h2 className="text-lg font-semibold">{dictionary.title}</h2>
-        {orders !== null ? (
+        {data ? (
           <Badge variant="secondary" className="tabular-nums">
-            {orders.length}
+            {total}
           </Badge>
         ) : null}
       </div>
       <div className="flex flex-wrap items-center gap-2">
+        <div className="flex w-full flex-wrap gap-2 lg:w-auto">
+          <Combobox
+            items={supplierFilterItems}
+            value={supplierFilter}
+            onValueChange={(value) => {
+              setSupplierFilter((value ?? "all") as SupplierFilterValue);
+              setOffset(0);
+            }}
+          >
+            <ComboboxInput
+              className="min-w-0 flex-1 lg:w-44 lg:flex-none"
+              disabled={isPending}
+              placeholder={list.supplierFilter.label}
+              aria-label={list.supplierFilter.label}
+              showClear
+            />
+            <ComboboxContent>
+              <ComboboxList>
+                {supplierFilterOptions.map((option) => (
+                  <ComboboxItem key={option.value} value={option.value}>
+                    {option.label}
+                  </ComboboxItem>
+                ))}
+              </ComboboxList>
+              <ComboboxEmpty>{list.search.notFound}</ComboboxEmpty>
+            </ComboboxContent>
+          </Combobox>
+          <Combobox
+            items={statusFilterItems}
+            value={statusFilter}
+            onValueChange={(value) => {
+              setStatusFilter((value ?? "all") as StatusFilterValue);
+              setOffset(0);
+            }}
+          >
+            <ComboboxInput
+              className="min-w-0 flex-1 lg:w-40 lg:flex-none"
+              disabled={isPending}
+              placeholder={list.statusFilter.label}
+              aria-label={list.statusFilter.label}
+              showClear
+            />
+            <ComboboxContent>
+              <ComboboxList>
+                {statusFilterOptions.map((option) => (
+                  <ComboboxItem key={option.value} value={option.value}>
+                    {option.label}
+                  </ComboboxItem>
+                ))}
+              </ComboboxList>
+              <ComboboxEmpty>{list.search.notFound}</ComboboxEmpty>
+            </ComboboxContent>
+          </Combobox>
+          <DateFilterField
+            label={list.expectedFrom.label}
+            clearLabel={dictionary.form.expectedAt.clear}
+            value={expectedFrom}
+            onChange={(value) => {
+              setExpectedFrom(value);
+              setOffset(0);
+            }}
+            disabled={isPending}
+          />
+          <DateFilterField
+            label={list.expectedTo.label}
+            clearLabel={dictionary.form.expectedAt.clear}
+            value={expectedTo}
+            onChange={(value) => {
+              setExpectedTo(value);
+              setOffset(0);
+            }}
+            disabled={isPending}
+          />
+        </div>
         {canCreate ? (
           <Button
             size="sm"
@@ -525,21 +857,23 @@ function PurchaseOrdersList({
             <ColumnsManager
               label={list.columnsManager.label}
               menuAlign={menuAlign}
-              columns={COLUMN_MANAGER_IDS.map((id) => ({
-                id,
-                label: headerLabels[id],
-                isVisible: table.getColumn(id)?.getIsVisible() ?? false,
-                onToggle: (visible) =>
-                  table.getColumn(id)?.toggleVisibility(visible),
-              }))}
+              columns={["supplier", "status", "expectedAt", "reference"].map(
+                (id) => ({
+                  id,
+                  label: headerLabels[id],
+                  isVisible: table.getColumn(id)?.getIsVisible() ?? false,
+                  onToggle: (visible) =>
+                    table.getColumn(id)?.toggleVisibility(visible),
+                })
+              )}
             />
           </div>
           <InputGroup className="w-full sm:w-64">
             <InputGroupInput
               type="search"
-              disabled={isLoading}
-              value={searchQuery}
-              onChange={(event) => setSearchQuery(event.target.value)}
+              disabled={isPending}
+              value={searchInput}
+              onChange={(event) => setSearchInput(event.target.value)}
               placeholder={list.search.label}
               aria-label={list.search.label}
             />
@@ -548,9 +882,10 @@ function PurchaseOrdersList({
             </InputGroupAddon>
           </InputGroup>
         </div>
-        {/* Also shown for background refetches (reload button, invalidations),
-            where `isLoading` alone stays false once data is cached. */}
-        {isLoading || isFetching ? (
+        {/* Also shown for background refetches (reload button, invalidations,
+            page changes), where `isPending` alone stays false once data is
+            cached. */}
+        {isPending || isFetching ? (
           <LinearLoading label={dictionary.loading} />
         ) : null}
         <Table
@@ -653,7 +988,7 @@ function PurchaseOrdersList({
             ))}
           </TableHeader>
           <TableBody>
-            {isLoading ? (
+            {isPending ? (
               Array.from({ length: LOADING_ROW_COUNT }, (_, index) => (
                 <TableRow key={`loading-${index}`} className="divide-x">
                   <TableCell colSpan={columnCount}>
@@ -671,7 +1006,7 @@ function PurchaseOrdersList({
                   </span>
                 </TableCell>
               </TableRow>
-            ) : visibleOrders.length === 0 ? (
+            ) : orders !== null && orders.length === 0 ? (
               <TableRow>
                 <TableCell colSpan={columnCount} className="h-24 text-center">
                   <span className="text-sm text-muted-foreground">
@@ -686,23 +1021,114 @@ function PurchaseOrdersList({
             )}
           </TableBody>
         </Table>
+        {orders !== null && orders.length > 0 ? (
+          <div className="flex items-center justify-between border-t px-3 py-2">
+            <span className="text-sm text-muted-foreground tabular-nums">
+              {showingText}
+            </span>
+            <div className="flex items-center gap-2">
+              <Tooltip>
+                <TooltipTrigger
+                  render={
+                    <Button
+                      variant="outline"
+                      size="icon-sm"
+                      aria-label={list.pagination.first}
+                      disabled={isPreviousDisabled || isPending}
+                      onClick={goToFirstPage}
+                    />
+                  }
+                >
+                  {direction === "rtl" ? (
+                    <ChevronsRightIcon />
+                  ) : (
+                    <ChevronsLeftIcon />
+                  )}
+                </TooltipTrigger>
+                <TooltipContent>{list.pagination.first}</TooltipContent>
+              </Tooltip>
+              <Tooltip>
+                <TooltipTrigger
+                  render={
+                    <Button
+                      variant="outline"
+                      size="icon-sm"
+                      aria-label={list.pagination.previous}
+                      disabled={isPreviousDisabled || isPending}
+                      onClick={goToPreviousPage}
+                    />
+                  }
+                >
+                  {direction === "rtl" ? (
+                    <ChevronRightIcon />
+                  ) : (
+                    <ChevronLeftIcon />
+                  )}
+                </TooltipTrigger>
+                <TooltipContent>{list.pagination.previous}</TooltipContent>
+              </Tooltip>
+              <span className="text-sm text-muted-foreground tabular-nums">
+                {currentPage + 1} / {pageCount}
+              </span>
+              <Tooltip>
+                <TooltipTrigger
+                  render={
+                    <Button
+                      variant="outline"
+                      size="icon-sm"
+                      aria-label={list.pagination.next}
+                      disabled={isNextDisabled || isPending}
+                      onClick={goToNextPage}
+                    />
+                  }
+                >
+                  {direction === "rtl" ? (
+                    <ChevronLeftIcon />
+                  ) : (
+                    <ChevronRightIcon />
+                  )}
+                </TooltipTrigger>
+                <TooltipContent>{list.pagination.next}</TooltipContent>
+              </Tooltip>
+              <Tooltip>
+                <TooltipTrigger
+                  render={
+                    <Button
+                      variant="outline"
+                      size="icon-sm"
+                      aria-label={list.pagination.last}
+                      disabled={isNextDisabled || isPending}
+                      onClick={goToLastPage}
+                    />
+                  }
+                >
+                  {direction === "rtl" ? (
+                    <ChevronsLeftIcon />
+                  ) : (
+                    <ChevronsRightIcon />
+                  )}
+                </TooltipTrigger>
+                <TooltipContent>{list.pagination.last}</TooltipContent>
+              </Tooltip>
+            </div>
+          </div>
+        ) : null}
       </div>
       <PurchaseOrderDialog
-        open={isCreateOpen}
-        onOpenChange={setIsCreateOpen}
+        open={isCreateOpen || viewTarget !== null || editTarget !== null}
+        onOpenChange={(open) => {
+          if (!open) {
+            setIsCreateOpen(false);
+            setViewTarget(null);
+            setEditTarget(null);
+          }
+        }}
+        mode={
+          editTarget !== null ? "edit" : viewTarget !== null ? "view" : "create"
+        }
+        purchaseOrder={editTarget ?? viewTarget}
         dictionary={dictionary}
       />
-      {detailOrder ? (
-        <PurchaseOrderDetailDialog
-          key={detailOrder.id}
-          open={detailOrder !== null}
-          onOpenChange={(open) => {
-            if (!open) setDetailOrder(null);
-          }}
-          purchaseOrder={detailOrder}
-          dictionary={dictionary}
-        />
-      ) : null}
       {historyTarget ? (
         <ActivityDialog
           open={historyTarget !== null}

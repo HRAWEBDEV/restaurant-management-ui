@@ -4,11 +4,12 @@ import { parseMinorUnits } from "@/lib/format-money";
 import type { ApiJsonResponse, ApiRequestBody } from "@/api-spec/api-operations";
 
 /**
- * Mirrors the engine's purchase order entity and its lifecycle. A purchase
- * order is never edited after creation (no update route): it moves through
- * `draft → sent → received → closed`, and `draft`/`sent` orders can still be
- * cancelled. Receiving is additive — `receivedQuantity` accumulates on the
- * line until the order closes, and over-receiving is allowed.
+ * Mirrors the engine's purchase order entity and its lifecycle. An order
+ * moves through `draft → sent → received → closed`, and `draft`/`sent`
+ * orders can still be cancelled. Only a draft can be edited — the update
+ * PATCH rewrites its header fields and optionally replaces its lines.
+ * Receiving is additive — `receivedQuantity` accumulates on the line until
+ * the order closes, and over-receiving is allowed.
  */
 const purchaseOrderStatusSchema = z.enum([
   "draft",
@@ -66,6 +67,19 @@ const createPurchaseOrderBodySchema = z.object({
   expectedAt: z.string().nullable().optional(),
   reference: z.string().min(1).max(100).nullable().optional(),
   lines: z.array(purchaseOrderLineInputSchema).min(1),
+});
+
+/**
+ * The update body (draft orders only): every field optional, mirroring the
+ * generated OpenAPI optionality exactly. When `lines` is present the
+ * order's lines are replaced wholesale under create's validation; an
+ * absent field keeps the stored one.
+ */
+const updatePurchaseOrderBodySchema = z.object({
+  supplierId: z.uuid().optional(),
+  expectedAt: z.string().nullable().optional(),
+  reference: z.string().min(1).max(100).nullable().optional(),
+  lines: z.array(purchaseOrderLineInputSchema).min(1).optional(),
 });
 
 /**
@@ -208,6 +222,7 @@ type PurchaseOrderDetail = NonNullable<
   ApiJsonResponse<"getPurchaseOrder">["purchaseOrder"]
 >;
 type CreatePurchaseOrderBody = ApiRequestBody<"createPurchaseOrder">;
+type UpdatePurchaseOrderBody = ApiRequestBody<"updatePurchaseOrder">;
 type ReceivePurchaseOrderBody = ApiRequestBody<"receivePurchaseOrder">;
 
 export {
@@ -219,6 +234,7 @@ export {
   purchaseOrderStatusSchema,
   purchaseOrderSummarySchema,
   receivePurchaseOrderBodySchema,
+  updatePurchaseOrderBodySchema,
 };
 export type {
   CreatePurchaseOrderBody,
@@ -231,4 +247,5 @@ export type {
   ReceiveFormMessages,
   ReceiveFormValues,
   ReceivePurchaseOrderBody,
+  UpdatePurchaseOrderBody,
 };

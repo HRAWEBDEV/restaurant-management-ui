@@ -213,6 +213,7 @@ import type {
 import type {
   createPurchaseOrderBodySchema,
   receivePurchaseOrderBodySchema,
+  updatePurchaseOrderBodySchema,
 } from "@/app/[lang]/(panel)/[organizationSlug]/[workspaceSlug]/inventory/schemas/inventory-purchase-order-schema";
 import type { activityResponseSchema } from "@/services/activity-service";
 
@@ -960,6 +961,10 @@ type InventoryPurchaseOrderChecks = {
     Assert<Extends<z.infer<typeof purchaseOrderResponseSchema>, ApiJsonResponse<"createPurchaseOrder", 201>>>,
     Assert<Extends<ApiJsonResponse<"createPurchaseOrder", 201>, z.infer<typeof purchaseOrderResponseSchema>>>,
   ];
+  updatePurchaseOrderResponse: [
+    Assert<Extends<z.infer<typeof purchaseOrderResponseSchema>, ApiJsonResponse<"updatePurchaseOrder">>>,
+    Assert<Extends<ApiJsonResponse<"updatePurchaseOrder">, z.infer<typeof purchaseOrderResponseSchema>>>,
+  ];
   receivePurchaseOrderResponse: [
     Assert<Extends<z.infer<typeof purchaseOrderResponseSchema>, ApiJsonResponse<"receivePurchaseOrder">>>,
     Assert<Extends<ApiJsonResponse<"receivePurchaseOrder">, z.infer<typeof purchaseOrderResponseSchema>>>,
@@ -979,6 +984,10 @@ type InventoryPurchaseOrderChecks = {
   createPurchaseOrderBody: [
     Assert<Extends<z.infer<typeof createPurchaseOrderBodySchema>, ApiRequestBody<"createPurchaseOrder">>>,
     Assert<Extends<ApiRequestBody<"createPurchaseOrder">, z.infer<typeof createPurchaseOrderBodySchema>>>,
+  ];
+  updatePurchaseOrderBody: [
+    Assert<Extends<z.infer<typeof updatePurchaseOrderBodySchema>, ApiRequestBody<"updatePurchaseOrder">>>,
+    Assert<Extends<ApiRequestBody<"updatePurchaseOrder">, z.infer<typeof updatePurchaseOrderBodySchema>>>,
   ];
   receivePurchaseOrderBody: [
     Assert<Extends<z.infer<typeof receivePurchaseOrderBodySchema>, ApiRequestBody<"receivePurchaseOrder">>>,

@@ -42,6 +42,7 @@ vi.mock(
       sendPurchaseOrder: vi.fn(),
       closePurchaseOrder: vi.fn(),
       cancelPurchaseOrder: vi.fn(),
+      receivePurchaseOrder: vi.fn(),
     };
   }
 );
@@ -63,6 +64,7 @@ import {
   sendPurchaseOrder,
   closePurchaseOrder,
   cancelPurchaseOrder,
+  receivePurchaseOrder,
 } from "../../services/inventory-purchase-order-service";
 import type {
   GetPurchaseOrderResponse,
@@ -72,7 +74,7 @@ import type {
 } from "../../schemas/inventory-purchase-order-schema";
 import { getIngredients } from "../../services/inventory-ingredient-service";
 import type { GetIngredientsResponse } from "../../services/inventory-ingredient-service";
-import { PurchaseOrderDetailDialog } from "../PurchaseOrderDetailDialog";
+import { PurchaseOrderDialog } from "../PurchaseOrderDialog";
 
 const dictionary = inventoryFa.purchaseOrders;
 const detailDictionary = dictionary.detail;
@@ -125,7 +127,7 @@ const testDetail: GetPurchaseOrderResponse = {
         purchaseOrderId: testOrder.id,
         ingredientId,
         quantity: 100,
-        unit: "gram",
+        unit: "گرم",
         unitCost: 50000,
         receivedQuantity: 40,
         createdAt: "2026-01-01T00:00:00.000Z",
@@ -134,6 +136,20 @@ const testDetail: GetPurchaseOrderResponse = {
     ],
   },
 };
+
+/** A by-id read whose status matches the summary the dialog opened with. */
+function makeDetail(order: PurchaseOrderSummary): GetPurchaseOrderResponse {
+  return {
+    purchaseOrder: {
+      ...testDetail.purchaseOrder!,
+      ...order,
+      lines: testDetail.purchaseOrder!.lines.map((line) => ({
+        ...line,
+        purchaseOrderId: order.id,
+      })),
+    },
+  };
+}
 
 const ingredientsResponse: GetIngredientsResponse = {
   ingredients: [
@@ -153,7 +169,9 @@ const ingredientsResponse: GetIngredientsResponse = {
 
 type RenderDialogProps = {
   workspaceRole?: "admin" | "member";
-  /** The summary the dialog was opened with. */
+  /** create | edit | view. */
+  mode?: "create" | "edit" | "view";
+  /** The summary the dialog was opened with (edit/view). */
   order?: PurchaseOrderSummary;
   /** What the by-id read answers with. */
   detail?: GetPurchaseOrderResponse | null;
@@ -161,8 +179,9 @@ type RenderDialogProps = {
 
 function renderDialog({
   workspaceRole = "admin",
+  mode = "view",
   order = testOrder,
-  detail = testDetail,
+  detail = makeDetail(order),
 }: RenderDialogProps = {}) {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
@@ -183,6 +202,12 @@ function renderDialog({
   });
   vi.mocked(cancelPurchaseOrder).mockResolvedValue({
     purchaseOrder: makeSummary({ status: "cancelled" }),
+  });
+  vi.mocked(receivePurchaseOrder).mockResolvedValue({
+    purchaseOrder: {
+      ...makeSummary({ status: "received" }),
+      lines: testDetail.purchaseOrder!.lines,
+    },
   });
 
   const view = render(
@@ -206,9 +231,10 @@ function renderDialog({
               <PermissionsContext.Provider
                 value={createPermissionsContextValue({ workspaceRole })}
               >
-                <PurchaseOrderDetailDialog
+                <PurchaseOrderDialog
                   open
                   onOpenChange={vi.fn()}
+                  mode={mode}
                   purchaseOrder={order}
                   dictionary={dictionary}
                 />
@@ -229,21 +255,46 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
-describe("PurchaseOrderDetailDialog", () => {
-  it("renders the order header, summary fields and its lines", async () => {
+describe("PurchaseOrderDialog", () => {
+  it("keeps the header a title only and shows the status in the Alert box", async () => {
     renderDialog();
 
     expect(
       screen.getByText(`${detailDictionary.title} — ${testOrder.supplierName}`)
     ).toBeInTheDocument();
-    expect(screen.getByText(listDictionary.status.draft)).toBeInTheDocument();
-    expect(screen.getByText("PO-101")).toBeInTheDocument();
 
-    // The line ingredient name resolves through the ingredients cache.
-    expect(await screen.findByText("آرد گندم")).toBeInTheDocument();
+    const dialog = screen.getByRole("dialog");
+
+    // The status badge renders once — inside the Alert box, never in the
+    // header — and the activity (history) icon sits in the Alert's action
+    // slot.
+    await waitFor(() => {
+      expect(
+        Array.from(
+          dialog.querySelectorAll<HTMLElement>("[data-slot=badge]")
+        ).filter((badge) => badge.textContent === listDictionary.status.draft)
+          .length
+      ).toBe(1);
+    });
     expect(
-      screen.getByText(detailDictionary.columns.unit)
+      dialog.querySelector("[data-slot=alert]")
     ).toBeInTheDocument();
+  });
+
+  it("locks every input in view mode", async () => {
+    renderDialog();
+
+    const reference = await screen.findByLabelText(
+      dictionary.form.reference.label
+    );
+    expect(reference).toBeDisabled();
+    expect(reference).toHaveValue("PO-101");
+    expect(
+      screen.queryByRole("button", { name: dictionary.form.submitLabel })
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: dictionary.form.lines.add })
+    ).not.toBeInTheDocument();
   });
 
   it("shows the not-found state when the by-id read misses", async () => {
@@ -257,7 +308,7 @@ describe("PurchaseOrderDetailDialog", () => {
   it("offers send and cancel for a draft order and sends through the confirm", async () => {
     renderDialog();
 
-    await screen.findByText("آرد گندم");
+    await screen.findByLabelText(dictionary.form.reference.label);
 
     expect(
       screen.getByRole("button", { name: listDictionary.rowMenu.send })
@@ -282,23 +333,10 @@ describe("PurchaseOrderDetailDialog", () => {
     });
   });
 
-  it("offers receive and close for a received order", async () => {
-    renderDialog({ order: makeSummary({ status: "received" }) });
-
-    await screen.findByText("آرد گندم");
-
-    expect(
-      screen.getByRole("button", { name: listDictionary.rowMenu.receive })
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole("button", { name: listDictionary.rowMenu.close })
-    ).toBeInTheDocument();
-  });
-
   it("closes a received order", async () => {
     renderDialog({ order: makeSummary({ status: "received" }) });
 
-    await screen.findByText("آرد گندم");
+    await screen.findByLabelText(dictionary.form.reference.label);
 
     fireEvent.click(
       screen.getByRole("button", { name: listDictionary.rowMenu.close })
@@ -315,10 +353,26 @@ describe("PurchaseOrderDetailDialog", () => {
     });
   });
 
+  it("opens the receive dialog with the receive button", async () => {
+    renderDialog({ order: makeSummary({ status: "sent" }) });
+
+    await screen.findByLabelText(dictionary.form.reference.label);
+
+    fireEvent.click(
+      screen.getByRole("button", { name: listDictionary.rowMenu.receive })
+    );
+
+    expect(
+      await screen.findByRole("heading", {
+        name: `${dictionary.receiveDialog.title} — ${testOrder.supplierName}`,
+      })
+    ).toBeInTheDocument();
+  });
+
   it("offers no transitions for a closed order", async () => {
     renderDialog({ order: makeSummary({ status: "closed" }) });
 
-    await screen.findByText("آرد گندم");
+    await screen.findByLabelText(dictionary.form.reference.label);
 
     expect(
       screen.queryByRole("button", { name: listDictionary.rowMenu.send })
@@ -334,26 +388,10 @@ describe("PurchaseOrderDetailDialog", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("opens the receive dialog with the receive button", async () => {
-    renderDialog({ order: makeSummary({ status: "sent" }) });
-
-    await screen.findByText("آرد گندم");
-
-    fireEvent.click(
-      screen.getByRole("button", { name: listDictionary.rowMenu.receive })
-    );
-
-    expect(
-      await screen.findByRole("heading", {
-        name: `${dictionary.receiveDialog.title} — ${testOrder.supplierName}`,
-      })
-    ).toBeInTheDocument();
-  });
-
   it("keeps the transitions hidden for a role without the update grant", async () => {
     renderDialog({ workspaceRole: "member" });
 
-    await screen.findByText("آرد گندم");
+    await screen.findByLabelText(dictionary.form.reference.label);
 
     expect(
       screen.queryByRole("button", { name: listDictionary.rowMenu.send })
