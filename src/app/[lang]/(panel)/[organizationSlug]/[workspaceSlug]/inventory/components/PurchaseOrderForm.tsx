@@ -18,7 +18,9 @@ import {
   parseMinorUnits,
 } from "@/lib/format-money";
 import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
 import { Calendar } from "@/components/ui/calendar";
+import { CurrencyInput } from "@/components/currency-input";
 import { DialogFooter } from "@/components/ui/dialog";
 import {
   Field,
@@ -180,6 +182,7 @@ function PurchaseOrderForm({
   // The body's costs are integer minor units; the fallback only covers the
   // instant before the workspace context resolves.
   const minorUnits = activeWorkspace?.minorUnits ?? 2;
+  const currency = activeWorkspace?.currency ?? "";
   const isView = mode === "view";
 
   const schema = React.useMemo(
@@ -406,7 +409,10 @@ function PurchaseOrderForm({
           ) : null}
         </Field>
         <Field data-invalid={linesError?.root ? "" : undefined}>
-          <FieldLabel>{formDictionary.lines.label}</FieldLabel>
+          <FieldLabel>
+            {formDictionary.lines.label}
+            <Badge variant="secondary">{fields.length}</Badge>
+          </FieldLabel>
           <div className="flex flex-col gap-3">
             {fields.map((field, index) => (
               <PurchaseOrderLineRow
@@ -419,6 +425,8 @@ function PurchaseOrderForm({
                 dictionary={formDictionary}
                 isLocked={isView}
                 isPending={mutation.isPending}
+                currency={currency}
+                minorUnits={minorUnits}
                 onRemove={() => remove(index)}
               />
             ))}
@@ -571,6 +579,8 @@ function PurchaseOrderLineRow({
   dictionary,
   isLocked,
   isPending,
+  currency,
+  minorUnits,
   onRemove,
 }: {
   form: ReturnType<typeof useForm<PurchaseOrderFormValues>>;
@@ -582,6 +592,10 @@ function PurchaseOrderLineRow({
   /** View mode: every control is locked and the remove button is hidden. */
   isLocked: boolean;
   isPending: boolean;
+  /** The workspace currency shown inside the cost input. */
+  currency: string;
+  /** The currency's minor-unit exponent; caps the cost input's decimals. */
+  minorUnits: number;
   onRemove: () => void;
 }) {
   const lineError = form.formState.errors.lines?.[index];
@@ -589,7 +603,7 @@ function PurchaseOrderLineRow({
   return (
     <div
       className={cn(
-        "relative rounded-md border p-3",
+        "relative rounded-md border bg-muted p-3",
         !isLocked && "pe-10"
       )}
     >
@@ -600,7 +614,7 @@ function PurchaseOrderLineRow({
               render={
                 <Button
                   type="button"
-                  variant="ghost"
+                  variant="destructive"
                   size="icon-sm"
                   aria-label={dictionary.lines.remove}
                   disabled={isPending}
@@ -725,7 +739,7 @@ function PurchaseOrderLineRow({
                 id={`purchase-order-line-${index}-quantity`}
                 type="text"
                 inputMode="decimal"
-                className="tabular-nums"
+                className="tabular-nums bg-background"
                 aria-invalid={Boolean(lineError?.quantity)}
                 disabled={isLocked || isPending}
                 {...field}
@@ -744,14 +758,16 @@ function PurchaseOrderLineRow({
             control={form.control}
             name={`lines.${index}.unitCost` as const}
             render={({ field }) => (
-              <Input
+              <CurrencyInput
                 id={`purchase-order-line-${index}-unit-cost`}
-                type="text"
-                inputMode="decimal"
-                className="tabular-nums"
+                currency={currency}
+                minorUnits={minorUnits}
+                allowNegative={false}
+                className="tabular-nums bg-background"
                 aria-invalid={Boolean(lineError?.unitCost)}
                 disabled={isLocked || isPending}
-                {...field}
+                value={field.value}
+                onValueChange={(values) => field.onChange(values.value)}
               />
             )}
           />

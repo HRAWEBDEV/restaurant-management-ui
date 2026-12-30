@@ -246,7 +246,7 @@ function PurchaseOrderDialog({
                     {statusLabel}
                   </Badge>
                 </AlertTitle>
-                <AlertDescription>
+                <AlertDescription className="text-xs">
                   {mode === "edit"
                     ? dictionary.form.statusAlert.edit
                     : dictionary.form.statusAlert.view}
