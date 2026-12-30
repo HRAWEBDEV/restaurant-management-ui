@@ -565,5 +565,161 @@
         "isCurrent": "Current version"
       }
     }
+  },
+  "purchaseOrders": {
+    "title": "Purchase orders",
+    "loading": "Loading purchase orders",
+    "create": "New purchase order",
+    "archivedLabel": "archived",
+    "list": {
+      "columns": {
+        "supplier": "Supplier",
+        "status": "Status",
+        "expectedAt": "Expected",
+        "reference": "Reference",
+        "actions": "Actions"
+      },
+      "columnsManager": {
+        "label": "Manage columns"
+      },
+      "reload": "Reload",
+      "resizeColumn": "Resize column {column}",
+      "pinColumn": "Pin column {column}",
+      "pinToStart": "Pin to start",
+      "pinToEnd": "Pin to end",
+      "unpin": "Unpin",
+      "search": {
+        "label": "Search purchase orders"
+      },
+      "empty": "No purchase orders yet.",
+      "emptyFiltered": "No purchase orders match these filters.",
+      "noReference": "—",
+      "status": {
+        "draft": "Draft",
+        "sent": "Sent",
+        "received": "Received",
+        "closed": "Closed",
+        "cancelled": "Cancelled"
+      },
+      "rowMenu": {
+        "label": "Purchase order actions",
+        "view": "View",
+        "send": "Send to supplier",
+        "receive": "Record received",
+        "close": "Close order",
+        "cancel": "Cancel order",
+        "history": "History"
+      }
+    },
+    "form": {
+      "createTitle": "New purchase order",
+      "supplier": {
+        "label": "Supplier"
+      },
+      "expectedAt": {
+        "label": "Expected delivery date",
+        "placeholder": "Pick a date",
+        "clear": "Clear"
+      },
+      "reference": {
+        "label": "Reference",
+        "placeholder": "Optional"
+      },
+      "lines": {
+        "label": "Order lines",
+        "add": "Add line",
+        "remove": "Remove line"
+      },
+      "line": {
+        "ingredient": "Ingredient",
+        "quantity": "Quantity",
+        "unit": "Unit",
+        "unitCost": "Unit cost"
+      },
+      "unitCostHint": "Cost per unit, in the workspace currency",
+      "submitLabel": "Create",
+      "messages": {
+        "supplierRequired": "Picking a supplier is required.",
+        "linesMin": "At least one order line with a valid quantity is required.",
+        "lineIngredientRequired": "Picking an ingredient is required.",
+        "lineQuantityRequired": "The line quantity is required.",
+        "lineQuantityPositive": "The line quantity must be greater than zero.",
+        "lineUnitRequired": "The line unit is required.",
+        "lineUnitTooLong": "The unit is at most 50 characters.",
+        "lineCostInvalid": "Enter the unit cost as a non-negative number.",
+        "referenceTooLong": "The reference is at most 100 characters."
+      }
+    },
+    "detail": {
+      "title": "Purchase order",
+      "loading": "Loading the purchase order",
+      "notFound": "Purchase order not found.",
+      "expectedAt": "Expected delivery",
+      "receivedAt": "Received at",
+      "reference": "Reference",
+      "createdAt": "Created at",
+      "linesTitle": "Order lines",
+      "columns": {
+        "ingredient": "Ingredient",
+        "quantity": "Ordered",
+        "receivedQuantity": "Received",
+        "unit": "Unit",
+        "unitCost": "Unit cost"
+      },
+      "unknownIngredient": "—"
+    },
+    "receiveDialog": {
+      "title": "Record received",
+      "description": "Enter the amount received now per line; partial receives are allowed and accumulate on the next delivery.",
+      "messages": {
+        "quantityPositive": "The received quantity must be greater than zero.",
+        "linesMin": "At least one line needs a received quantity to record."
+      },
+      "quantityLabel": "Received now",
+      "submit": "Record received",
+      "cancel": "Cancel"
+    },
+    "confirmDialogs": {
+      "send": {
+        "title": "Send the order to its supplier",
+        "description": "Once sent, the order can no longer be edited — but it can still be cancelled.",
+        "confirm": "Send",
+        "cancel": "Cancel"
+      },
+      "close": {
+        "title": "Close the order",
+        "description": "The order is closed and no further goods can be received against it.",
+        "confirm": "Close",
+        "cancel": "Cancel"
+      },
+      "cancel": {
+        "title": "Cancel the purchase order",
+        "description": "The order is cancelled. Orders that already received goods cannot be cancelled.",
+        "confirm": "Cancel order",
+        "cancel": "Cancel"
+      }
+    },
+    "toasts": {
+      "created": "Purchase order created.",
+      "sent": "Purchase order sent.",
+      "received": "Goods received recorded.",
+      "closed": "Purchase order closed.",
+      "cancelled": "Purchase order cancelled.",
+      "errors": {
+        "notFound": "Purchase order not found.",
+        "forbidden": "You do not have access to this operation.",
+        "conflict": "The order cannot be recorded: a duplicate line ingredient, a unit without a declared conversion, or a status that does not allow this change.",
+        "generic": "The operation failed; try again."
+      }
+    },
+    "history": {
+      "entityLabel": "Purchase order",
+      "fields": {
+        "supplierId": "Supplier",
+        "status": "Status",
+        "expectedAt": "Expected",
+        "reference": "Reference"
+      }
+    }
   }
 }

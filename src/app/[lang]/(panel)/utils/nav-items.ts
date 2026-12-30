@@ -27,6 +27,7 @@ export const INVENTORY_SUB_URLS = [
   "ingredients",
   "recipes",
   "stock",
+  "purchase-orders",
   "waste-adjustments",
   "par-levels",
   "suppliers",
@@ -69,6 +70,7 @@ const INVENTORY_SUB_LABEL_KEYS: Record<InventorySubUrl, keyof NavItemsLabels> = 
   ingredients: "inventoryIngredients",
   recipes: "inventoryRecipes",
   stock: "inventoryStock",
+  "purchase-orders": "inventoryPurchaseOrders",
   "waste-adjustments": "inventoryWasteAdjustments",
   "par-levels": "inventoryParLevels",
   suppliers: "inventorySuppliers",
@@ -90,6 +92,7 @@ type NavItemsLabels = {
   inventoryIngredients: string;
   inventoryRecipes: string;
   inventoryStock: string;
+  inventoryPurchaseOrders: string;
   inventoryWasteAdjustments: string;
   inventoryParLevels: string;
   inventorySuppliers: string;

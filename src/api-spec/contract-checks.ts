@@ -205,6 +205,15 @@ import type {
   recipeResponseSchema,
   recipesResponseSchema,
 } from "@/app/[lang]/(panel)/[organizationSlug]/[workspaceSlug]/inventory/services/inventory-recipe-service";
+import type {
+  purchaseOrderResponseSchema,
+  purchaseOrdersResponseSchema,
+  transitionResponseSchema,
+} from "@/app/[lang]/(panel)/[organizationSlug]/[workspaceSlug]/inventory/services/inventory-purchase-order-service";
+import type {
+  createPurchaseOrderBodySchema,
+  receivePurchaseOrderBodySchema,
+} from "@/app/[lang]/(panel)/[organizationSlug]/[workspaceSlug]/inventory/schemas/inventory-purchase-order-schema";
 import type { activityResponseSchema } from "@/services/activity-service";
 
 type Extends<A, B> = A extends B ? true : false;
@@ -938,6 +947,45 @@ type InventoryRecipeChecks = {
   ];
 };
 
+type InventoryPurchaseOrderChecks = {
+  getPurchaseOrders: [
+    Assert<Extends<z.infer<typeof purchaseOrdersResponseSchema>, ApiJsonResponse<"getPurchaseOrders">>>,
+    Assert<Extends<ApiJsonResponse<"getPurchaseOrders">, z.infer<typeof purchaseOrdersResponseSchema>>>,
+  ];
+  getPurchaseOrderResponse: [
+    Assert<Extends<z.infer<typeof purchaseOrderResponseSchema>, ApiJsonResponse<"getPurchaseOrder">>>,
+    Assert<Extends<ApiJsonResponse<"getPurchaseOrder">, z.infer<typeof purchaseOrderResponseSchema>>>,
+  ];
+  createPurchaseOrderResponse: [
+    Assert<Extends<z.infer<typeof purchaseOrderResponseSchema>, ApiJsonResponse<"createPurchaseOrder", 201>>>,
+    Assert<Extends<ApiJsonResponse<"createPurchaseOrder", 201>, z.infer<typeof purchaseOrderResponseSchema>>>,
+  ];
+  receivePurchaseOrderResponse: [
+    Assert<Extends<z.infer<typeof purchaseOrderResponseSchema>, ApiJsonResponse<"receivePurchaseOrder">>>,
+    Assert<Extends<ApiJsonResponse<"receivePurchaseOrder">, z.infer<typeof purchaseOrderResponseSchema>>>,
+  ];
+  sendPurchaseOrderResponse: [
+    Assert<Extends<z.infer<typeof transitionResponseSchema>, ApiJsonResponse<"sendPurchaseOrder">>>,
+    Assert<Extends<ApiJsonResponse<"sendPurchaseOrder">, z.infer<typeof transitionResponseSchema>>>,
+  ];
+  closePurchaseOrderResponse: [
+    Assert<Extends<z.infer<typeof transitionResponseSchema>, ApiJsonResponse<"closePurchaseOrder">>>,
+    Assert<Extends<ApiJsonResponse<"closePurchaseOrder">, z.infer<typeof transitionResponseSchema>>>,
+  ];
+  cancelPurchaseOrderResponse: [
+    Assert<Extends<z.infer<typeof transitionResponseSchema>, ApiJsonResponse<"cancelPurchaseOrder">>>,
+    Assert<Extends<ApiJsonResponse<"cancelPurchaseOrder">, z.infer<typeof transitionResponseSchema>>>,
+  ];
+  createPurchaseOrderBody: [
+    Assert<Extends<z.infer<typeof createPurchaseOrderBodySchema>, ApiRequestBody<"createPurchaseOrder">>>,
+    Assert<Extends<ApiRequestBody<"createPurchaseOrder">, z.infer<typeof createPurchaseOrderBodySchema>>>,
+  ];
+  receivePurchaseOrderBody: [
+    Assert<Extends<z.infer<typeof receivePurchaseOrderBodySchema>, ApiRequestBody<"receivePurchaseOrder">>>,
+    Assert<Extends<ApiRequestBody<"receivePurchaseOrder">, z.infer<typeof receivePurchaseOrderBodySchema>>>,
+  ];
+};
+
 export type ContractChecks = [
   WorkspaceChecks,
   PermissionsChecks,
@@ -960,5 +1008,6 @@ export type ContractChecks = [
   InventoryMovementChecks,
   InventoryParLevelChecks,
   InventoryRecipeChecks,
+  InventoryPurchaseOrderChecks,
   ActivityChecks,
 ];

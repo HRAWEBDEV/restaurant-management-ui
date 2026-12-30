@@ -19,6 +19,7 @@ import { INVENTORY_INGREDIENTS_PATH } from "../../[organizationSlug]/[workspaceS
 import { INVENTORY_RECIPES_PATH } from "../../[organizationSlug]/[workspaceSlug]/inventory/services/inventory-recipe-service";
 import { INVENTORY_STOCK_PATH } from "../../[organizationSlug]/[workspaceSlug]/inventory/services/inventory-stock-service";
 import { INVENTORY_SUPPLIERS_PATH } from "../../[organizationSlug]/[workspaceSlug]/inventory/services/inventory-supplier-service";
+import { INVENTORY_PURCHASE_ORDERS_PATH } from "../../[organizationSlug]/[workspaceSlug]/inventory/services/inventory-purchase-order-service";
 import {
   ACTIVITY_PATH,
 } from "@/services/activity-service";
@@ -96,9 +97,8 @@ const isModifierGroupScopedQuery = hasQueryKeyRootPrefix(
 /**
  * The phase-one consumer of the event stream: maps committed domain events
  * onto react-query cache invalidations. Events without a UI surface yet
- * (`order.*`, `kitchen.*`, purchase orders, stock counts, modifier
- * depletion links) are deliberately absent — extend this registry when
- * their pages land.
+ * (`order.*`, `kitchen.*`, stock counts, modifier depletion links) are
+ * deliberately absent — extend this registry when their pages land.
  */
 const DOMAIN_EVENT_INVALIDATIONS: readonly DomainEventInvalidation[] = [
   {
@@ -225,9 +225,22 @@ const DOMAIN_EVENT_INVALIDATIONS: readonly DomainEventInvalidation[] = [
       invalidateEntityActivity("supplier"),
     ),
   },
-  // Unit conversions write their audit rows without domain events (config),
-  // so their history feed has nothing to subscribe to — the feed refetches
-  // when the dialog opens.
+  // A receive keys its movement event on the ledger, but the order's own
+  // status/received quantities ride the purchase_order events; the detail
+  // queries ([getPurchaseOrder]/...) need the prefix sweep below.
+  {
+    patterns: ["inventory.purchase_order.*"],
+    handler: combineEventHandlers(
+      invalidateQueryKeys(INVENTORY_PURCHASE_ORDERS_PATH),
+      invalidateQueriesMatching(
+        hasQueryKeyRootPrefix(`${INVENTORY_PURCHASE_ORDERS_PATH}/`)
+      ),
+      // The detail dialog's and list row menu's history feed.
+      invalidateEntityActivity("purchase_order"),
+    ),
+  },
+  // Stock counts and modifier depletion links still have no UI surface —
+  // extend this registry when their pages land.
 ];
 
 export type { DomainEventInvalidation };

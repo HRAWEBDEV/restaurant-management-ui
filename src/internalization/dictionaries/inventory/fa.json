@@ -565,5 +565,161 @@
         "isCurrent": "ورژن جاری"
       }
     }
+  },
+  "purchaseOrders": {
+    "title": "سفارش‌های خرید",
+    "loading": "در حال بارگذاری سفارش‌های خرید",
+    "create": "سفارش خرید جدید",
+    "archivedLabel": "غیرفعال",
+    "list": {
+      "columns": {
+        "supplier": "تأمین‌کننده",
+        "status": "وضعیت",
+        "expectedAt": "تحویل در",
+        "reference": "ارجاع",
+        "actions": "عملیات"
+      },
+      "columnsManager": {
+        "label": "مدیریت ستون‌ها"
+      },
+      "reload": "بارگذاری مجدد",
+      "resizeColumn": "تغییر عرض ستون {column}",
+      "pinColumn": "سنجاق کردن ستون {column}",
+      "pinToStart": "سنجاق کردن به ابتدا",
+      "pinToEnd": "سنجاق کردن به انتها",
+      "unpin": "برداشتن سنجاق",
+      "search": {
+        "label": "جستجوی سفارش خرید"
+      },
+      "empty": "هنوز سفارش خریدی ثبت نشده است.",
+      "emptyFiltered": "با این فیلترها سفارش خریدی یافت نشد.",
+      "noReference": "—",
+      "status": {
+        "draft": "پیش‌نویس",
+        "sent": "ارسال‌شده",
+        "received": "دریافت‌شده",
+        "closed": "بسته‌شده",
+        "cancelled": "لغو شده"
+      },
+      "rowMenu": {
+        "label": "عملیات سفارش خرید",
+        "view": "مشاهده",
+        "send": "ارسال به تأمین‌کننده",
+        "receive": "ثبت دریافتی",
+        "close": "بستن سفارش",
+        "cancel": "لغو سفارش",
+        "history": "تاریخچه"
+      }
+    },
+    "form": {
+      "createTitle": "سفارش خرید جدید",
+      "supplier": {
+        "label": "تأمین‌کننده"
+      },
+      "expectedAt": {
+        "label": "تاریخ تحویل مورد انتظار",
+        "placeholder": "انتخاب تاریخ",
+        "clear": "پاک کردن"
+      },
+      "reference": {
+        "label": "شماره ارجاع",
+        "placeholder": "اختیاری"
+      },
+      "lines": {
+        "label": "خطوط سفارش",
+        "add": "افزودن خط",
+        "remove": "حذف خط"
+      },
+      "line": {
+        "ingredient": "ماده اولیه",
+        "quantity": "مقدار",
+        "unit": "واحد",
+        "unitCost": "بهای واحد"
+      },
+      "unitCostHint": "بهای هر واحد، به واحد پول فضای کاری",
+      "submitLabel": "تایید",
+      "messages": {
+        "supplierRequired": "انتخاب تأمین‌کننده الزامی است.",
+        "linesMin": "حداقل یک خط سفارش با مقدار معتبر لازم است.",
+        "lineIngredientRequired": "انتخاب ماده اولیه الزامی است.",
+        "lineQuantityRequired": "مقدار خط الزامی است.",
+        "lineQuantityPositive": "مقدار خط باید بزرگ‌تر از صفر باشد.",
+        "lineUnitRequired": "واحد خط الزامی است.",
+        "lineUnitTooLong": "واحد حداکثر ۵۰ نویسه است.",
+        "lineCostInvalid": "بهای واحد را به‌صورت عددی و نامنفی وارد کنید.",
+        "referenceTooLong": "شماره ارجاع حداکثر ۱۰۰ نویسه است."
+      }
+    },
+    "detail": {
+      "title": "سفارش خرید",
+      "loading": "در حال بارگذاری سفارش",
+      "notFound": "سفارش یافت نشد.",
+      "expectedAt": "تحویل مورد انتظار",
+      "receivedAt": "تاریخ دریافت",
+      "reference": "ارجاع",
+      "createdAt": "تاریخ ثبت",
+      "linesTitle": "خطوط سفارش",
+      "columns": {
+        "ingredient": "ماده اولیه",
+        "quantity": "مقدار سفارش",
+        "receivedQuantity": "دریافت‌شده",
+        "unit": "واحد",
+        "unitCost": "بهای واحد"
+      },
+      "unknownIngredient": "—"
+    },
+    "receiveDialog": {
+      "title": "ثبت دریافتی",
+      "description": "مقدار دریافتی این بار را برای هر خط وارد کنید؛ دریافت جزئی امکان‌پذیر است و دفعات بعد به آن اضافه می‌شود.",
+      "messages": {
+        "quantityPositive": "مقدار دریافتی باید بزرگ‌تر از صفر باشد.",
+        "linesMin": "برای ثبت، حداقل یک خط باید مقدار دریافت‌شده داشته باشد."
+      },
+      "quantityLabel": "مقدار دریافتی اکنون",
+      "submit": "ثبت دریافتی",
+      "cancel": "انصراف"
+    },
+    "confirmDialogs": {
+      "send": {
+        "title": "ارسال سفارش به تأمین‌کننده",
+        "description": "پس از ارسال، سفارش دیگر قابل ویرایش نیست اما هنوز می‌توان آن را لغو کرد.",
+        "confirm": "ارسال",
+        "cancel": "انصراف"
+      },
+      "close": {
+        "title": "بستن سفارش",
+        "description": "سفارش بسته می‌شود و دیگر نمی‌توان برای آن دریافتی ثبت کرد.",
+        "confirm": "بستن",
+        "cancel": "انصراف"
+      },
+      "cancel": {
+        "title": "لغو سفارش خرید",
+        "description": "سفارش لغو می‌شود. سفارش‌هایی که دریافتی دارند قابل لغو نیستند.",
+        "confirm": "لغو سفارش",
+        "cancel": "انصراف"
+      }
+    },
+    "toasts": {
+      "created": "سفارش خرید ساخته شد.",
+      "sent": "سفارش خرید ارسال شد.",
+      "received": "دریافتی ثبت شد.",
+      "closed": "سفارش خرید بسته شد.",
+      "cancelled": "سفارش خرید لغو شد.",
+      "errors": {
+        "notFound": "سفارش یافت نشد.",
+        "forbidden": "برای این عملیات دسترسی ندارید.",
+        "conflict": "سفارش قابل ثبت نیست: ماده اولیه تکراری در خطوط، واحدی بدون تبدیل اعلام‌شده، یا وضعیت سفارش با این تغییر ناسازگار است.",
+        "generic": "عملیات ناموفق بود؛ دوباره تلاش کنید."
+      }
+    },
+    "history": {
+      "entityLabel": "سفارش خرید",
+      "fields": {
+        "supplierId": "تأمین‌کننده",
+        "status": "وضعیت",
+        "expectedAt": "تحویل در",
+        "reference": "ارجاع"
+      }
+    }
   }
 }

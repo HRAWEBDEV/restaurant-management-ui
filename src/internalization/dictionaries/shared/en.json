@@ -37,8 +37,9 @@
       "menuStations": "Kitchen stations",
       "inventory": "Inventory",
       "inventoryIngredients": "Ingredients",
-  "inventoryRecipes": "Recipes",
+      "inventoryRecipes": "Recipes",
       "inventoryStock": "Stock",
+      "inventoryPurchaseOrders": "Purchase orders",
       "inventoryWasteAdjustments": "Waste & adjustments",
       "inventoryParLevels": "Par levels",
       "inventorySuppliers": "Suppliers",
@@ -260,22 +261,22 @@
       "removeConfirm": {
         "title": "Remove organization member",
         "description": "Are you sure you want to remove this member from the organization? This action cannot be undone.",
-    "confirm": "Remove",
-    "cancel": "Cancel"
-  },
-  "workspace": {
-    "addToWorkspace": "Add to active workspace",
-    "isMember": "Workspace member",
-    "addSuccess": "The member was added to the workspace.",
-    "errors": {
-      "invalid": "The submitted information is invalid.",
-      "forbidden": "You are not allowed to add members to this workspace.",
-      "conflict": "This user is already a member of this workspace.",
-      "notFound": "The workspace or user was not found.",
-      "generic": "Failed to add the member to the workspace. Please try again."
-    }
-  },
-  "invite": {
+        "confirm": "Remove",
+        "cancel": "Cancel"
+      },
+      "workspace": {
+        "addToWorkspace": "Add to active workspace",
+        "isMember": "Workspace member",
+        "addSuccess": "The member was added to the workspace.",
+        "errors": {
+          "invalid": "The submitted information is invalid.",
+          "forbidden": "You are not allowed to add members to this workspace.",
+          "conflict": "This user is already a member of this workspace.",
+          "notFound": "The workspace or user was not found.",
+          "generic": "Failed to add the member to the workspace. Please try again."
+        }
+      },
+      "invite": {
         "button": "Invite user",
         "dialogTitle": "Invite to organization",
         "dialogDescription": "Enter the person's email to send them an invitation to join this organization.",
@@ -498,40 +499,40 @@
       "admin": "Admin",
       "member": "Member"
     },
-  "memberHint": "You need the admin role to edit the workspace details.",
-  "messages": {
-    "nameRequired": "Enter the workspace name.",
-    "nameTooLong": "The workspace name can be at most 100 characters.",
-    "currencyInvalid": "Enter a valid currency code."
-  },
-  "createTitle": "Add workspace",
-  "createDescription": "Enter a name and description for the new workspace. You will be switched to it after creation.",
-  "createSubmit": "Create",
-  "createPending": "Creating…",
-  "createSuccess": "The new workspace was created.",
-  "createErrors": {
-    "invalid": "The submitted details are invalid.",
-    "forbidden": "You are not allowed to create a workspace in this organization.",
-    "notFound": "The organization was not found.",
-    "generic": "Failed to create the workspace. Please try again."
-  },
-  "leave": {
-    "button": "Leave workspace",
-    "pending": "Leaving…",
-    "success": "You left this workspace.",
-    "confirm": {
-      "title": "Leave workspace",
-      "description": "Are you sure you want to leave this workspace? You will need to be re-added by an admin to return.",
-      "confirm": "Leave",
-      "cancel": "Cancel"
+    "memberHint": "You need the admin role to edit the workspace details.",
+    "messages": {
+      "nameRequired": "Enter the workspace name.",
+      "nameTooLong": "The workspace name can be at most 100 characters.",
+      "currencyInvalid": "Enter a valid currency code."
     },
-    "errors": {
-      "forbidden": "You cannot leave this workspace.",
-      "notFound": "The workspace was not found.",
-      "generic": "Failed to leave the workspace. Please try again."
-    }
-  },
-  "submit": "Save changes",
+    "createTitle": "Add workspace",
+    "createDescription": "Enter a name and description for the new workspace. You will be switched to it after creation.",
+    "createSubmit": "Create",
+    "createPending": "Creating…",
+    "createSuccess": "The new workspace was created.",
+    "createErrors": {
+      "invalid": "The submitted details are invalid.",
+      "forbidden": "You are not allowed to create a workspace in this organization.",
+      "notFound": "The organization was not found.",
+      "generic": "Failed to create the workspace. Please try again."
+    },
+    "leave": {
+      "button": "Leave workspace",
+      "pending": "Leaving…",
+      "success": "You left this workspace.",
+      "confirm": {
+        "title": "Leave workspace",
+        "description": "Are you sure you want to leave this workspace? You will need to be re-added by an admin to return.",
+        "confirm": "Leave",
+        "cancel": "Cancel"
+      },
+      "errors": {
+        "forbidden": "You cannot leave this workspace.",
+        "notFound": "The workspace was not found.",
+        "generic": "Failed to leave the workspace. Please try again."
+      }
+    },
+    "submit": "Save changes",
     "pending": "Saving…",
     "success": "Workspace details updated.",
     "errors": {
