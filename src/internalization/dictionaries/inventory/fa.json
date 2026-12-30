@@ -662,9 +662,10 @@
         "ingredient": "ماده اولیه",
         "quantity": "مقدار",
         "unit": "واحد",
-        "unitCost": "بهای واحد"
+        "unitCost": "بهای واحد",
+        "onHandLine": "موجودی {quantity} {unit}",
+        "orderLine": "سفارش {quantity} {unit}"
       },
-      "unitCostHint": "بهای هر واحد، به واحد پول فضای کاری",
       "submitLabel": "تایید",
       "submitEditLabel": "ذخیره",
       "messages": {

@@ -10,9 +10,11 @@ import { toast } from "sonner";
 
 import type { Dictionary as InventoryDictionary } from "@/internalization/dictionaries/inventory/dictionary";
 import { cn } from "@/lib/utils";
+import { formatTemplate } from "@/lib/format-template";
 import { useDateFns } from "@/hooks/use-date-fns";
 import { useCalendarProps } from "@/hooks/use-calendar-props";
 import { useActiveWorkspace } from "@/app/[lang]/(panel)/services/active-workspace-context";
+import { useLocale } from "@/internalization/locale-context";
 import {
   minorUnitsToInputString,
   parseMinorUnits,
@@ -70,6 +72,10 @@ import {
   getUpdatePurchaseOrderErrorStatus,
   updatePurchaseOrder,
 } from "../services/inventory-purchase-order-service";
+import {
+  getIngredientStock,
+  getIngredientStockPath,
+} from "../services/inventory-stock-service";
 
 type PurchaseOrderFormMode = "create" | "edit" | "view";
 
@@ -88,6 +94,8 @@ type PurchaseOrderFormProps = {
    * form on it, so it is always present by the time the form mounts.
    */
   detail?: PurchaseOrderDetail | null;
+  /** The workspace's base-unit display names, for the quantity hint. */
+  baseUnitLabels: InventoryDictionary["stock"]["units"];
   onSuccess?: () => void;
   /**
    * When hosted in the dialog the form fills the dialog height: the fields
@@ -116,6 +124,46 @@ function getLineUnitOptions(
   }
 
   return [...units].map((unit) => ({ value: unit, label: unit }));
+}
+
+/**
+ * The factor that turns a quantity in `unit` into the ingredient's base
+ * unit: 1 for the base itself, the declared conversion's factor for a unit
+ * converted toward it, and null when no exact declaration covers the pair.
+ * The line's unit options only ever offer base-convertible units, so null
+ * means "leave the value alone", never a silently assumed rate.
+ */
+function getFactorToBase(
+  unit: string,
+  baseUnit: string,
+  conversions: Array<{ fromUnit: string; toUnit: string; factor: number }> | null
+): number | null {
+  if (unit === baseUnit) return 1;
+
+  const conversion = conversions?.find(
+    (candidate) => candidate.fromUnit === unit && candidate.toUnit === baseUnit
+  );
+
+  return conversion ? conversion.factor : null;
+}
+
+/**
+ * Renders a computed quantity as an input string: capped at 4 fraction
+ * digits (matching the stock page's display) with the trailing zeros the
+ * capping can produce trimmed away.
+ */
+function formatQuantityInput(value: number): string {
+  return String(Number(value.toFixed(4)));
+}
+
+/**
+ * Fractional base-unit quantities (grams of flour) stay readable — the
+ * stock page's rendering, localized digits included.
+ */
+function formatQuantity(value: number, localeTag: string): string {
+  return new Intl.NumberFormat(localeTag, {
+    maximumFractionDigits: 4,
+  }).format(value);
 }
 
 const EMPTY_LINE: PurchaseOrderFormValues["lines"][number] = {
@@ -172,6 +220,7 @@ function PurchaseOrderForm({
   mode = "create",
   purchaseOrderId,
   detail = null,
+  baseUnitLabels,
   onSuccess,
   className,
   ...props
@@ -422,6 +471,7 @@ function PurchaseOrderForm({
                 ingredientItems={ingredientItems}
                 ingredients={ingredients}
                 conversions={conversions}
+                baseUnitLabels={baseUnitLabels}
                 dictionary={formDictionary}
                 isLocked={isView}
                 isPending={mutation.isPending}
@@ -569,7 +619,9 @@ function ExpectedAtField({
 /**
  * One order line: ingredient, ordered quantity, the unit the quantity is
  * expressed in (base unit or a declared conversion toward it) and the
- * per-unit cost in minor units.
+ * per-unit cost in minor units. Picking an ingredient reads its stock
+ * projection and suggests the par row's restock amount in the input;
+ * switching the unit re-expresses the entered quantity in the new unit.
  */
 function PurchaseOrderLineRow({
   form,
@@ -577,6 +629,7 @@ function PurchaseOrderLineRow({
   ingredientItems,
   ingredients,
   conversions,
+  baseUnitLabels,
   dictionary,
   isLocked,
   isPending,
@@ -587,8 +640,10 @@ function PurchaseOrderLineRow({
   form: ReturnType<typeof useForm<PurchaseOrderFormValues>>;
   index: number;
   ingredientItems: Array<{ value: string; label: string }>;
-  ingredients: Array<{ id: string; baseUnit: string }> | null;
-  conversions: Array<{ fromUnit: string; toUnit: string }> | null;
+  ingredients: Array<{ id: string; baseUnit: "gram" | "ml" | "each" }> | null;
+  conversions: Array<{ fromUnit: string; toUnit: string; factor: number }> | null;
+  /** The workspace's base-unit display names, for the quantity hint. */
+  baseUnitLabels: InventoryDictionary["stock"]["units"];
   dictionary: InventoryDictionary["purchaseOrders"]["form"];
   /** View mode: every control is locked and the remove button is hidden. */
   isLocked: boolean;
@@ -599,7 +654,28 @@ function PurchaseOrderLineRow({
   minorUnits: number;
   onRemove: () => void;
 }) {
+  const queryClient = useQueryClient();
+  const { tag: localeTag } = useLocale();
   const lineError = form.formState.errors.lines?.[index];
+  // The picked ingredient drives the stock read and the unit options, so
+  // it is watched (the unit Controller reads the same value non-reactively
+  // — the pick always commits the unit too, which re-renders it).
+  const ingredientId = form.watch(`lines.${index}.ingredientId`);
+  const lineIngredient = ingredients?.find(
+    (candidate) => candidate.id === ingredientId
+  );
+
+  // The per-ingredient slice of the stock projection, behind the quantity
+  // hint and the suggestion. Keyed under the shared stock root, so the
+  // existing prefix invalidations keep it fresh. Never read in view mode.
+  const ingredientStockQuery = useQuery({
+    queryKey: [getIngredientStockPath(ingredientId)],
+    queryFn: () => getIngredientStock(ingredientId),
+    enabled: ingredientId !== "" && !isLocked,
+    staleTime: 30_000,
+  });
+
+  const ingredientStock = ingredientStockQuery.data?.stock ?? null;
 
   return (
     <div
@@ -650,9 +726,64 @@ function PurchaseOrderLineRow({
                     (candidate) => candidate.id === value
                   );
 
-                  if (ingredient) {
-                    form.setValue(`lines.${index}.unit`, ingredient.baseUnit);
-                  }
+                  if (!ingredient) return;
+
+                  form.setValue(`lines.${index}.unit`, ingredient.baseUnit);
+
+                  // Suggest the par row's restock amount (the engine's
+                  // suggestedOrderQuantity, in the ingredient's base
+                  // unit) for the freshly picked ingredient. Only fills
+                  // an empty input — a typed value is the user's intent,
+                  // never overwritten — and only while the line still
+                  // points at this ingredient (a fast re-pick must not
+                  // write a stale suggestion).
+                  void queryClient
+                    .fetchQuery({
+                      queryKey: [getIngredientStockPath(ingredient.id)],
+                      queryFn: () => getIngredientStock(ingredient.id),
+                      staleTime: 30_000,
+                    })
+                    .then((response) => {
+                      if (
+                        form.getValues(`lines.${index}.ingredientId`) !==
+                        ingredient.id
+                      ) {
+                        return;
+                      }
+
+                      if (
+                        form.getValues(`lines.${index}.quantity`).trim() !== ""
+                      ) {
+                        return;
+                      }
+
+                      const suggested =
+                        response.stock.suggestedOrderQuantity;
+
+                      if (suggested <= 0) return;
+
+                      // Suggested amounts are base-unit quantities; the
+                      // unit options are always base-convertible, so the
+                      // re-read unit either is the base or has a declared
+                      // conversion toward it.
+                      const unit = form.getValues(`lines.${index}.unit`);
+                      const factor = getFactorToBase(
+                        unit,
+                        ingredient.baseUnit,
+                        conversions
+                      );
+
+                      if (factor === null) return;
+
+                      form.setValue(
+                        `lines.${index}.quantity`,
+                        formatQuantityInput(suggested / factor),
+                        { shouldDirty: true }
+                      );
+                    })
+                    // A failed read leaves the field manual — the hint
+                    // simply stays absent.
+                    .catch(() => undefined);
                 }}
                 disabled={isLocked || isPending}
               >
@@ -703,7 +834,50 @@ function PurchaseOrderLineRow({
                 <Select
                   items={lineUnitOptions}
                   value={lineField.value}
-                  onValueChange={(value) => lineField.onChange(value ?? "")}
+                  onValueChange={(value) => {
+                    const previousUnit = lineField.value;
+
+                    lineField.onChange(value ?? "");
+
+                    // Re-express the entered quantity in the new unit —
+                    // the physical amount stays constant across the
+                    // switch. The value converts exactly once per change,
+                    // off the typed string (no accumulated state), and
+                    // only when both units are base-convertible, which
+                    // the options always guarantee.
+                    const quantity = form.getValues(`lines.${index}.quantity`);
+
+                    if (
+                      value === previousUnit ||
+                      quantity.trim() === "" ||
+                      !lineIngredient
+                    ) {
+                      return;
+                    }
+
+                    const factorFrom = getFactorToBase(
+                      previousUnit,
+                      lineIngredient.baseUnit,
+                      conversions
+                    );
+                    const factorTo = getFactorToBase(
+                      value ?? "",
+                      lineIngredient.baseUnit,
+                      conversions
+                    );
+
+                    if (factorFrom === null || factorTo === null) return;
+
+                    const baseAmount = Number(quantity) * factorFrom;
+
+                    if (!Number.isFinite(baseAmount)) return;
+
+                    form.setValue(
+                      `lines.${index}.quantity`,
+                      formatQuantityInput(baseAmount / factorTo),
+                      { shouldDirty: true, shouldValidate: true }
+                    );
+                  }}
                   disabled={isLocked || isPending || lineUnitOptions.length === 0}
                 >
                   <SelectTrigger
@@ -749,7 +923,32 @@ function PurchaseOrderLineRow({
           />
           {lineError?.quantity ? (
             <FieldError errors={[lineError.quantity]} />
-          ) : null}
+          ) : (
+            ingredientStock &&
+            lineIngredient &&
+            !isLocked && (
+              <FieldDescription>
+                <span className="block">
+                  {formatTemplate(dictionary.line.onHandLine, {
+                    quantity: formatQuantity(
+                      ingredientStock.onHand,
+                      localeTag
+                    ),
+                    unit: baseUnitLabels[lineIngredient.baseUnit],
+                  })}
+                </span>
+                <span className="block">
+                  {formatTemplate(dictionary.line.orderLine, {
+                    quantity: formatQuantity(
+                      ingredientStock.suggestedOrderQuantity,
+                      localeTag
+                    ),
+                    unit: baseUnitLabels[lineIngredient.baseUnit],
+                  })}
+                </span>
+              </FieldDescription>
+            )
+          )}
         </Field>
         <Field data-invalid={lineError?.unitCost ? "" : undefined}>
           <FieldLabel htmlFor={`purchase-order-line-${index}-unit-cost`}>
@@ -774,9 +973,7 @@ function PurchaseOrderLineRow({
           />
           {lineError?.unitCost ? (
             <FieldError errors={[lineError.unitCost]} />
-          ) : (
-            <FieldDescription>{dictionary.unitCostHint}</FieldDescription>
-          )}
+          ) : null}
         </Field>
       </div>
     </div>

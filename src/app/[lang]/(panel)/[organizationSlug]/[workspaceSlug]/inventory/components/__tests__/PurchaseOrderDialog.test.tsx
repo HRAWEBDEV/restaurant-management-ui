@@ -59,6 +59,18 @@ vi.mock("../../services/inventory-ingredient-service", async (importOriginal) =>
   };
 });
 
+vi.mock("../../services/inventory-stock-service", async (importOriginal) => {
+  const actual =
+    await importOriginal<
+      typeof import("../../services/inventory-stock-service")
+    >();
+
+  return {
+    ...actual,
+    getIngredientStock: vi.fn(),
+  };
+});
+
 import {
   getPurchaseOrder,
   sendPurchaseOrder,
@@ -74,6 +86,7 @@ import type {
 } from "../../schemas/inventory-purchase-order-schema";
 import { getIngredients } from "../../services/inventory-ingredient-service";
 import type { GetIngredientsResponse } from "../../services/inventory-ingredient-service";
+import { getIngredientStock } from "../../services/inventory-stock-service";
 import { PurchaseOrderDialog } from "../PurchaseOrderDialog";
 
 const dictionary = inventoryFa.purchaseOrders;
@@ -237,6 +250,7 @@ function renderDialog({
                   mode={mode}
                   purchaseOrder={order}
                   dictionary={dictionary}
+                  baseUnitLabels={inventoryFa.stock.units}
                 />
                 <Toaster />
               </PermissionsContext.Provider>
@@ -281,7 +295,7 @@ describe("PurchaseOrderDialog", () => {
     ).toBeInTheDocument();
   });
 
-  it("locks every input in view mode", async () => {
+  it("locks every input in view mode and reads no stock", async () => {
     renderDialog();
 
     const reference = await screen.findByLabelText(
@@ -295,6 +309,7 @@ describe("PurchaseOrderDialog", () => {
     expect(
       screen.queryByRole("button", { name: dictionary.form.lines.add })
     ).not.toBeInTheDocument();
+    expect(getIngredientStock).not.toHaveBeenCalled();
   });
 
   it("shows the not-found state when the by-id read misses", async () => {

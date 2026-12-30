@@ -238,6 +238,7 @@ function renderList({
               <PermissionsContext.Provider value={permissionStubs}>
                 <PurchaseOrdersList
                   dictionary={dictionary}
+                  baseUnitLabels={inventoryFa.stock.units}
                   searchDebounceMs={searchDebounceMs}
                 />
                 <Toaster />

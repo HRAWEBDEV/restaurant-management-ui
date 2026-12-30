@@ -65,6 +65,8 @@ type PurchaseOrderDialogProps = {
   onOpenChange: (open: boolean) => void;
   dictionary: InventoryDictionary["purchaseOrders"];
   mode: PurchaseOrderFormMode;
+  /** The workspace's base-unit display names, for the quantity hint. */
+  baseUnitLabels: InventoryDictionary["stock"]["units"];
   /**
    * The summary picked from the list (edit/view modes); the lines and the
    * fresh status come from the by-id read.
@@ -108,6 +110,7 @@ function PurchaseOrderDialog({
   onOpenChange,
   dictionary,
   mode,
+  baseUnitLabels,
   purchaseOrder = null,
 }: PurchaseOrderDialogProps) {
   const queryClient = useQueryClient();
@@ -222,6 +225,7 @@ function PurchaseOrderDialog({
         {isCreate ? (
           <PurchaseOrderForm
             dictionary={dictionary}
+            baseUnitLabels={baseUnitLabels}
             onSuccess={() => onOpenChange(false)}
           />
         ) : detailQuery.isPending ? (
@@ -266,6 +270,7 @@ function PurchaseOrderDialog({
               purchaseOrderId={detail.id}
               detail={detail}
               dictionary={dictionary}
+              baseUnitLabels={baseUnitLabels}
               onSuccess={() => onOpenChange(false)}
             />
             {mode === "view" &&

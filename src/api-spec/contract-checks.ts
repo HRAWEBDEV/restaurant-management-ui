@@ -165,6 +165,7 @@ import type {
   updateIngredientBodySchema,
 } from "@/app/[lang]/(panel)/[organizationSlug]/[workspaceSlug]/inventory/schemas/inventory-ingredient-schema";
 import type {
+  ingredientStockResponseSchema,
   stockResponseSchema,
 } from "@/app/[lang]/(panel)/[organizationSlug]/[workspaceSlug]/inventory/services/inventory-stock-service";
 import type {
@@ -849,6 +850,14 @@ type InventoryStockChecks = {
   getStock: [
     Assert<Extends<z.infer<typeof stockResponseSchema>, ApiJsonResponse<"getStock">>>,
     Assert<Extends<ApiJsonResponse<"getStock">, z.infer<typeof stockResponseSchema>>>,
+  ];
+  getIngredientStock: [
+    Assert<
+      Extends<z.infer<typeof ingredientStockResponseSchema>, ApiJsonResponse<"getIngredientStock">>
+    >,
+    Assert<
+      Extends<ApiJsonResponse<"getIngredientStock">, z.infer<typeof ingredientStockResponseSchema>>
+    >,
   ];
 };
 

@@ -125,6 +125,8 @@ import { ColumnResizeHandle } from "@/components/column-resize-handle";
 
 type PurchaseOrdersListProps = {
   dictionary: InventoryDictionary["purchaseOrders"];
+  /** The workspace's base-unit display names, for the quantity hint. */
+  baseUnitLabels: InventoryDictionary["stock"]["units"];
   /**
    * Debounce applied to the server-side supplier-name search. Defaults to
    * `SEARCH_DEBOUNCE_MS`; tests pass `0` to flush on the next tick.
@@ -492,6 +494,7 @@ function DateFilterField({
  */
 function PurchaseOrdersList({
   dictionary,
+  baseUnitLabels,
   searchDebounceMs,
   className,
   ...props
@@ -1129,6 +1132,7 @@ function PurchaseOrdersList({
         }
         purchaseOrder={editTarget ?? viewTarget}
         dictionary={dictionary}
+        baseUnitLabels={baseUnitLabels}
       />
       {historyTarget ? (
         <ActivityDialog

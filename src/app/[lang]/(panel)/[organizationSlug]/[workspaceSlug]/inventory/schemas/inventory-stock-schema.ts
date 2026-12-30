@@ -25,6 +25,19 @@ const inventoryStockRowSchema = z.object({
 });
 
 /**
+ * Mirrors one `getIngredientStock` row: the on-hand slice plus the par
+ * row's derived fields — `belowPar` (at or below the reorder threshold,
+ * never true without a par row) and `suggestedOrderQuantity`
+ * (par_quantity − on_hand, clamped at zero; 0 without a par row — the
+ * purchase-order form's suggested amount). All quantities are in the
+ * ingredient's base unit.
+ */
+const inventoryIngredientStockSchema = inventoryStockRowSchema.extend({
+  belowPar: z.boolean(),
+  suggestedOrderQuantity: z.number(),
+});
+
+/**
  * The below-par filter is a string query param on the wire
  * (`?belowPar=true|false`); the page keeps it boolean and lets the service
  * serialize.
@@ -36,5 +49,12 @@ type StockFilter = {
 type InventoryStockRow =
   ApiJsonResponse<"getStock">["stock"][number];
 
-export { inventoryStockRowSchema };
-export type { InventoryStockRow, StockFilter };
+type InventoryIngredientStock =
+  ApiJsonResponse<"getIngredientStock">["stock"];
+
+export { inventoryIngredientStockSchema, inventoryStockRowSchema };
+export type {
+  InventoryIngredientStock,
+  InventoryStockRow,
+  StockFilter,
+};

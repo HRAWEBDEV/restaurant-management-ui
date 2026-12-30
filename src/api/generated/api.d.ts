@@ -1319,6 +1319,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/workspace/inventory/stock/{ingredientId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Project on-hand stock for one ingredient
+         * @description The per-ingredient slice of the on-hand projection: the ingredient's ledger balance (sum of signed stock movements, in its base unit), its par row when one exists, belowPar (at or below the reorder threshold — never true without a par row), and suggestedOrderQuantity (par_quantity − on_hand, clamped at zero; 0 without a par row — the purchase-order form's auto-filled amount). Archived ingredients are included. An ingredient of another workspace is indistinguishable from a missing one and reported as not found. Requires membership of the workspace's organization and inventory:read.
+         */
+        get: operations["getIngredientStock"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/workspace/inventory/waste": {
         parameters: {
             query?: never;
@@ -11219,6 +11239,108 @@ export interface operations {
             };
             /** @description Missing or invalid tenant headers, not a member of the organization/workspace, or the caller's roles do not grant inventory:read */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        code?: string;
+                        description?: string;
+                    };
+                };
+            };
+        };
+    };
+    getIngredientStock: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Active organization for this request; membership and permissions are resolved from it. */
+                "x-organization-id": string;
+                /** @description Active workspace for this request; membership and permissions are resolved from it. */
+                "x-workspace-id": string;
+            };
+            path: {
+                ingredientId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The ingredient's stock projection */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        stock: {
+                            /** Format: uuid */
+                            id: string;
+                            /** Format: uuid */
+                            workspaceId: string;
+                            name: string;
+                            /** @enum {string} */
+                            baseUnit: "gram" | "ml" | "each";
+                            costPerBaseUnit: number;
+                            /** Format: uuid */
+                            supplierId: string | null;
+                            isActive: boolean;
+                            /** Format: date-time */
+                            createdAt: string;
+                            /** Format: date-time */
+                            updatedAt: string;
+                            onHand: number;
+                            parQuantity: number | null;
+                            reorderThreshold: number | null;
+                            belowPar: boolean;
+                            suggestedOrderQuantity: number;
+                        };
+                    };
+                };
+            };
+            /** @description Invalid input */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        code?: string;
+                        description?: string;
+                    };
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        code?: string;
+                        description?: string;
+                    };
+                };
+            };
+            /** @description Missing or invalid tenant headers, not a member of the organization/workspace, or the caller's roles do not grant inventory:read */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        code?: string;
+                        description?: string;
+                    };
+                };
+            };
+            /** @description No ingredient with that id in the x-workspace-id workspace */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

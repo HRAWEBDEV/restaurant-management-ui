@@ -69,11 +69,26 @@ vi.mock("../../services/inventory-conversion-service", async (importOriginal) =>
   };
 });
 
+vi.mock("../../services/inventory-stock-service", async (importOriginal) => {
+  const actual =
+    await importOriginal<
+      typeof import("../../services/inventory-stock-service")
+    >();
+
+  return {
+    ...actual,
+    getIngredientStock: vi.fn(),
+  };
+});
+
 import { createPurchaseOrder } from "../../services/inventory-purchase-order-service";
 import { getSuppliers } from "../../services/inventory-supplier-service";
 import { getIngredients } from "../../services/inventory-ingredient-service";
 import { getConversions } from "../../services/inventory-conversion-service";
+import { getIngredientStock } from "../../services/inventory-stock-service";
 import type { CreatePurchaseOrderResponse } from "../../services/inventory-purchase-order-service";
+import type { GetIngredientStockResponse } from "../../services/inventory-stock-service";
+import type { GetConversionsResponse } from "../../services/inventory-conversion-service";
 import { PurchaseOrderForm } from "../PurchaseOrderForm";
 
 const dictionary = inventoryFa.purchaseOrders;
@@ -128,6 +143,28 @@ const testIngredient = {
   updatedAt: "2026-01-01T00:00:00.000Z",
 };
 
+/** The per-ingredient stock read: par 10, on hand 3 → suggested 7. */
+const testStock: GetIngredientStockResponse = {
+  stock: {
+    ...testIngredient,
+    onHand: 3,
+    parQuantity: 10,
+    reorderThreshold: 2,
+    belowPar: true,
+    suggestedOrderQuantity: 7,
+  },
+};
+
+const testConversion: GetConversionsResponse["conversions"][number] = {
+  id: "c2d5e8f1-4a7b-4c9d-8e3f-1b2a3c4d5e6f",
+  workspaceId,
+  fromUnit: "kg",
+  toUnit: "gram",
+  factor: 1000,
+  createdAt: "2026-01-01T00:00:00.000Z",
+  updatedAt: "2026-01-01T00:00:00.000Z",
+};
+
 const testResponse: CreatePurchaseOrderResponse = {
   purchaseOrder: {
     id: "5e6b1f0e-3a1d-4c2b-9f8a-7d6c5b4a3f2e",
@@ -159,9 +196,17 @@ const testResponse: CreatePurchaseOrderResponse = {
 type RenderFormProps = {
   /** Reject the mutation with an axios error of this status. */
   errorStatus?: 409 | 403 | 404;
+  /** What the per-ingredient stock read answers with. */
+  stock?: GetIngredientStockResponse;
+  /** Extra declared conversions (default none). */
+  conversions?: GetConversionsResponse["conversions"];
 };
 
-function renderForm({ errorStatus }: RenderFormProps = {}) {
+function renderForm({
+  errorStatus,
+  stock = testStock,
+  conversions = [],
+}: RenderFormProps = {}) {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
   });
@@ -186,8 +231,9 @@ function renderForm({ errorStatus }: RenderFormProps = {}) {
     ingredients: [testIngredient],
   });
   vi.mocked(getConversions).mockResolvedValue({
-    conversions: [],
+    conversions,
   });
+  vi.mocked(getIngredientStock).mockResolvedValue(stock);
 
   const view = render(
     <QueryClientProvider client={queryClient}>
@@ -200,7 +246,11 @@ function renderForm({ errorStatus }: RenderFormProps = {}) {
               switchToWorkspace: vi.fn(),
             }}
           >
-            <PurchaseOrderForm dictionary={dictionary} onSuccess={onSuccess} />
+            <PurchaseOrderForm
+              dictionary={dictionary}
+              baseUnitLabels={inventoryFa.stock.units}
+              onSuccess={onSuccess}
+            />
             <Toaster />
           </ActiveWorkspaceContext.Provider>
         </DirectionProvider>
@@ -361,6 +411,122 @@ describe("PurchaseOrderForm", () => {
     const unitTrigger = screen.getByLabelText(formDictionary.line.unit);
 
     expect(unitTrigger).toHaveTextContent(testIngredient.baseUnit);
+  });
+
+  it("suggests the par row's restock amount in the picked ingredient's base unit", async () => {
+    renderForm();
+
+    await selectOption(
+      formDictionary.line.ingredient,
+      testIngredient.name
+    );
+
+    await waitFor(() => {
+      expect(
+        screen.getByLabelText(formDictionary.line.quantity)
+      ).toHaveValue("7");
+    });
+    expect(screen.getByText("موجودی ۳ گرم")).toBeInTheDocument();
+    expect(screen.getByText("سفارش ۷ گرم")).toBeInTheDocument();
+  });
+
+  it("leaves the quantity empty and shows the no-par hint without a par row", async () => {
+    renderForm({
+      stock: {
+        stock: {
+          ...testStock.stock,
+          parQuantity: null,
+          reorderThreshold: null,
+          belowPar: false,
+          suggestedOrderQuantity: 0,
+        },
+      },
+    });
+
+    await selectOption(
+      formDictionary.line.ingredient,
+      testIngredient.name
+    );
+
+    expect(
+      await screen.findByText("موجودی ۳ گرم")
+    ).toBeInTheDocument();
+    expect(screen.getByText("سفارش ۰ گرم")).toBeInTheDocument();
+    expect(
+      screen.getByLabelText(formDictionary.line.quantity)
+    ).toHaveValue("");
+  });
+
+  it("keeps a typed quantity when an ingredient is picked afterwards", async () => {
+    renderForm();
+
+    fillLabel(formDictionary.line.quantity, "10");
+
+    await selectOption(
+      formDictionary.line.ingredient,
+      testIngredient.name
+    );
+
+    // The stock read resolved (the hint proves it) and the typed value
+    // survived the suggestion.
+    expect(await screen.findByText("سفارش ۷ گرم")).toBeInTheDocument();
+    expect(
+      screen.getByLabelText(formDictionary.line.quantity)
+    ).toHaveValue("10");
+  });
+
+  it("re-expresses the suggested amount when the unit changes", async () => {
+    renderForm({ conversions: [testConversion] });
+
+    await selectOption(
+      formDictionary.line.ingredient,
+      testIngredient.name
+    );
+
+    await waitFor(() => {
+      expect(
+        screen.getByLabelText(formDictionary.line.quantity)
+      ).toHaveValue("7");
+    });
+
+    await selectOption(formDictionary.line.unit, "kg");
+
+    await waitFor(() => {
+      expect(
+        screen.getByLabelText(formDictionary.line.quantity)
+      ).toHaveValue("0.007");
+    });
+  });
+
+  it("converts a typed quantity exactly once per unit change", async () => {
+    renderForm({ conversions: [testConversion] });
+
+    fillLabel(formDictionary.line.quantity, "500");
+
+    // Picking after typing keeps the typed value…
+    await selectOption(
+      formDictionary.line.ingredient,
+      testIngredient.name
+    );
+    expect(await screen.findByText("سفارش ۷ گرم")).toBeInTheDocument();
+
+    // …and the unit switch converts it gram → kg.
+    await selectOption(formDictionary.line.unit, "kg");
+
+    await waitFor(() => {
+      expect(
+        screen.getByLabelText(formDictionary.line.quantity)
+      ).toHaveValue("0.5");
+    });
+
+    // Back to the base unit converts again off the typed string.
+    await selectOption(formDictionary.line.unit, "gram");
+
+    await waitFor(() => {
+      expect(
+        screen.getByLabelText(formDictionary.line.quantity)
+      ).toHaveValue("500");
+    });
   });
 
   it("submits the create body with minor-unit costs and cleared optionals as null", async () => {

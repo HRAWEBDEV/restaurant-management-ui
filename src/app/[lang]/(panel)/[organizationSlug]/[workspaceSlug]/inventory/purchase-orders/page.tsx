@@ -41,7 +41,10 @@ export default async function PurchaseOrdersPage({
     <div className="flex min-h-0 flex-1 flex-col gap-4 p-4">
       <PermissionGate permission="inventory:read">
         <Suspense fallback={null}>
-          <PurchaseOrdersList dictionary={dictionary.purchaseOrders} />
+          <PurchaseOrdersList
+            dictionary={dictionary.purchaseOrders}
+            baseUnitLabels={dictionary.stock.units}
+          />
         </Suspense>
       </PermissionGate>
     </div>

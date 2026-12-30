@@ -662,9 +662,10 @@
         "ingredient": "Ingredient",
         "quantity": "Quantity",
         "unit": "Unit",
-        "unitCost": "Unit cost"
+        "unitCost": "Unit cost",
+        "onHandLine": "On hand {quantity} {unit}",
+        "orderLine": "Suggested: {quantity} {unit}"
       },
-      "unitCostHint": "Cost per unit, in the workspace currency",
       "submitLabel": "Create",
       "submitEditLabel": "Save",
       "messages": {

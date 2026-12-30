@@ -19691,6 +19691,243 @@
         }
       }
     },
+    "/api/v1/workspace/inventory/stock/{ingredientId}": {
+      "get": {
+        "operationId": "getIngredientStock",
+        "tags": [
+          "inventory"
+        ],
+        "summary": "Project on-hand stock for one ingredient",
+        "description": "The per-ingredient slice of the on-hand projection: the ingredient's ledger balance (sum of signed stock movements, in its base unit), its par row when one exists, belowPar (at or below the reorder threshold — never true without a par row), and suggestedOrderQuantity (par_quantity − on_hand, clamped at zero; 0 without a par row — the purchase-order form's auto-filled amount). Archived ingredients are included. An ingredient of another workspace is indistinguishable from a missing one and reported as not found. Requires membership of the workspace's organization and inventory:read.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "ingredientId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "Active organization for this request; membership and permissions are resolved from it.",
+              "example": "f47ac10b-58cc-4372-a567-0e02b2c3d479"
+            },
+            "required": true,
+            "description": "Active organization for this request; membership and permissions are resolved from it.",
+            "name": "x-organization-id",
+            "in": "header"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "Active workspace for this request; membership and permissions are resolved from it.",
+              "example": "f47ac10b-58cc-4372-a567-0e02b2c3d479"
+            },
+            "required": true,
+            "description": "Active workspace for this request; membership and permissions are resolved from it.",
+            "name": "x-workspace-id",
+            "in": "header"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The ingredient's stock projection",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "stock": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "workspaceId": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "name": {
+                          "type": "string",
+                          "maxLength": 100
+                        },
+                        "baseUnit": {
+                          "type": "string",
+                          "enum": [
+                            "gram",
+                            "ml",
+                            "each"
+                          ]
+                        },
+                        "costPerBaseUnit": {
+                          "type": "integer",
+                          "minimum": -2147483648,
+                          "maximum": 2147483647
+                        },
+                        "supplierId": {
+                          "type": "string",
+                          "nullable": true,
+                          "format": "uuid"
+                        },
+                        "isActive": {
+                          "type": "boolean"
+                        },
+                        "createdAt": {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        "updatedAt": {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        "onHand": {
+                          "type": "number"
+                        },
+                        "parQuantity": {
+                          "type": "number",
+                          "nullable": true
+                        },
+                        "reorderThreshold": {
+                          "type": "number",
+                          "nullable": true
+                        },
+                        "belowPar": {
+                          "type": "boolean"
+                        },
+                        "suggestedOrderQuantity": {
+                          "type": "number"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "workspaceId",
+                        "name",
+                        "baseUnit",
+                        "costPerBaseUnit",
+                        "supplierId",
+                        "isActive",
+                        "createdAt",
+                        "updatedAt",
+                        "onHand",
+                        "parQuantity",
+                        "reorderThreshold",
+                        "belowPar",
+                        "suggestedOrderQuantity"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "stock"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string"
+                    },
+                    "description": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string"
+                    },
+                    "description": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Missing or invalid tenant headers, not a member of the organization/workspace, or the caller's roles do not grant inventory:read",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string"
+                    },
+                    "description": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No ingredient with that id in the x-workspace-id workspace",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string"
+                    },
+                    "description": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/workspace/inventory/waste": {
       "post": {
         "operationId": "recordWaste",
