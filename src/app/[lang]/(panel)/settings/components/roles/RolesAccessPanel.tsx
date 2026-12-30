@@ -133,7 +133,7 @@ function RolesAccessPanel({ className, ...props }: RolesAccessPanelProps) {
       <p className="text-sm text-muted-foreground">
         {rolesAccess.description}
       </p>
-      <div className="flex flex-wrap items-center justify-between gap-2">
+      <div className="sticky top-0 z-10 -mx-4 flex flex-wrap items-center justify-between gap-2 bg-background px-4 pb-2">
         <Tabs
           value={level}
           onValueChange={(value) => setLevel(value as PermissionLevel)}
